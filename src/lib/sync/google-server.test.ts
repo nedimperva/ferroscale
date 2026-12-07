@@ -105,4 +105,26 @@ describe("sync helpers", () => {
     expect(String(fetchMock.mock.calls[0]?.[1]?.body ?? "")).not.toContain("\"parents\"");
     expect(String(fetchMock.mock.calls[1]?.[1]?.body ?? "")).toContain("\"parents\":[\"appDataFolder\"]");
   });
+
+  it("never puts a malformed file id into a Drive URL", async () => {
+    const fetchMock = vi.fn().mockResolvedValue(new Response(JSON.stringify({
+      id: "new-file-id",
+      name: "ferroscale-sync__saved__123.json",
+    }), { status: 200, headers: { "Content-Type": "application/json" } }));
+    global.fetch = fetchMock as typeof fetch;
+
+    await pushRecordsToDrive("access-token", [{
+      recordKey: "saved:123",
+      kind: "saved",
+      entityId: "123",
+      updatedAt: "2026-04-02T00:00:00.000Z",
+      contentHash: "hash-123",
+      encryptedPayload: "encrypted",
+      existingFileId: "../../oauth2/v1/tokeninfo?x=",
+    }]);
+
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+    const url = String(fetchMock.mock.calls[0]?.[0]);
+    expect(url).toBe("https://www.googleapis.com/upload/drive/v3/files?uploadType=multipart&fields=id,name,modifiedTime");
+  });
 });

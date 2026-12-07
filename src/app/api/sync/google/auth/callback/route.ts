@@ -11,8 +11,22 @@ import { SYNC_PROVIDER } from "@/lib/sync/sync-shared";
 
 export const runtime = "nodejs";
 
+/**
+ * JSON that is safe to inline in a <script> block: escape every character
+ * that could close the script element, start an HTML comment or entity, or
+ * end a JS line, so a value from Google can never break out of the literal.
+ */
+const SCRIPT_UNSAFE_CHARS: Record<string, string> = {
+  "<": "\\u003c",
+  ">": "\\u003e",
+  "&": "\\u0026",
+  "/": "\\u002f",
+  "\u2028": "\\u2028",
+  "\u2029": "\\u2029",
+};
+
 function escapeForScript(value: unknown) {
-  return JSON.stringify(value).replace(/</g, "\\u003c");
+  return JSON.stringify(value).replace(/[<>&/\u2028\u2029]/g, (char) => SCRIPT_UNSAFE_CHARS[char]);
 }
 
 function html(message: string) {

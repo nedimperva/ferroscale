@@ -205,6 +205,25 @@ export async function fetchGoogleAccount(accessToken: string) {
   };
 }
 
+/**
+ * Drive file ids are URL-safe tokens. The ones we put in request paths come
+ * from the client (push) or from Drive itself, so check the shape before an id
+ * goes into a URL: a value like `../..` or `x?foo=` could otherwise point the
+ * server-side request at a different Google endpoint.
+ */
+const DRIVE_FILE_ID_PATTERN = /^[A-Za-z0-9_-]{1,256}$/;
+
+export function isDriveFileId(value: unknown): value is string {
+  return typeof value === "string" && DRIVE_FILE_ID_PATTERN.test(value);
+}
+
+function driveFileUrl(base: string, fileId: string) {
+  if (!isDriveFileId(fileId)) {
+    throw new Error("Invalid Google Drive file id");
+  }
+  return `${base}/${encodeURIComponent(fileId)}`;
+}
+
 async function driveFetch(accessToken: string, input: string, init?: RequestInit) {
   const headers = new Headers(init?.headers);
   headers.set("Authorization", `Bearer ${accessToken}`);
@@ -248,7 +267,7 @@ async function getDriveStartPageToken(accessToken: string) {
 }
 
 async function downloadDriveFile(accessToken: string, fileId: string) {
-  const response = await driveFetch(accessToken, `https://www.googleapis.com/drive/v3/files/${fileId}?alt=media`);
+  const response = await driveFetch(accessToken, `${driveFileUrl("https://www.googleapis.com/drive/v3/files", fileId)}?alt=media`);
   return response.text();
 }
 
@@ -269,7 +288,7 @@ async function uploadDriveFile(accessToken: string, name: string, encryptedPaylo
     ].join("\r\n");
 
     const base = fileId
-      ? `https://www.googleapis.com/upload/drive/v3/files/${fileId}`
+      ? driveFileUrl("https://www.googleapis.com/upload/drive/v3/files", fileId)
       : "https://www.googleapis.com/upload/drive/v3/files";
 
     const response = await driveFetch(accessToken, `${base}?uploadType=multipart&fields=id,name,modifiedTime`, {
@@ -282,7 +301,8 @@ async function uploadDriveFile(accessToken: string, name: string, encryptedPaylo
   };
 
   try {
-    return await upload(existingFileId);
+    // An id that is not a Drive id cannot name a file we own: create a new one.
+    return await upload(isDriveFileId(existingFileId) ? existingFileId : null);
   } catch (error) {
     const message = error instanceof Error ? error.message : "";
     if (existingFileId && /File not found|insufficientFilePermissions|not be modified|Invalid Value|404/i.test(message)) {
@@ -314,7 +334,7 @@ export async function pushRecordsToDrive(accessToken: string, records: SyncPushR
 export async function clearRemoteSyncFiles(accessToken: string) {
   const files = await listPrefixedDriveFiles(accessToken);
   for (const file of files) {
-    await driveFetch(accessToken, `https://www.googleapis.com/drive/v3/files/${file.id}`, { method: "DELETE" });
+    await driveFetch(accessToken, driveFileUrl("https://www.googleapis.com/drive/v3/files", file.id), { method: "DELETE" });
   }
 }
 

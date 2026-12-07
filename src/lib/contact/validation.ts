@@ -27,9 +27,14 @@ export type ContactValidationResult =
 const EMAIL_REGEX = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
 const EMAIL_MAX_LENGTH = 254;
 
-/** Strip HTML tags from a string to prevent injection in logs/emails. */
+/**
+ * Strip HTML tags from a string to prevent injection in logs/emails.
+ * `[^<>]*` keeps the scan linear (no backtracking across nested `<`), and the
+ * second pass drops any stray angle bracket left over from malformed or
+ * nested tags such as `<scr<b>ipt>`, so no tag can be rebuilt from the pieces.
+ */
 function sanitizePlainText(input: string): string {
-  return input.replace(/<[^>]*>/g, "");
+  return input.replace(/<[^<>]*>/g, "").replace(/[<>]/g, "");
 }
 
 export function validateContactRequest(payload: Partial<ContactRequest>): ContactValidationResult {
