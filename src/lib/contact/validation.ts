@@ -29,12 +29,12 @@ const EMAIL_MAX_LENGTH = 254;
 
 /**
  * Strip HTML tags from a string to prevent injection in logs/emails.
- * `[^<>]*` keeps the scan linear (no backtracking across nested `<`), and the
- * second pass drops any stray angle bracket left over from malformed or
- * nested tags such as `<scr<b>ipt>`, so no tag can be rebuilt from the pieces.
+ * One pass removes whole tags and every stray angle bracket, so nested or
+ * malformed input such as `<scr<b>ipt>` cannot leave a tag behind.
+ * `[^<>]*` stops at the next bracket, which keeps the scan linear.
  */
 function sanitizePlainText(input: string): string {
-  return input.replace(/<[^<>]*>/g, "").replace(/[<>]/g, "");
+  return input.replace(/<[^<>]*>|[<>]/g, "");
 }
 
 export function validateContactRequest(payload: Partial<ContactRequest>): ContactValidationResult {
