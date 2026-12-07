@@ -95,6 +95,24 @@ describe("validateContactRequest", () => {
     }
   });
 
+  it("leaves no tag behind when tags are nested or malformed", () => {
+    const result = validateContactRequest({
+      ...VALID_PAYLOAD,
+      context: "<scr<b>ipt>alert(1)<</b>/script><<<<",
+    });
+    expect(result.ok).toBe(true);
+    if (result.ok) {
+      expect(result.data.context).not.toMatch(/[<>]/);
+    }
+  });
+
+  it("sanitizes a long run of unclosed brackets quickly", () => {
+    const started = Date.now();
+    const result = validateContactRequest({ ...VALID_PAYLOAD, context: "<".repeat(3000) });
+    expect(Date.now() - started).toBeLessThan(100);
+    expect(result.ok).toBe(true);
+  });
+
   it("trims name, email, message in output", () => {
     const result = validateContactRequest({
       ...VALID_PAYLOAD,
