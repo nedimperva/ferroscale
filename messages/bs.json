@@ -282,21 +282,12 @@
       "removeEmptyItem": "Ukloni praznu stavku",
       "stageProgress": "Korak {current} od {total}"
     },
-    "keypad": {
-      "space": "razmak",
-      "addLength": "Dodajte dužinu za izračun",
-      "closeUnitPicker": "Zatvori izbor jedinice",
-      "priceUnitPicker": "Jedinica cijene",
-      "lengthUnitPicker": "Jedinica dužine",
-      "backspace": "Brisanje",
-      "backspaceHold": "Zadržite da obrišete cijeli token",
-      "tweak": "Mijenjaj",
-      "tweakAria": "Uredi dužinu, količinu ili cijenu",
-      "times": "Puta — količina",
-      "decimalPoint": "Decimalna tačka",
-      "enter": "Enter — zabilježi ovaj proračun",
-      "lengthUnitKey": "Milimetri — drži za druge jedinice dužine",
-      "priceUnitKey": "Cijena po {unit} — drži za druge jedinice cijene"
+    "phone": {
+      "tape": "Traka",
+      "addToTape": "+ Traka",
+      "operatorsLabel": "Brzi operatori",
+      "insertOperator": "Umetni {op}",
+      "addAnotherItem": "Dodaj još jednu stavku (+)"
     },
     "token": {
       "edit": "Uredi {token}",

@@ -3,170 +3,111 @@
 import type React from "react";
 import { useTranslations } from "next-intl";
 import type { CommandSuggestion, CommandSuggestionItem } from "@ferroscale/metal-core";
+import { haptic } from "@/lib/haptics";
 import { CommandGlyph } from "../command-glyph";
-import { formatCommandHint, formatCommandSuggestionLabel } from "../command-copy";
+import { formatCommandSuggestionLabel } from "../command-copy";
+import { PHONE_OPERATORS, type PhoneOperator } from "./phone-operators";
 
 const deckBg = "var(--surface)";
 
 /**
- * SUGGESTION BAR — stage pips, stage hint, Paste / Clear, and one
- * sideways-scrolling row of chips docked cleanly at the top of the phone's
- * Command Deck.
+ * Single-row mobile accessory rail docked directly above the bottom command
+ * bar: stage-aware suggestion chips on the left, four pinned metal operators
+ * (`x`, `m`, `@`, `+`) on the right so users rarely have to toggle the native
+ * phone keyboard to its symbols layer.
  */
 export function PhoneSuggestionStrip({
   sug,
   activeAlias,
-  stageProgress = 0,
   hideSave,
-  showClear,
   firstSuggestionRef,
   onSuggest,
-  onPaste,
-  onClear,
+  onOperator,
   onExit,
 }: {
   sug: CommandSuggestion;
-  /** The active item's profile alias, for the glyph on non-profile chips. */
   activeAlias: string | undefined;
-  /** 0–4 filled milestones for the compact stage pips beside the hint. */
-  stageProgress?: number;
-  /** The phone has its own save control, so the "save" chip is dropped. */
   hideSave: boolean;
-  showClear: boolean;
   firstSuggestionRef: React.RefObject<HTMLButtonElement | null>;
   onSuggest: (item: CommandSuggestionItem) => void;
-  onPaste: () => void;
-  onClear: () => void;
-  /** Arrow/Escape out of the strip — back to the input. */
+  onOperator: (op: PhoneOperator) => void;
   onExit: () => void;
 }) {
   const t = useTranslations("command");
+  const items = hideSave ? sug.items.filter((it) => it.kind !== "save") : sug.items;
+
   return (
-    <div className="flex-shrink-0 pt-1.5 pb-3">
-      <div className="flex items-center gap-2 px-[14px] pb-1">
-        <span
-          className="inline-flex items-center gap-1 flex-shrink-0"
-          role="img"
-          aria-label={t("query.stageProgress", { current: stageProgress, total: 4 })}
+    <div
+      className="flex items-center flex-shrink-0"
+      style={{
+        background: deckBg,
+        borderBottom: "1px solid var(--border-faint)",
+      }}
+    >
+      {/* Left: single sideways-scrolling chip strip */}
+      <div className="relative flex-1 min-w-0">
+        <div
+          data-suggestion-strip=""
+          className="flex items-center gap-1.5 pl-3 pr-5 py-1.5 [scrollbar-width:none]"
+          style={{ overflowX: "auto", overflowY: "hidden" }}
+          role="group"
+          aria-label={t("aria.suggestionStrip")}
+          tabIndex={0}
         >
-          {[0, 1, 2, 3].map((step) => (
-            <span
-              key={step}
-              aria-hidden="true"
-              className="w-[5px] h-[5px]"
-              style={{
-                background: step < stageProgress ? "var(--accent)" : "var(--border)",
-              }}
-            />
-          ))}
-        </span>
-        <h2 className="text-[10px] font-bold tracking-[1.2px] text-muted uppercase truncate">
-          {formatCommandHint(t, sug.hint)}
-        </h2>
-        <span className="ml-auto flex items-center -mr-2 flex-shrink-0">
-          <button
-            type="button"
-            onClick={onPaste}
-            aria-label={t("common.paste")}
-            // Padding + negative margin grows the tap target without
-            // shifting the layout.
-            className="bg-transparent border-0 text-muted text-[11px] font-bold tracking-wide px-2.5 py-2.5 -my-2.5"
-          >
-            {t("common.paste")}
-          </button>
-          {showClear && (
+          {items.map((it, i) => (
             <button
+              key={i}
+              ref={i === 0 ? firstSuggestionRef : undefined}
               type="button"
-              onClick={onClear}
-              className="bg-transparent border-0 text-muted text-[11px] font-bold tracking-wide px-2.5 py-2.5 -my-2.5"
-            >
-              {t("common.clear")}
-            </button>
-          )}
-        </span>
-      </div>
-      <div className="relative">
-      <div
-        // One row that scrolls sideways, per the fold. Wrapping to two
-        // rows made the strip's height depend on how many chips the stage
-        // happened to produce, and the second row was clipped by the
-        // query line — the layout has no vertical give to lend it.
-        data-suggestion-strip=""
-        className="flex items-stretch gap-1.5 px-[14px] [scrollbar-width:none]"
-        style={{ overflowX: "auto", overflowY: "hidden" }}
-        // The chips themselves stay out of the Tab order (typing flow),
-        // so the strip is the one focusable stop: a keyboard can scroll
-        // it, and a screen reader hears what it is.
-        role="group"
-        aria-label={t("aria.suggestionStrip")}
-        tabIndex={0}
-      >
-        {(hideSave
-          ? sug.items.filter((it) => it.kind !== "save")
-          : sug.items
-        ).map((it, i) => (
-          <button
-            key={i}
-            ref={i === 0 ? firstSuggestionRef : undefined}
-            type="button"
-            // Chips stay out of the Tab order — keep typing flow unbroken.
-            // ArrowDown / ArrowRight from input opens this list explicitly.
-            tabIndex={-1}
-            onClick={() => {
-              onSuggest(it);
-            }}
-            onKeyDown={(e) => {
-              if (e.key === "ArrowRight" || e.key === "ArrowLeft") {
-                e.preventDefault();
-                const dir = e.key === "ArrowRight" ? 1 : -1;
-                const buttons = Array.from(
-                  e.currentTarget.parentElement?.querySelectorAll(
-                    "button",
-                  ) ?? [],
-                ) as HTMLButtonElement[];
-                const idx = buttons.indexOf(e.currentTarget as HTMLButtonElement);
-                const next = buttons[idx + dir];
-                if (next) {
-                  next.focus();
-                } else if (dir === -1) {
+              tabIndex={-1}
+              // Keep focus inside the native <input> so the OS keyboard stays open.
+              onMouseDown={(e) => e.preventDefault()}
+              onClick={() => {
+                haptic("tap");
+                onSuggest(it);
+              }}
+              onKeyDown={(e) => {
+                if (e.key === "ArrowRight" || e.key === "ArrowLeft") {
+                  e.preventDefault();
+                  const dir = e.key === "ArrowRight" ? 1 : -1;
+                  const buttons = Array.from(
+                    e.currentTarget.parentElement?.querySelectorAll("button") ?? [],
+                  ) as HTMLButtonElement[];
+                  const idx = buttons.indexOf(e.currentTarget as HTMLButtonElement);
+                  const next = buttons[idx + dir];
+                  if (next) {
+                    next.focus();
+                  } else if (dir === -1) {
+                    onExit();
+                  }
+                  return;
+                }
+                if (e.key === "ArrowUp" || e.key === "Escape") {
+                  e.preventDefault();
                   onExit();
                 }
-                return;
-              }
-              if (e.key === "ArrowUp" || e.key === "Escape") {
-                e.preventDefault();
-                onExit();
-              }
-            }}
-            className="fs-pop flex-shrink-0 inline-flex items-center gap-1.5 min-h-[38px] rounded-none font-bold active:bg-[var(--surface-inset)] transition-colors focus:outline-none focus:ring-2 focus:ring-[var(--accent)] focus:ring-offset-2 focus:ring-offset-[var(--surface)]"
-            style={{
-              padding: it.sub ? "5px 11px" : "7px 12px",
-              border:
-                it.kind === "save"
-                  ? "none"
-                  : "1px solid var(--border)",
-              background:
-                it.kind === "save"
-                  ? "var(--action)"
-                  : "var(--background)",
-              color:
-                it.kind === "save"
-                  ? "var(--action-contrast)"
-                  : "var(--foreground)",
-            }}
-          >
-            {it.fam && (
-              <span className="flex flex-shrink-0" style={{ color: "var(--foreground-secondary)" }}>
-                <CommandGlyph
-                  fam={it.fam}
-                  alias={it.kind === "profile" ? it.ins : activeAlias}
-                  size={15}
-                />
-              </span>
-            )}
-            <span className="flex flex-col items-start leading-tight">
+              }}
+              className="fs-pop flex-shrink-0 inline-flex items-center gap-1.5 h-[34px] px-2.5 rounded-none font-bold active:bg-[var(--surface-inset)] transition-colors cursor-pointer"
+              style={{
+                border: it.kind === "save" ? "none" : "1px solid var(--border)",
+                background: it.kind === "save" ? "var(--action)" : "var(--background)",
+                color: it.kind === "save" ? "var(--action-contrast)" : "var(--foreground)",
+              }}
+            >
+              {it.fam && (
+                <span
+                  className="flex flex-shrink-0"
+                  style={{ color: "var(--foreground-secondary)" }}
+                >
+                  <CommandGlyph
+                    fam={it.fam}
+                    alias={it.kind === "profile" ? it.ins : activeAlias}
+                    size={14}
+                  />
+                </span>
+              )}
               <span
-                className={`text-[13px] font-bold whitespace-nowrap ${
+                className={`text-[12.5px] font-bold whitespace-nowrap ${
                   it.kind === "size" || it.kind === "length" || it.kind === "qty"
                     ? "font-mono"
                     : ""
@@ -174,23 +115,47 @@ export function PhoneSuggestionStrip({
               >
                 {formatCommandSuggestionLabel(t, it)}
               </span>
-              {it.sub && (
-                <span className="text-[10px] text-muted font-medium whitespace-nowrap">
-                  {it.sub}
-                </span>
-              )}
-            </span>
+            </button>
+          ))}
+        </div>
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute inset-y-0 right-0 w-5"
+          style={{
+            background: `linear-gradient(to right, transparent, ${deckBg})`,
+          }}
+        />
+      </div>
+
+      {/* Right: 4 pinned metal operators so users stay on the letter keyboard */}
+      <div
+        role="group"
+        aria-label={t("phone.operatorsLabel")}
+        data-phone-operators=""
+        className="flex items-center gap-1 pl-1.5 pr-3 py-1.5 flex-shrink-0"
+        style={{ borderLeft: "1px solid var(--border-faint)", background: deckBg }}
+      >
+        {PHONE_OPERATORS.map((op) => (
+          <button
+            key={op}
+            type="button"
+            tabIndex={-1}
+            aria-label={t("phone.insertOperator", { op })}
+            onMouseDown={(e) => e.preventDefault()}
+            onClick={() => {
+              haptic("tap");
+              onOperator(op);
+            }}
+            className="w-[30px] h-[34px] rounded-none font-mono text-[13px] font-bold flex items-center justify-center cursor-pointer active:opacity-75 transition-opacity"
+            style={{
+              border: "1px solid var(--accent-border)",
+              background: "var(--accent-surface)",
+              color: "var(--accent-text)",
+            }}
+          >
+            {op}
           </button>
         ))}
-      </div>
-      {/* Right-edge scroll fade only — single horizontal row, never clips chip bottom edges. */}
-      <div
-        aria-hidden="true"
-        className="pointer-events-none absolute inset-y-0 right-0 w-7"
-        style={{
-          background: `linear-gradient(to right, transparent, ${deckBg})`,
-        }}
-      />
       </div>
     </div>
   );

@@ -282,21 +282,12 @@
       "removeEmptyItem": "Remove the empty item",
       "stageProgress": "Step {current} of {total}"
     },
-    "keypad": {
-      "space": "space",
-      "addLength": "Add a length to compute",
-      "closeUnitPicker": "Close unit picker",
-      "priceUnitPicker": "Price unit",
-      "lengthUnitPicker": "Length unit",
-      "backspace": "Backspace",
-      "backspaceHold": "Hold to delete the whole token",
-      "tweak": "Tweak",
-      "tweakAria": "Edit length, quantity or rate",
-      "times": "Times — quantity",
-      "decimalPoint": "Decimal point",
-      "enter": "Enter — log this calculation",
-      "lengthUnitKey": "Millimetres — hold for other length units",
-      "priceUnitKey": "Rate per {unit} — hold for other price units"
+    "phone": {
+      "tape": "Tape",
+      "addToTape": "+ Tape",
+      "operatorsLabel": "Quick operators",
+      "insertOperator": "Insert {op}",
+      "addAnotherItem": "Add another item (+)"
     },
     "token": {
       "edit": "Edit {token}",

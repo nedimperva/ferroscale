@@ -313,13 +313,13 @@ test.describe("Session", () => {
         await page.waitForFunction(() =>
           document.documentElement.classList.contains("app-ready"),
         );
-        await page.getByRole("button", { name: "Your lines", exact: true }).click();
+        await page.getByRole("button", { name: "Open the session tape" }).click();
         await expect(page.getByRole("region", { name: "Today" })).toContainText("Nothing logged today");
         await page.getByRole("button", { name: "Everything, by day →" }).click();
         await expect(page.getByRole("region", { name: "This week" })).toContainText("upn100 3m x4");
       });
 
-      test("the session row stays, and opens your lines", async ({ page }) => {
+      test("the tape pill stays on an empty screen, and opens your lines", async ({ page }) => {
         await seedOldHistory(page);
         await page.goto("/en");
         await page.waitForFunction(() =>

@@ -77,10 +77,14 @@ test.describe("axe scans", () => {
   test.describe("phone", () => {
     test.use({ viewport: { width: 390, height: 844 } });
 
-    test("keypad shell", async ({ page }) => {
+    test("native command bar shell", async ({ page }) => {
       await page.goto(DEMO_LINK);
-      await expect(page.getByText("LIVE", { exact: true })).toBeVisible();
+      await expect(page.locator('[data-phone-hero="full"][data-valid="true"]')).toBeVisible();
       await scan(page, "phone /en");
+
+      await page.getByLabel("FerroScale Command query").click();
+      await expect(page.locator('[data-phone-hero="compact"][data-valid="true"]')).toBeVisible();
+      await scan(page, "phone /en typing");
     });
 
     test("settings sheet open", async ({ page }) => {

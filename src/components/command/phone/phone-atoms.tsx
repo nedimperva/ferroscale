@@ -34,7 +34,7 @@ export function IconBtn({
 
 export function Chev() {
   return (
-    <svg width="7" height="12" viewBox="0 0 7 12" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
+    <svg width="7" height="12" viewBox="0 0 7 12" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
       <path d="M1 1l4.5 5L1 11" />
     </svg>
   );
@@ -43,8 +43,7 @@ export function Chev() {
 /**
  * Single hairline secondary readout beneath the phone hero: tappable opposite
  * metric (weight ↔ price) on the left, per-piece mass (or joined assembly
- * names) on the right. Tapping the hero figure above already opens Breakdown,
- * so no second breakdown bar is stacked here.
+ * names) on the right. Tapping swaps primary weight ↔ price directly.
  */
 export function MetricStrip({
   p,
@@ -81,8 +80,8 @@ export function MetricStrip({
 
   return (
     <div
-      className="flex items-baseline justify-between gap-3 mt-2.5 pt-2"
-      style={{ borderTop: "1px solid var(--border-faint)" }}
+      className="flex items-baseline justify-between gap-3 mt-3 pt-2.5"
+      style={{ borderTop: "1px solid var(--border)" }}
     >
       <button
         type="button"
@@ -125,48 +124,5 @@ export function MetricStrip({
         </span>
       ) : null}
     </div>
-  );
-}
-
-/**
- * A 44px square on the phone's action row. Everything beside the save control
- * is one of these: the row has about 350px and the one control with words on
- * it needs most of them.
- */
-export function PhoneIconBtn({
-  onClick,
-  label,
-  disabled,
-  dashed,
-  children,
-}: {
-  onClick: () => void;
-  label: string;
-  disabled?: boolean;
-  /** The "another item" button, which is an invitation rather than an action. */
-  dashed?: boolean;
-  children: React.ReactNode;
-}) {
-  return (
-    <button
-      type="button"
-      onClick={onClick}
-      disabled={disabled}
-      aria-label={label}
-      title={label}
-      className="flex flex-shrink-0 items-center justify-center rounded-button cursor-pointer disabled:cursor-default active:bg-[var(--surface-inset)] transition-colors"
-      style={{
-        width: 44,
-        height: 44,
-        border: dashed
-          ? "1px dashed var(--border-strong)"
-          : "1px solid var(--border)",
-        background: dashed ? "transparent" : "var(--surface)",
-        color: dashed ? "var(--muted)" : "var(--foreground-secondary)",
-        opacity: disabled ? 0.4 : 1,
-      }}
-    >
-      {children}
-    </button>
   );
 }
