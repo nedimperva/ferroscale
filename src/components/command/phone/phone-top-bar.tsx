@@ -41,8 +41,11 @@ export function PhoneTopBar({
 
   return (
     <div
-      className="flex items-center justify-between gap-2 px-4 pt-0.5 pb-2 flex-shrink-0"
-      style={{ borderBottom: "1px solid var(--border-faint)" }}
+      className="flex items-center justify-between gap-2 px-4 pt-1 pb-2 flex-shrink-0"
+      style={{
+        background: "var(--surface)",
+        borderBottom: "1px solid var(--border)",
+      }}
     >
       <div className="flex items-center gap-2 min-w-0">
         <div

@@ -865,81 +865,77 @@ export function DeskCalcView({
         className={`flex flex-1 min-h-0 ${compact ? "flex-col overflow-y-auto" : ""}`}
         style={{ padding: compact ? "14px 16px 20px" : undefined }}
       >
-        {/* LEFT column — result + session tape */}
+        {/* LEFT column — elevated answer spec sheet + adding-machine session ledger */}
         <div
           className="relative flex flex-col gap-4 min-w-0"
           style={{
             flex: compact ? undefined : ANSWER_FLEX,
             minWidth: compact ? undefined : ANSWER_MIN,
-            padding: compact ? undefined : "18px clamp(14px, 1.6vw, 24px) 0",
+            padding: compact ? undefined : "18px clamp(14px, 1.6vw, 24px) 18px",
           }}
         >
           {discoveryTiles}
-          {/* RESULT — no panel. The answer is the page here, so it sits on
-              the paper directly and lets the rules below it do the grouping. */}
-          <div className="flex-shrink-0 flex flex-col">
-            <div className="flex items-center gap-3">
-              <div className="inline-flex" style={{ border: "1px solid var(--border)" }}>
-                {(["weight", "price"] as const).map((m, i) => (
-                  <button
-                    key={m}
-                    type="button"
-                    onClick={() => onSetMode(m)}
-                    aria-pressed={mode === m}
-                    className="cursor-pointer border-0 font-mono text-[10px]"
+
+          {/* ELEVATED ANSWER SPEC SHEET — 2px ink datum rule on crisp paper over
+              the drafting ground. No redundant [WEIGHT | PRICE] box: tapping the
+              paired secondary readout swaps modes directly. */}
+          {query.trim() !== "" && (
+          <div
+            className="flex-shrink-0 flex flex-col fs-datum-rule"
+            style={{
+              background: "var(--surface)",
+              borderLeft: "1px solid var(--border)",
+              borderRight: "1px solid var(--border)",
+              borderBottom: "1px solid var(--border)",
+            }}
+          >
+            <div className="px-5 pt-4 pb-4">
+              {/* Quiet profile heading in Instrument Serif + inline LIVE/WAITING LED */}
+              <div className="flex items-baseline justify-between gap-3 mb-2">
+                <div className="flex items-baseline gap-2.5 min-w-0">
+                  <h2 className="fs-title m-0 text-[25px] leading-[1.06] text-foreground truncate">
+                    {line.multi
+                      ? t("result.assembly", { count: line.items.length })
+                      : formatCommandParseName(t, p) ?? p.name ?? "—"}
+                  </h2>
+                  {!line.multi && p.gradeLabel && (
+                    <span className="font-mono text-[11px] text-muted whitespace-nowrap flex-shrink-0">
+                      {p.gradeLabel}
+                    </span>
+                  )}
+                </div>
+                <span className="flex items-center gap-[6px] flex-shrink-0">
+                  <span
+                    className="w-1.5 h-1.5"
+                    style={{ background: p.valid ? "var(--accent)" : "var(--muted-faint)" }}
+                  />
+                  <span
+                    className="font-mono text-[10px] uppercase"
                     style={{
-                      // 6px puts the control at 25px, over the 24px floor in
-                      // WCAG 2.5.8. It measured 23px.
-                      padding: "6px 14px",
-                      letterSpacing: 1.3,
-                      borderLeft: i === 0 ? undefined : "1px solid var(--border)",
-                      background: mode === m ? "var(--foreground)" : "transparent",
-                      color: mode === m ? "var(--background)" : "var(--muted)",
+                      letterSpacing: 1.5,
+                      color: p.valid ? "var(--accent-text)" : "var(--muted-faint)",
                     }}
                   >
-                    {(m === "weight" ? t("settings.weight") : t("settings.price")).toUpperCase()}
-                  </button>
-                ))}
-              </div>
-              <span className="ml-auto flex items-center gap-[6px]">
-                <span
-                  className="w-1.5 h-1.5"
-                  style={{ background: p.valid ? "var(--accent)" : "var(--muted-faint)" }}
-                />
-                <span
-                  className="font-mono text-[10px] uppercase"
-                  style={{
-                    letterSpacing: 1.6,
-                    color: p.valid ? "var(--accent-text)" : "var(--muted-faint)",
-                  }}
-                >
-                  {p.valid ? t("status.live") : t("status.waiting")}
+                    {p.valid ? t("status.live") : t("status.waiting")}
+                  </span>
                 </span>
-              </span>
-            </div>
+              </div>
 
-            {/* hero — mono like every other figure in the app, and set at a
-                regular weight: at this size the digits carry on their own, and
-                mono keeps them from reflowing as the value counts up. Paired
-                with the secondary metric beside it so weight and price are
-                both scannable at a glance and one click swaps them. */}
-            <div style={{ padding: "10px 0 14px" }}>
-              <div className="flex items-baseline justify-between gap-4 flex-wrap">
-                {/* A click on the figure copies the answer as one line — the
-                    thing most often done with it is pasting it somewhere. */}
+              {/* Hero figure (JetBrains Mono medium 500) paired with tap-to-swap secondary */}
+              <div className="flex items-baseline justify-between gap-4 flex-wrap pt-0.5">
                 <button
                   type="button"
                   onClick={onCopyAnswer}
                   disabled={!p.valid}
                   title={p.valid ? t("aria.clickToCopy") : undefined}
                   aria-label={p.valid ? `${heroVal} — ${t("aria.clickToCopy")}` : undefined}
-                  className="flex items-baseline gap-3 p-0 m-0 bg-transparent border-0 text-left"
+                  className="flex items-baseline gap-2.5 p-0 m-0 bg-transparent border-0 text-left"
                   style={{ cursor: p.valid ? "copy" : "default", color: "inherit" }}
                 >
                   {!isW && p.totalAmount != null && (
                     <span
                       className="font-mono leading-none"
-                      style={{ fontSize: 36, color: "var(--muted)" }}
+                      style={{ fontSize: 34, fontWeight: 500, color: "var(--muted)" }}
                     >
                       {sym}
                     </span>
@@ -947,18 +943,20 @@ export function DeskCalcView({
                   <span
                     className="font-mono fs-display-num"
                     style={{
-                      // The sheet beside it takes most of the width; the figure
-                      // scales to what is left.
-                      fontSize: compact ? "clamp(48px, 11vw, 72px)" : "clamp(46px, 4.4vw, 76px)",
-                      lineHeight: 0.86,
-                      letterSpacing: -4,
+                      fontSize: compact ? "clamp(46px, 10vw, 68px)" : "clamp(46px, 4.2vw, 72px)",
+                      fontWeight: 500,
+                      lineHeight: 0.88,
+                      letterSpacing: "-0.045em",
                       color: heroVal === "—" ? "var(--muted-faint)" : "var(--foreground)",
                     }}
                   >
                     {heroVal}
                   </span>
                   {isW && p.totalKg != null && (
-                    <span className="font-mono text-[22px]" style={{ color: "var(--accent-text)" }}>
+                    <span
+                      className="font-mono text-[21px] font-semibold"
+                      style={{ color: "var(--accent-text)" }}
+                    >
                       {fsWeightUnit()}
                     </span>
                   )}
@@ -977,7 +975,7 @@ export function DeskCalcView({
                     className="group flex flex-col items-end p-0 m-0 bg-transparent border-0 cursor-pointer text-right"
                   >
                     <span
-                      className="font-mono text-[20px] font-semibold text-foreground-secondary group-hover:text-foreground transition-colors whitespace-nowrap"
+                      className="font-mono text-[20px] font-bold text-foreground-secondary group-hover:text-foreground transition-colors whitespace-nowrap"
                       style={{ borderBottom: "1px dashed var(--border-strong)", paddingBottom: 2 }}
                     >
                       {secondaryMetricVal}
@@ -988,35 +986,30 @@ export function DeskCalcView({
                   </button>
                 )}
               </div>
+
               {band && (
-                <div className="font-mono text-[12px] text-foreground-secondary mt-2.5">
+                <div className="font-mono text-[12px] text-foreground-secondary mt-2">
                   {band.percentLabel} · {band.rangeLabel}
                 </div>
               )}
-              {/* descriptive / issue / hint line */}
-              <div className="mt-[18px] min-h-[20px]">
+
+              {/* Descriptive equation / issue / hint line */}
+              <div className="mt-3.5 min-h-[20px]">
                 {line.multi ? (
-                  <span className="font-mono text-[14px] text-muted">
+                  <span className="font-mono text-[13px] text-muted">
                     {t("result.assembly", { count: line.items.length })}
                   </span>
                 ) : p.valid && p.kgm != null ? (
-                  <span className="font-mono text-[14px] text-muted flex items-center gap-1.5 flex-wrap">
+                  <span className="font-mono text-[13px] text-muted flex items-center gap-1.5 flex-wrap">
                     <span>
                       <span className="text-foreground-secondary">{fsKgm(p.kgm)}</span> kg/m ×{" "}
                       <span className="text-foreground-secondary">{fsLength(p.lengthM ?? 0)}</span> m ×{" "}
                       <span className="text-foreground-secondary">{p.realQty}</span>
                       {p.gradeLabel ? ` · ${p.gradeLabel}` : ""}
-                      {/* When the money on screen comes from the seeded rate,
-                          say so next to it. The weight is measured; the price
-                          is an assumption, and it should travel with the
-                          figure rather than hide in the breakdown panel. */}
                       {!rateIsUserSupplied
                         ? ` · @ ${fsMoney(p.pricing.unitPrice)}/${p.pricing.priceUnit} ${t("result.defaultRate")}`
                         : ""}
                     </span>
-                    {/* A token the parser dropped is named beside the figure, not
-                        hidden behind the amber chip — `x2.5` used to price one
-                        piece in silence. */}
                     {p.issues.length > 0 && (
                       <InlineIssue
                         text={formatCommandIssue(t, p.issues[0])}
@@ -1065,7 +1058,7 @@ export function DeskCalcView({
                   </span>
                 ) : p.issues.length > 0 ? (
                   <span
-                    className="fs-drop font-mono text-[14px] flex items-center gap-2 flex-wrap"
+                    className="fs-drop font-mono text-[13px] flex items-center gap-2 flex-wrap"
                     style={{ color: "var(--amber-text)" }}
                     role="status"
                   >
@@ -1092,7 +1085,7 @@ export function DeskCalcView({
                     )}
                   </span>
                 ) : (
-                  <span className="font-mono text-[14px] text-muted-faint">
+                  <span className="font-mono text-[13px] text-muted-faint">
                     {p.alias
                       ? p.hasSize
                         ? t("hint.addLength")
@@ -1103,41 +1096,153 @@ export function DeskCalcView({
               </div>
             </div>
 
-            {/* stats, then actions — stacked, as the fold has them. Sharing a
-                flex row with the action cluster crushed the grid to 21px per
-                cell and clipped every value mid-number.
+            {/* 3-CELL TELEMETRY + INLINE STEPPERS BAND */}
+            {p.valid && (
+              <div
+                className="flex flex-wrap items-stretch justify-between font-mono"
+                style={{
+                  borderTop: "1px solid var(--border)",
+                  background: "var(--surface-raised)",
+                }}
+              >
+                <div className="flex items-stretch flex-wrap">
+                  {!line.multi && p.kgm != null ? (
+                    <>
+                      <div className="px-4 py-2.5">
+                        <div className="text-[9.5px] uppercase tracking-wider text-muted">
+                          {t("telemetry.linear")}
+                        </div>
+                        <div className="text-[13px] font-bold text-foreground mt-0.5">
+                          {fsKgm(p.kgm)}{" "}
+                          <span className="text-[10.5px] font-normal text-muted">kg/m</span>
+                        </div>
+                      </div>
+                      <div
+                        className="px-4 py-2.5"
+                        style={{ borderLeft: "1px solid var(--border-faint)" }}
+                      >
+                        <div className="text-[9.5px] uppercase tracking-wider text-muted">
+                          {t("telemetry.perPiece")}
+                        </div>
+                        <div className="text-[13px] font-bold text-foreground mt-0.5">
+                          {p.perPieceKg != null ? fsWeight(p.perPieceKg) : "—"}{" "}
+                          <span className="text-[10.5px] font-normal text-muted">{fsWeightUnit()}</span>
+                        </div>
+                      </div>
+                      <div
+                        className="px-4 py-2.5"
+                        style={{ borderLeft: "1px solid var(--border-faint)" }}
+                      >
+                        <div className="text-[9.5px] uppercase tracking-wider text-muted">
+                          {t("telemetry.totalRun")}
+                        </div>
+                        <div className="text-[13px] font-bold text-foreground mt-0.5">
+                          {fsLength((p.lengthM ?? 0) * p.realQty)}{" "}
+                          <span className="text-[10.5px] font-normal text-muted">m</span>
+                        </div>
+                      </div>
+                    </>
+                  ) : (
+                    <>
+                      <div className="px-4 py-2.5">
+                        <div className="text-[9.5px] uppercase tracking-wider text-muted">
+                          {t("telemetry.parts")}
+                        </div>
+                        <div className="text-[13px] font-bold text-foreground mt-0.5">
+                          {line.items.length}
+                        </div>
+                      </div>
+                      <div
+                        className="px-4 py-2.5"
+                        style={{ borderLeft: "1px solid var(--border-faint)" }}
+                      >
+                        <div className="text-[9.5px] uppercase tracking-wider text-muted">
+                          {t("telemetry.totalRun")}
+                        </div>
+                        <div className="text-[13px] font-bold text-foreground mt-0.5">
+                          {fsLength(
+                            line.items.reduce(
+                              (sum, item) =>
+                                sum +
+                                (item.parse.valid
+                                  ? (item.parse.lengthM ?? 0) * item.parse.realQty
+                                  : 0),
+                              0,
+                            ),
+                          )}{" "}
+                          <span className="text-[10.5px] font-normal text-muted">m</span>
+                        </div>
+                      </div>
+                    </>
+                  )}
+                </div>
 
-                On a pristine bar there is nothing to put in them: four cells
-                of dashes and two disabled buttons were placeholders standing
-                in for an answer. The phone dropped them (see the shell); the
-                workspace now does the same and lets the tiles have the room. */}
-            {query.trim() !== "" && (
-            <>
-            {/* No row of figures here any more: the breakdown in the rail is
-                where they are read, and on a `+` line those four cells
-                described one part under a headline that sums them all. */}
-            <div
-              className="flex items-center gap-3 flex-wrap"
-              style={{ paddingTop: 14, borderTop: "1px solid var(--border-faint)" }}
-            >
-              {p.valid && !line.multi && (
-                <div className="flex items-center gap-1.5 flex-wrap">
-                  {steppableLength && (
+                {!line.multi && (
+                  <div
+                    className="flex items-center gap-1.5 px-3.5 py-2 ml-auto"
+                    style={{ borderLeft: "1px solid var(--border-faint)" }}
+                  >
+                    {steppableLength && (
+                      <div
+                        className="inline-flex items-stretch font-mono text-[12px]"
+                        style={{ border: "1px solid var(--border)", background: "var(--surface)" }}
+                      >
+                        <button
+                          type="button"
+                          aria-label={t("desktop.nudgeLengthDown")}
+                          onClick={() => {
+                            const next = nudgeItemLength(query, line.activeIndex, -1);
+                            if (next) {
+                              setQuery(next);
+                              focusInputAtEnd();
+                            }
+                          }}
+                          className="px-2 py-1 text-muted hover:text-foreground hover:bg-[var(--surface-inset)] cursor-pointer border-0 bg-transparent"
+                        >
+                          −
+                        </button>
+                        <span
+                          className="px-2 py-1 font-semibold text-foreground select-none"
+                          style={{
+                            borderLeft: "1px solid var(--border-faint)",
+                            borderRight: "1px solid var(--border-faint)",
+                          }}
+                        >
+                          {steppableLength.token}
+                        </span>
+                        <button
+                          type="button"
+                          aria-label={t("desktop.nudgeLengthUp")}
+                          onClick={() => {
+                            const next = nudgeItemLength(query, line.activeIndex, 1);
+                            if (next) {
+                              setQuery(next);
+                              focusInputAtEnd();
+                            }
+                          }}
+                          className="px-2 py-1 text-muted hover:text-foreground hover:bg-[var(--surface-inset)] cursor-pointer border-0 bg-transparent"
+                        >
+                          +
+                        </button>
+                      </div>
+                    )}
+
                     <div
                       className="inline-flex items-stretch font-mono text-[12px]"
                       style={{ border: "1px solid var(--border)", background: "var(--surface)" }}
                     >
                       <button
                         type="button"
-                        aria-label={t("desktop.nudgeLengthDown")}
+                        aria-label={t("desktop.nudgeQtyDown")}
+                        disabled={p.realQty <= 1}
                         onClick={() => {
-                          const next = nudgeItemLength(query, line.activeIndex, -1);
+                          const next = nudgeItemQty(query, line.activeIndex, p.realQty, -1);
                           if (next) {
                             setQuery(next);
                             focusInputAtEnd();
                           }
                         }}
-                        className="px-2 py-1 text-muted hover:text-foreground hover:bg-[var(--surface-inset)] cursor-pointer border-0 bg-transparent"
+                        className="px-2 py-1 text-muted hover:text-foreground hover:bg-[var(--surface-inset)] cursor-pointer disabled:opacity-35 disabled:cursor-default border-0 bg-transparent"
                       >
                         −
                       </button>
@@ -1148,13 +1253,13 @@ export function DeskCalcView({
                           borderRight: "1px solid var(--border-faint)",
                         }}
                       >
-                        {steppableLength.token}
+                        ×{p.realQty}
                       </span>
                       <button
                         type="button"
-                        aria-label={t("desktop.nudgeLengthUp")}
+                        aria-label={t("desktop.nudgeQtyUp")}
                         onClick={() => {
-                          const next = nudgeItemLength(query, line.activeIndex, 1);
+                          const next = nudgeItemQty(query, line.activeIndex, p.realQty, 1);
                           if (next) {
                             setQuery(next);
                             focusInputAtEnd();
@@ -1165,188 +1270,153 @@ export function DeskCalcView({
                         +
                       </button>
                     </div>
-                  )}
 
-                  <div
-                    className="inline-flex items-stretch font-mono text-[12px]"
-                    style={{ border: "1px solid var(--border)", background: "var(--surface)" }}
-                  >
                     <button
                       type="button"
-                      aria-label={t("desktop.nudgeQtyDown")}
-                      disabled={p.realQty <= 1}
                       onClick={() => {
-                        const next = nudgeItemQty(query, line.activeIndex, p.realQty, -1);
-                        if (next) {
-                          setQuery(next);
-                          focusInputAtEnd();
-                        }
+                        setQuery((q) => cmdAppendLineItem(q));
+                        focusInputAtEnd();
                       }}
-                      className="px-2 py-1 text-muted hover:text-foreground hover:bg-[var(--surface-inset)] cursor-pointer disabled:opacity-35 disabled:cursor-default border-0 bg-transparent"
-                    >
-                      −
-                    </button>
-                    <span
-                      className="px-2 py-1 font-semibold text-foreground select-none"
+                      title={t("desktop.addAnotherItem")}
+                      aria-label={t("desktop.addAnotherItem")}
+                      className="inline-flex items-center justify-center font-mono text-[13px] font-bold text-muted hover:text-foreground cursor-pointer"
                       style={{
-                        borderLeft: "1px solid var(--border-faint)",
-                        borderRight: "1px solid var(--border-faint)",
+                        width: 28,
+                        height: 28,
+                        border: "1px dashed var(--border-strong)",
+                        background: "var(--surface)",
                       }}
-                    >
-                      ×{p.realQty}
-                    </span>
-                    <button
-                      type="button"
-                      aria-label={t("desktop.nudgeQtyUp")}
-                      onClick={() => {
-                        const next = nudgeItemQty(query, line.activeIndex, p.realQty, 1);
-                        if (next) {
-                          setQuery(next);
-                          focusInputAtEnd();
-                        }
-                      }}
-                      className="px-2 py-1 text-muted hover:text-foreground hover:bg-[var(--surface-inset)] cursor-pointer border-0 bg-transparent"
                     >
                       +
                     </button>
                   </div>
+                )}
+              </div>
+            )}
 
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setQuery((q) => cmdAppendLineItem(q));
-                      focusInputAtEnd();
-                    }}
-                    title={t("desktop.addAnotherItem")}
-                    aria-label={t("desktop.addAnotherItem")}
-                    className="inline-flex items-center justify-center font-mono text-[13px] font-bold text-muted hover:text-foreground cursor-pointer bg-transparent"
-                    style={{
-                      width: 28,
-                      height: 28,
-                      border: "1px dashed var(--border-strong)",
-                    }}
-                  >
-                    +
-                  </button>
-                </div>
-              )}
+            {/* ACTION STRIP */}
+            <div
+              className="flex items-center gap-2 flex-wrap px-4 py-2.5"
+              style={{ borderTop: "1px solid var(--border-faint)" }}
+            >
+              <SaveControl
+                projectName={currentProjectName}
+                saved={currentSaved}
+                disabled={!p.valid}
+                onPrimary={onPrimarySave}
+                onOpenPicker={onOpenDestinations}
+              />
 
-              <div className="ml-auto flex items-center gap-2">
-                {/* Copy the answer — the other thing done with a result. */}
+              <button
+                type="button"
+                onClick={onCopySummary}
+                disabled={!p.valid}
+                title={t("common.copySummary")}
+                aria-label={t("common.copySummary")}
+                className="inline-flex items-center gap-[7px] text-[13px] font-medium whitespace-nowrap"
+                style={{
+                  padding: "7px 14px",
+                  border: "1px solid var(--border)",
+                  background: "var(--surface-raised)",
+                  color: p.valid ? "var(--foreground)" : "var(--muted)",
+                  cursor: p.valid ? "pointer" : "default",
+                }}
+              >
+                <DeskIcon name="copy" stroke="currentColor" />
+                {t("common.copySummary")}
+              </button>
+
+              <div ref={moreMenuRef} className="relative ml-auto">
                 <button
                   type="button"
-                  onClick={onCopySummary}
+                  onClick={() => setMoreOpen((v) => !v)}
                   disabled={!p.valid}
-                  title={t("common.copySummary")}
-                  aria-label={t("common.copySummary")}
-                  className="inline-flex items-center gap-[7px] text-[13px] font-medium whitespace-nowrap"
+                  title={t("common.more")}
+                  aria-label={t("common.more")}
+                  aria-expanded={moreOpen}
+                  className="inline-flex items-center justify-center"
                   style={{
-                    padding: "8px 16px",
+                    width: 34,
+                    height: 34,
                     border: "1px solid var(--border)",
-                    background: "transparent",
+                    background: moreOpen ? "var(--surface-inset)" : "var(--surface-raised)",
                     color: p.valid ? "var(--foreground)" : "var(--muted)",
                     cursor: p.valid ? "pointer" : "default",
                   }}
                 >
-                  <DeskIcon name="copy" stroke="currentColor" />
-                  {t("common.copySummary")}
+                  <svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+                    <circle cx="12" cy="12" r="2" />
+                    <circle cx="19" cy="12" r="2" />
+                    <circle cx="5" cy="12" r="2" />
+                  </svg>
                 </button>
-
-                {/* Where it goes — one control, same as the phone's. */}
-                <SaveControl
-                  projectName={currentProjectName}
-                  saved={currentSaved}
-                  disabled={!p.valid}
-                  onPrimary={onPrimarySave}
-                  onOpenPicker={onOpenDestinations}
-                />
-
-                {/* 4. More actions overflow */}
-                <div ref={moreMenuRef} className="relative">
-                  <button
-                    type="button"
-                    onClick={() => setMoreOpen((v) => !v)}
-                    disabled={!p.valid}
-                    title={t("common.more")}
-                    aria-label={t("common.more")}
-                    aria-expanded={moreOpen}
-                    className="inline-flex items-center justify-center"
-                    style={{
-                      width: 34,
-                      height: 34,
-                      border: "1px solid var(--border)",
-                      background: moreOpen ? "var(--surface-raised)" : "transparent",
-                      color: p.valid ? "var(--foreground)" : "var(--muted)",
-                      cursor: p.valid ? "pointer" : "default",
-                    }}
+                {moreOpen && (
+                  <div
+                    className="absolute right-0 bottom-full mb-1 flex flex-col py-1 border border-[var(--border)] bg-[var(--surface)] shadow-md z-20 min-w-[170px]"
+                    style={{ borderRadius: 0 }}
                   >
-                    <svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor">
-                      <circle cx="12" cy="12" r="2" />
-                      <circle cx="19" cy="12" r="2" />
-                      <circle cx="5" cy="12" r="2" />
-                    </svg>
-                  </button>
-                  {moreOpen && (
-                    <div
-                      className="absolute right-0 bottom-full mb-1 flex flex-col py-1 border border-[var(--border)] bg-[var(--surface)] shadow-md z-20 min-w-[170px]"
-                      style={{ borderRadius: 0 }}
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setMoreOpen(false);
+                        onCompareCurrent();
+                      }}
+                      className="flex items-center gap-2 px-3 py-2 text-[12px] text-left hover:bg-[var(--surface-raised)] text-[var(--foreground)] border-0 bg-transparent cursor-pointer"
                     >
-                      <button
-                        type="button"
-                        onClick={() => {
-                          setMoreOpen(false);
-                          onCompareCurrent();
-                        }}
-                        className="flex items-center gap-2 px-3 py-2 text-[12px] text-left hover:bg-[var(--surface-raised)] text-[var(--foreground)] border-0 bg-transparent cursor-pointer"
-                      >
-                        <DeskIcon name="compare" />
-                        {t("common.compare")}
-                      </button>
-                      <button
-                        type="button"
-                        onClick={() => {
-                          setMoreOpen(false);
-                          setQuery((q) => cmdAppendLineItem(q));
-                        }}
-                        className="flex items-center gap-2 px-3 py-2 text-[12px] text-left hover:bg-[var(--surface-raised)] text-[var(--foreground)] border-0 bg-transparent cursor-pointer"
-                      >
-                        <span className="font-mono text-sm leading-none">+</span>
-                        {t("desktop.anotherItem")}
-                      </button>
-                      <button
-                        type="button"
-                        onClick={() => {
-                          setMoreOpen(false);
-                          onShareLink();
-                        }}
-                        className="flex items-center gap-2 px-3 py-2 text-[12px] text-left hover:bg-[var(--surface-raised)] text-[var(--foreground)] border-0 bg-transparent cursor-pointer"
-                      >
-                        <DeskIcon name="link" stroke="currentColor" />
-                        {t("common.shareLink")}
-                      </button>
-                    </div>
-                  )}
-                </div>
+                      <DeskIcon name="compare" />
+                      {t("common.compare")}
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setMoreOpen(false);
+                        setQuery((q) => cmdAppendLineItem(q));
+                      }}
+                      className="flex items-center gap-2 px-3 py-2 text-[12px] text-left hover:bg-[var(--surface-raised)] text-[var(--foreground)] border-0 bg-transparent cursor-pointer"
+                    >
+                      <span className="font-mono text-sm leading-none">+</span>
+                      {t("desktop.anotherItem")}
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setMoreOpen(false);
+                        onShareLink();
+                      }}
+                      className="flex items-center gap-2 px-3 py-2 text-[12px] text-left hover:bg-[var(--surface-raised)] text-[var(--foreground)] border-0 bg-transparent cursor-pointer"
+                    >
+                      <DeskIcon name="link" stroke="currentColor" />
+                      {t("common.shareLink")}
+                    </button>
+                  </div>
+                )}
               </div>
             </div>
-            </>
-            )}
           </div>
+          )}
 
-          {/* SESSION TAPE — fills remaining height. An ink rule heads it: the
-              tape is a different kind of thing from the answer above, and the
-              rule says so more quietly than a second box would. */}
+          {/* EMPTY WAITING STATUS — keeps status discoverable even on pristine screen */}
+          {query.trim() === "" && (
+            <span className="sr-only">{t("status.waiting")}</span>
+          )}
+
+          {/* ADDING-MACHINE SESSION LEDGER — elevated paper sheet with 2px ink
+              header rule and double-ruled accounting total footer. */}
           <div
             className={`flex flex-col ${compact ? "flex-shrink-0" : "flex-1 min-h-0"}`}
-            style={{ borderTop: "1px solid var(--foreground)", paddingTop: 10 }}
+            style={{
+              background: "var(--surface)",
+              border: "1px solid var(--border)",
+            }}
           >
-            <div className="flex items-baseline gap-2.5 mb-1.5 flex-shrink-0">
+            <div
+              className="flex items-baseline gap-2.5 px-4 py-2.5 flex-shrink-0"
+              style={{ borderBottom: "2px solid var(--foreground)" }}
+            >
               <SectionLabel as="h2">{t("desktop.session")}</SectionLabel>
               <span className="font-mono text-[10px] text-muted-faint">
                 {t("desktop.sessionSub")}
               </span>
-              {/* Always there: the history is reachable before anything is
-                  logged today. */}
               <button
                 type="button"
                 onClick={() => setShowHistory(true)}
@@ -1379,8 +1449,7 @@ export function DeskCalcView({
             </div>
             {tapeRows.length === 0 ? (
               <div
-                className="flex-1 min-h-0 flex items-center font-mono text-[12px] text-muted-faint"
-                style={{ padding: "6px 2px" }}
+                className="flex-1 min-h-0 flex items-center font-mono text-[12px] text-muted-faint px-4 py-3"
               >
                 {t("desktop.emptyTape")}
               </div>
@@ -1390,8 +1459,12 @@ export function DeskCalcView({
                   {tapeRows.map(({ q, rp }, i) => (
                     <div
                       key={`${q}-${i}`}
-                      className="fs-rise group flex items-center gap-3"
-                      style={{ padding: "8px 0", borderTop: "1px solid var(--border-faint)" }}
+                      className="fs-rise group flex items-center gap-3 px-4 hover:bg-[var(--surface-raised)] transition-colors"
+                      style={{
+                        paddingTop: 8,
+                        paddingBottom: 8,
+                        borderBottom: "1px solid var(--border-faint)",
+                      }}
                     >
                       <button
                         type="button"
@@ -1440,8 +1513,8 @@ export function DeskCalcView({
                   ))}
                 </div>
                 <div
-                  className="flex items-center gap-3 flex-shrink-0"
-                  style={{ padding: "9px 0 0", borderTop: "1.5px solid var(--border-strong)" }}
+                  className="fs-double-rule flex items-center gap-3 flex-shrink-0 px-4 pb-2.5 pt-3"
+                  style={{ background: "var(--surface-raised)" }}
                 >
                   <span className="font-mono text-xs font-bold text-muted">Σ</span>
                   <span
@@ -1451,14 +1524,14 @@ export function DeskCalcView({
                     {t("desktop.runningTotal", { count: validTape.length })}
                   </span>
                   <span
-                    className="font-mono text-[14px] font-extrabold text-right whitespace-nowrap flex-shrink-0"
-                    style={{ minWidth: 82, color: "var(--accent)" }}
+                    className="font-mono text-[14px] font-bold text-right whitespace-nowrap flex-shrink-0"
+                    style={{ minWidth: 82, color: "var(--accent-text)" }}
                   >
                     {fsWeight(sumKg)} {fsWeightUnit()}
                   </span>
                   <span
-                    className="font-mono text-[14px] font-extrabold text-right whitespace-nowrap flex-shrink-0"
-                    style={{ minWidth: 92, color: "var(--blue-strong)" }}
+                    className="font-mono text-[14px] font-bold text-right whitespace-nowrap flex-shrink-0"
+                    style={{ minWidth: 92, color: "var(--foreground)" }}
                   >
                     {sym} {fsMoney(sumAmount)}
                   </span>

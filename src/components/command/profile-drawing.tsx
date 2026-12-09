@@ -47,8 +47,8 @@ const { vbW: VB_W, vbH: VB_H, margin: M } = FRAME;
 const CW = VB_W - M.l - M.r;
 const CH = VB_H - M.t - M.b;
 
-const DIM = "var(--muted)";
-const TXT = "var(--foreground-secondary)";
+const DIM = "var(--blueprint)";
+const TXT = "var(--blueprint)";
 const MONO = "var(--font-mono, ui-monospace, monospace)";
 const FONT = 11.5;
 

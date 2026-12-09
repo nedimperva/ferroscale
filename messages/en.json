@@ -289,6 +289,21 @@
       "insertOperator": "Insert {op}",
       "addAnotherItem": "Add another item (+)"
     },
+    "telemetry": {
+      "linear": "Linear",
+      "perPiece": "Per pc",
+      "totalRun": "Total run",
+      "parts": "Parts"
+    },
+    "railShort": {
+      "calc": "Calc",
+      "parts": "Parts",
+      "projects": "Jobs",
+      "customers": "Clients",
+      "compare": "Cmp",
+      "theme": "Theme",
+      "settings": "Prefs"
+    },
     "token": {
       "edit": "Edit {token}",
       "remove": "Remove {token}",

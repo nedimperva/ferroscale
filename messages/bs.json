@@ -289,6 +289,21 @@
       "insertOperator": "Umetni {op}",
       "addAnotherItem": "Dodaj još jednu stavku (+)"
     },
+    "telemetry": {
+      "linear": "Po metru",
+      "perPiece": "Po kom.",
+      "totalRun": "Ukupno m",
+      "parts": "Stavki"
+    },
+    "railShort": {
+      "calc": "Kalk",
+      "parts": "Dijel.",
+      "projects": "Poslovi",
+      "customers": "Kupci",
+      "compare": "Poredi",
+      "theme": "Tema",
+      "settings": "Post."
+    },
     "token": {
       "edit": "Uredi {token}",
       "remove": "Ukloni {token}",

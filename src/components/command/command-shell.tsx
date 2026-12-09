@@ -1488,7 +1488,12 @@ export function CommandShell() {
           {/* Safe-top spacer — honours real device safe-area on mobile */}
           <div
             className="flex-shrink-0"
-            style={{ paddingTop: "env(safe-area-inset-top, 12px)", height: "auto", minHeight: 12 }}
+            style={{
+              paddingTop: "env(safe-area-inset-top, 10px)",
+              height: "auto",
+              minHeight: 10,
+              background: "var(--surface)",
+            }}
           />
 
           {/* TOP BAR — brand, merged Tape pill, Parts, Settings */}

@@ -1,5 +1,5 @@
 import type { Metadata, Viewport } from "next";
-import { Archivo, IBM_Plex_Mono, Newsreader } from "next/font/google";
+import { Geist, Instrument_Serif, JetBrains_Mono } from "next/font/google";
 import { getLocale, getTranslations } from "next-intl/server";
 import "./globals.css";
 
@@ -9,26 +9,23 @@ import "./globals.css";
 // stayed correct.
 const siteUrl = process.env.NEXT_PUBLIC_SITE_URL ?? "https://ferroscale.nedimp.com";
 
-const archivo = Archivo({
-  variable: "--font-archivo",
-  // 900 had zero uses in src/ — font-black and numeric weight 900 both. Every
-  // weight here is downloaded and preloaded on first paint.
-  weight: ["400", "500", "600", "700", "800"],
-  subsets: ["latin"],
+const geist = Geist({
+  variable: "--font-geist",
+  subsets: ["latin", "latin-ext"],
 });
 
-const ibmPlexMono = IBM_Plex_Mono({
-  variable: "--font-ibm-plex-mono",
+const jetbrainsMono = JetBrains_Mono({
+  variable: "--font-jetbrains-mono",
   weight: ["400", "500", "600", "700"],
-  subsets: ["latin"],
+  subsets: ["latin", "latin-ext"],
 });
 
 // Headings only — view titles, profile and project names. Never a number and
 // never body copy; see .fs-title in globals.css.
-const newsreader = Newsreader({
-  variable: "--font-newsreader",
-  weight: ["300", "400", "500"],
-  subsets: ["latin"],
+const instrumentSerif = Instrument_Serif({
+  variable: "--font-instrument-serif",
+  weight: "400",
+  subsets: ["latin", "latin-ext"],
 });
 
 export async function generateMetadata(): Promise<Metadata> {
@@ -129,8 +126,8 @@ export const viewport: Viewport = {
   viewportFit: "cover",
   interactiveWidget: "overlays-content",
   themeColor: [
-    { media: "(prefers-color-scheme: light)", color: "#f4f3f0" },
-    { media: "(prefers-color-scheme: dark)", color: "#171614" },
+    { media: "(prefers-color-scheme: light)", color: "#e9e5dc" },
+    { media: "(prefers-color-scheme: dark)", color: "#11100e" },
   ],
 };
 
@@ -177,7 +174,7 @@ export default async function RootLayout({
         />
       </head>
       <body
-        className={`${archivo.variable} ${ibmPlexMono.variable} ${newsreader.variable} antialiased min-h-dvh bg-surface md:bg-background text-foreground`}
+        className={`${geist.variable} ${jetbrainsMono.variable} ${instrumentSerif.variable} antialiased min-h-dvh bg-surface md:bg-background text-foreground`}
         suppressHydrationWarning
       >
         {children}
