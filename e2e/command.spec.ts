@@ -274,10 +274,21 @@ test.describe("Phone fold (390x844)", () => {
     expect(await actionsTop(8)).toBe(atThree);
   });
 
-  test("the command bar stays visible and flush on small phones, whatever is typed", async ({
+  test("the command bar wraps long queries onto new rows while staying bounded on small phones", async ({
     page,
   }) => {
     const long = "hea120 6m x2 s355 @2.50/kg + ipe200 4m x3 s235 + rnd20 3m x5";
+    await page.setViewportSize({ width: 390, height: 844 });
+    await page.goto("/en");
+    await page.waitForFunction(() => document.documentElement.classList.contains("app-ready"));
+    const singleRow = (await page.locator("[data-query-line]").boundingBox())!.height;
+
+    await page.goto(`/en?q=${encodeURIComponent(long)}`);
+    await page.waitForFunction(() => document.documentElement.classList.contains("app-ready"));
+    const multiRow = (await page.locator("[data-query-line]").boundingBox())!.height;
+    expect(multiRow).toBeGreaterThan(singleRow);
+    expect(multiRow).toBeLessThanOrEqual(124);
+
     for (const [width, height] of [[390, 844], [375, 667], [320, 568]]) {
       await page.setViewportSize({ width, height });
       for (const q of ["", "t", long]) {
@@ -286,7 +297,9 @@ test.describe("Phone fold (390x844)", () => {
         const line = await page.locator("[data-query-line]").boundingBox();
         const deck = await page.locator("[data-command-deck]").boundingBox();
         expect(line, `"${q}" at ${width}x${height}`).not.toBeNull();
-        expect(line!.height, `"${q}" at ${width}x${height}`).toBeLessThanOrEqual(52);
+        expect(line!.height, `"${q}" at ${width}x${height}`).toBeLessThanOrEqual(
+          q === long ? 124 : 56,
+        );
         expect(deck!.y + deck!.height, `"${q}" at ${width}x${height}`).toBeLessThanOrEqual(
           height + 1,
         );

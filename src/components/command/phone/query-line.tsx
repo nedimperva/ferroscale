@@ -1,5 +1,6 @@
 "use client";
 
+import { useLayoutEffect } from "react";
 import type React from "react";
 import { useLocale, useTranslations } from "next-intl";
 import { cmdPasteIntoLine } from "@ferroscale/metal-core";
@@ -13,13 +14,18 @@ import { useRotatingExample } from "@/hooks/useRotatingExample";
 import { CommandGlyph } from "../command-glyph";
 import { placeholderExamples } from "../command-constants";
 
+/** 1 row = 22px line + 26px vertical padding = 48px; cap at 4 rows (114px). */
+const MIN_TEXTAREA_HEIGHT = 48;
+const MAX_TEXTAREA_HEIGHT = 114;
+
 /**
  * Bottom-docked full-width native mobile command bar:
+ * - Auto-growing `<textarea rows={1}>` so short commands stay a crisp 1 row,
+ *   while long or multi-item lines wrap naturally onto 2–4 visible rows instead
+ *   of scrolling out of sight horizontally.
  * - Zero box-inside-box borders and zero inner focus ring (a crisp 3px
  *   terracotta left edge marks active focus).
- * - No DONE or ↵ buttons crammed inside the text field (the OS keyboard
- *   already provides Done/Return, and Reading mode carries + Tape), leaving
- *   ~320px of uninterrupted width for typing real multi-token lines.
+ * - Pressing Enter commits/dismisses rather than inserting a raw newline.
  */
 export function PhoneQueryLine({
   inputRef,
@@ -33,7 +39,7 @@ export function PhoneQueryLine({
   onSuggest,
   onClear,
 }: {
-  inputRef: React.RefObject<HTMLInputElement | null>;
+  inputRef: React.RefObject<HTMLTextAreaElement | null>;
   query: string;
   setQuery: React.Dispatch<React.SetStateAction<string>>;
   p: CommandParseResult;
@@ -53,10 +59,19 @@ export function PhoneQueryLine({
     placeholderShown,
   );
 
+  useLayoutEffect(() => {
+    const el = inputRef.current;
+    if (!el) return;
+    el.style.height = "0px";
+    const next = Math.min(Math.max(el.scrollHeight, MIN_TEXTAREA_HEIGHT), MAX_TEXTAREA_HEIGHT);
+    el.style.height = `${next}px`;
+    el.style.overflowY = el.scrollHeight > MAX_TEXTAREA_HEIGHT ? "auto" : "hidden";
+  }, [query, inputRef]);
+
   return (
     <div
       data-query-line=""
-      className="flex-shrink-0 flex items-center gap-2.5 pl-3.5 pr-2"
+      className="flex-shrink-0 flex items-start gap-2.5 pl-3.5 pr-2"
       style={{
         minHeight: 50,
         background: "var(--surface)",
@@ -71,8 +86,8 @@ export function PhoneQueryLine({
       }}
     >
       <span
-        className="flex items-center justify-center font-mono text-[17px] font-bold flex-shrink-0"
-        style={{ color: "var(--accent)" }}
+        className="flex items-center justify-center font-mono text-[17px] font-bold flex-shrink-0 mt-[14px]"
+        style={{ color: "var(--accent)", height: 20 }}
         aria-hidden="true"
       >
         {p.alias ? (
@@ -82,9 +97,9 @@ export function PhoneQueryLine({
         )}
       </span>
 
-      <input
+      <textarea
         ref={inputRef}
-        type="text"
+        rows={1}
         value={query}
         aria-label={t("query.aria")}
         placeholder={t("query.placeholderPhone", { example: placeholderExample })}
@@ -95,7 +110,10 @@ export function PhoneQueryLine({
         enterKeyHint="done"
         onFocus={() => onFocusChange(true)}
         onBlur={() => onFocusChange(false)}
-        onChange={(e) => setQuery(e.target.value)}
+        onChange={(e) => {
+          // Collapse any stray newline injected by voice/IME into a space.
+          setQuery(e.target.value.replace(/\r?\n/g, " "));
+        }}
         onPaste={(e) => {
           const next = cmdPasteIntoLine(query, e.clipboardData.getData("text"));
           if (!next) return;
@@ -122,7 +140,8 @@ export function PhoneQueryLine({
             e.currentTarget.blur();
           }
         }}
-        className="fs-bare-input flex-1 min-w-0 h-[48px] bg-transparent border-0 font-mono text-[16px] font-medium text-foreground placeholder:text-muted-faint"
+        className="fs-bare-input flex-1 min-w-0 bg-transparent border-0 resize-none font-mono text-[16px] leading-[22px] py-[13px] font-medium text-foreground placeholder:text-muted-faint"
+        style={{ height: MIN_TEXTAREA_HEIGHT }}
       />
 
       {query !== "" && (
@@ -134,7 +153,7 @@ export function PhoneQueryLine({
             onClear();
           }}
           aria-label={t("common.clear")}
-          className="w-9 h-9 flex items-center justify-center font-mono text-[18px] leading-none flex-shrink-0 cursor-pointer text-muted hover:text-foreground active:bg-[var(--surface-inset)] transition-colors"
+          className="w-9 h-9 mt-[6px] flex items-center justify-center font-mono text-[18px] leading-none flex-shrink-0 cursor-pointer text-muted hover:text-foreground active:bg-[var(--surface-inset)] transition-colors"
         >
           ×
         </button>

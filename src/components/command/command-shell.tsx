@@ -231,7 +231,7 @@ export function CommandShell() {
   const visualViewport = useVisualViewport(isPhoneViewport);
   const [phoneInputFocused, setPhoneInputFocused] = useState(false);
   const isPhoneTyping = phoneInputFocused || visualViewport.keyboardOpen;
-  const inputRef = useRef<HTMLInputElement | null>(null);
+  const inputRef = useRef<HTMLTextAreaElement | null>(null);
   const firstSuggestionRef = useRef<HTMLButtonElement | null>(null);
 
   const parserSettings: CommandParserSettings = useMemo(
@@ -1542,7 +1542,7 @@ export function CommandShell() {
                 }
               }}
             >
-              <div className={isPhoneTyping ? "h-2 flex-shrink-0" : "flex-[1] min-h-0"} />
+              <div className={isPhoneTyping ? "h-2 flex-shrink-0" : "h-4 flex-shrink-0"} />
               <PhoneHero
                 p={p}
                 line={line}
@@ -1567,7 +1567,7 @@ export function CommandShell() {
                 onNew={newCalc}
                 onCopyAnswer={copyAnswer}
               />
-              <div className={isPhoneTyping ? "flex-1 min-h-2" : "flex-[2] min-h-[6px]"} />
+              <div className="flex-1 min-h-2" />
             </div>
           )}
 
