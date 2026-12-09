@@ -1542,7 +1542,7 @@ export function CommandShell() {
                 }
               }}
             >
-              <div className="flex-[1] min-h-0" />
+              <div className={isPhoneTyping ? "h-2 flex-shrink-0" : "flex-[1] min-h-0"} />
               <PhoneHero
                 p={p}
                 line={line}
@@ -1567,7 +1567,7 @@ export function CommandShell() {
                 onNew={newCalc}
                 onCopyAnswer={copyAnswer}
               />
-              <div className="flex-[2] min-h-[6px]" />
+              <div className={isPhoneTyping ? "flex-1 min-h-2" : "flex-[2] min-h-[6px]"} />
             </div>
           )}
 
@@ -1611,7 +1611,6 @@ export function CommandShell() {
                 focusInputAtEnd();
               }}
               onClear={newCalc}
-              onLog={logToSession}
             />
           </div>
         </div>

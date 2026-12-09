@@ -947,3 +947,11 @@ html.app-ready .boot-splash {
     inset 0 3px 0 0 var(--surface),
     inset 0 4px 0 0 var(--foreground);
 }
+
+/* Native inputs whose surrounding bar owns the focus state — suppresses the
+   global 3px :focus-visible outline so mobile never draws a double box. */
+.fs-bare-input:focus,
+.fs-bare-input:focus-visible {
+  outline: none;
+  box-shadow: none;
+}

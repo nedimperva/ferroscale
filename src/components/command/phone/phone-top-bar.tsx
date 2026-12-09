@@ -63,7 +63,7 @@ export function PhoneTopBar({
       </div>
 
       <div className="flex items-center gap-1 flex-shrink-0">
-        {/* Merged session tape pill — fixed height, single line, never shifts layout. */}
+        {/* Merged session tape pill — quiet when empty, crisp bordered readout when filled. */}
         <button
           type="button"
           data-session-pill=""
@@ -71,8 +71,11 @@ export function PhoneTopBar({
           aria-label={t("aria.openSession")}
           className="inline-flex items-center gap-1.5 h-8 px-2.5 rounded-none cursor-pointer max-w-[168px] overflow-hidden active:bg-[var(--surface-inset)] transition-colors"
           style={{
-            border: "1px solid var(--border)",
-            background: "var(--surface)",
+            border:
+              sessionSummary.count > 0
+                ? "1px solid var(--border)"
+                : "1px solid var(--border-faint)",
+            background: sessionSummary.count > 0 ? "var(--surface-raised)" : "transparent",
             color: "var(--foreground)",
           }}
         >

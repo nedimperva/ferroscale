@@ -200,7 +200,7 @@ test.describe("Phone fold (390x844)", () => {
     }
   });
 
-  test("focusing the command input compacts the hero for typing; Done returns to reading view", async ({
+  test("focusing the command input compacts the hero for typing; Enter returns to reading view", async ({
     page,
   }) => {
     await page.goto(DEMO_LINK);
@@ -209,9 +209,10 @@ test.describe("Phone fold (390x844)", () => {
     const input = page.getByLabel("FerroScale Command query");
     await input.click();
     await expect(page.locator('[data-phone-hero="compact"][data-valid="true"]')).toBeVisible();
-    await expect(page.getByRole("button", { name: "Done", exact: true })).toBeVisible();
+    // Full-width native input leaves generous typing room (no cramped Done/↵ buttons inside).
+    expect((await input.boundingBox())!.width).toBeGreaterThan(280);
 
-    await page.getByRole("button", { name: "Done", exact: true }).click();
+    await page.keyboard.press("Enter");
     await expect(page.locator('[data-phone-hero="full"][data-valid="true"]')).toBeVisible();
   });
 

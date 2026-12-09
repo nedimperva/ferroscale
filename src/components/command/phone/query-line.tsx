@@ -14,9 +14,12 @@ import { CommandGlyph } from "../command-glyph";
 import { placeholderExamples } from "../command-constants";
 
 /**
- * Bottom-docked native mobile command bar: one real `<input>` so iOS/Android
- * provide native cursor, text selection, paste, and keyboard ergonomics without
- * a custom keypad or chip-surgery hacks.
+ * Bottom-docked full-width native mobile command bar:
+ * - Zero box-inside-box borders and zero inner focus ring (a crisp 3px
+ *   terracotta left edge marks active focus).
+ * - No DONE or ↵ buttons crammed inside the text field (the OS keyboard
+ *   already provides Done/Return, and Reading mode carries + Tape), leaving
+ *   ~320px of uninterrupted width for typing real multi-token lines.
  */
 export function PhoneQueryLine({
   inputRef,
@@ -29,7 +32,6 @@ export function PhoneQueryLine({
   onFocusChange,
   onSuggest,
   onClear,
-  onLog,
 }: {
   inputRef: React.RefObject<HTMLInputElement | null>;
   query: string;
@@ -42,7 +44,6 @@ export function PhoneQueryLine({
   onFocusChange: (focused: boolean) => void;
   onSuggest: (item: CommandSuggestionItem) => void;
   onClear: () => void;
-  onLog: () => void;
 }) {
   const locale = useLocale();
   const t = useTranslations("command");
@@ -54,126 +55,90 @@ export function PhoneQueryLine({
 
   return (
     <div
-      className="flex-shrink-0 px-3 pt-2"
+      data-query-line=""
+      className="flex-shrink-0 flex items-center gap-2.5 pl-3.5 pr-2"
       style={{
+        minHeight: 50,
         background: "var(--surface)",
-        // Flush above the OS keyboard when open; clear the home indicator when closed.
-        paddingBottom: keyboardOpen ? 8 : "max(8px, env(safe-area-inset-bottom, 8px))",
+        borderTop: isTyping
+          ? "1.5px solid var(--foreground)"
+          : "1px solid var(--border-faint)",
+        borderLeft: isTyping
+          ? "3px solid var(--accent)"
+          : "3px solid transparent",
+        // Sit flush above the OS keyboard when open; clear the home indicator when closed.
+        paddingBottom: keyboardOpen ? 0 : "env(safe-area-inset-bottom, 0px)",
       }}
     >
-      <div
-        data-query-line=""
-        className="flex items-center gap-2 h-[48px] px-3 rounded-none"
-        style={{
-          border: "1.5px solid var(--foreground)",
-          background: "var(--background)",
-        }}
+      <span
+        className="flex items-center justify-center font-mono text-[17px] font-bold flex-shrink-0"
+        style={{ color: "var(--accent)" }}
+        aria-hidden="true"
       >
-        <span
-          className="flex items-center justify-center font-mono text-base font-bold flex-shrink-0"
-          style={{ color: "var(--accent)" }}
-          aria-hidden="true"
-        >
-          {p.alias ? (
-            <CommandGlyph fam={p.alias.fam} alias={p.alias.alias} size={18} />
-          ) : (
-            "›"
-          )}
-        </span>
+        {p.alias ? (
+          <CommandGlyph fam={p.alias.fam} alias={p.alias.alias} size={17} />
+        ) : (
+          "›"
+        )}
+      </span>
 
-        <input
-          ref={inputRef}
-          type="text"
-          value={query}
-          aria-label={t("query.aria")}
-          placeholder={t("query.placeholderPhone", { example: placeholderExample })}
-          autoComplete="off"
-          autoCorrect="off"
-          autoCapitalize="none"
-          spellCheck={false}
-          enterKeyHint="done"
-          onFocus={() => onFocusChange(true)}
-          onBlur={() => onFocusChange(false)}
-          onChange={(e) => setQuery(e.target.value)}
-          onPaste={(e) => {
-            const next = cmdPasteIntoLine(query, e.clipboardData.getData("text"));
-            if (!next) return;
+      <input
+        ref={inputRef}
+        type="text"
+        value={query}
+        aria-label={t("query.aria")}
+        placeholder={t("query.placeholderPhone", { example: placeholderExample })}
+        autoComplete="off"
+        autoCorrect="off"
+        autoCapitalize="none"
+        spellCheck={false}
+        enterKeyHint="done"
+        onFocus={() => onFocusChange(true)}
+        onBlur={() => onFocusChange(false)}
+        onChange={(e) => setQuery(e.target.value)}
+        onPaste={(e) => {
+          const next = cmdPasteIntoLine(query, e.clipboardData.getData("text"));
+          if (!next) return;
+          e.preventDefault();
+          setQuery(next);
+        }}
+        onKeyDown={(e) => {
+          if (e.key === "Enter") {
             e.preventDefault();
-            setQuery(next);
-          }}
-          onKeyDown={(e) => {
-            if (e.key === "Enter") {
-              e.preventDefault();
-              if (p.valid) {
-                // Commit and dismiss the OS keyboard to reveal full reading view.
-                e.currentTarget.blur();
-                return;
-              }
-              const first = sug.items.find((it) => it.kind !== "save");
-              if (first) {
-                onSuggest(first);
-              } else {
-                e.currentTarget.blur();
-              }
+            if (p.valid) {
+              e.currentTarget.blur();
               return;
             }
-            if (e.key === "Escape") {
-              e.preventDefault();
+            const first = sug.items.find((it) => it.kind !== "save");
+            if (first) {
+              onSuggest(first);
+            } else {
               e.currentTarget.blur();
             }
+            return;
+          }
+          if (e.key === "Escape") {
+            e.preventDefault();
+            e.currentTarget.blur();
+          }
+        }}
+        className="fs-bare-input flex-1 min-w-0 h-[48px] bg-transparent border-0 font-mono text-[16px] font-medium text-foreground placeholder:text-muted-faint"
+      />
+
+      {query !== "" && (
+        <button
+          type="button"
+          onMouseDown={(e) => e.preventDefault()}
+          onClick={() => {
+            haptic("tap");
+            onClear();
           }}
-          className="flex-1 min-w-0 bg-transparent border-0 outline-none font-mono text-[16px] font-medium text-foreground placeholder:text-muted-faint"
-        />
-
-        {query !== "" && (
-          <button
-            type="button"
-            onMouseDown={(e) => e.preventDefault()}
-            onClick={() => {
-              haptic("tap");
-              onClear();
-            }}
-            aria-label={t("common.clear")}
-            className="w-8 h-8 flex items-center justify-center font-mono text-[16px] leading-none flex-shrink-0 cursor-pointer text-muted hover:text-foreground"
-          >
-            ×
-          </button>
-        )}
-
-        {isTyping ? (
-          <button
-            type="button"
-            onMouseDown={(e) => e.preventDefault()}
-            onClick={() => {
-              haptic("tap");
-              inputRef.current?.blur();
-            }}
-            className="h-8 px-2.5 rounded-none font-mono text-[11px] font-bold uppercase tracking-wider flex-shrink-0 cursor-pointer"
-            style={{
-              background: "var(--action)",
-              color: "var(--action-contrast)",
-            }}
-          >
-            {t("common.done")}
-          </button>
-        ) : p.valid ? (
-          <button
-            type="button"
-            onClick={() => {
-              haptic("tap");
-              onLog();
-            }}
-            aria-label={t("aria.addToSession")}
-            className="w-8 h-8 rounded-none font-mono text-[15px] font-bold flex items-center justify-center flex-shrink-0 cursor-pointer"
-            style={{
-              background: "var(--accent)",
-              color: "var(--accent-contrast)",
-            }}
-          >
-            ↵
-          </button>
-        ) : null}
-      </div>
+          aria-label={t("common.clear")}
+          className="w-9 h-9 flex items-center justify-center font-mono text-[18px] leading-none flex-shrink-0 cursor-pointer text-muted hover:text-foreground active:bg-[var(--surface-inset)] transition-colors"
+        >
+          ×
+        </button>
+      )}
     </div>
   );
 }

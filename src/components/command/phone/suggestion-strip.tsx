@@ -8,13 +8,13 @@ import { CommandGlyph } from "../command-glyph";
 import { formatCommandSuggestionLabel } from "../command-copy";
 import { PHONE_OPERATORS, type PhoneOperator } from "./phone-operators";
 
-const deckBg = "var(--surface)";
+const railBg = "var(--surface-raised)";
 
 /**
- * Single-row mobile accessory rail docked directly above the bottom command
- * bar: stage-aware suggestion chips on the left, four pinned metal operators
- * (`x`, `m`, `@`, `+`) on the right so users rarely have to toggle the native
- * phone keyboard to its symbols layer.
+ * Slim single-row accessory strip docked above the full-width command bar:
+ * - Left: quiet hairline stage chips with soft fade on overflow.
+ * - Right: compact unboxed operator rail (`x`, `m`, `@`, `+`) taking ~108px
+ *   instead of 4 heavy bordered boxes so chips have generous breathing room.
  */
 export function PhoneSuggestionStrip({
   sug,
@@ -38,17 +38,14 @@ export function PhoneSuggestionStrip({
 
   return (
     <div
-      className="flex items-center flex-shrink-0"
-      style={{
-        background: deckBg,
-        borderBottom: "1px solid var(--border-faint)",
-      }}
+      className="flex items-stretch flex-shrink-0 h-[40px]"
+      style={{ background: railBg }}
     >
       {/* Left: single sideways-scrolling chip strip */}
-      <div className="relative flex-1 min-w-0">
+      <div className="relative flex-1 min-w-0 flex items-center">
         <div
           data-suggestion-strip=""
-          className="flex items-center gap-1.5 pl-3 pr-5 py-1.5 [scrollbar-width:none]"
+          className="flex items-center gap-1.5 pl-3 pr-6 h-full [scrollbar-width:none]"
           style={{ overflowX: "auto", overflowY: "hidden" }}
           role="group"
           aria-label={t("aria.suggestionStrip")}
@@ -87,27 +84,27 @@ export function PhoneSuggestionStrip({
                   onExit();
                 }
               }}
-              className="fs-pop flex-shrink-0 inline-flex items-center gap-1.5 h-[34px] px-2.5 rounded-none font-bold active:bg-[var(--surface-inset)] transition-colors cursor-pointer"
+              className="fs-pop flex-shrink-0 inline-flex items-center gap-1 h-[28px] px-2.5 rounded-none font-semibold active:bg-[var(--surface-inset)] transition-colors cursor-pointer"
               style={{
-                border: it.kind === "save" ? "none" : "1px solid var(--border)",
-                background: it.kind === "save" ? "var(--action)" : "var(--background)",
+                border: it.kind === "save" ? "none" : "1px solid var(--border-faint)",
+                background: it.kind === "save" ? "var(--action)" : "var(--surface)",
                 color: it.kind === "save" ? "var(--action-contrast)" : "var(--foreground)",
               }}
             >
               {it.fam && (
                 <span
                   className="flex flex-shrink-0"
-                  style={{ color: "var(--foreground-secondary)" }}
+                  style={{ color: "var(--muted)" }}
                 >
                   <CommandGlyph
                     fam={it.fam}
                     alias={it.kind === "profile" ? it.ins : activeAlias}
-                    size={14}
+                    size={13}
                   />
                 </span>
               )}
               <span
-                className={`text-[12.5px] font-bold whitespace-nowrap ${
+                className={`text-[12px] font-semibold whitespace-nowrap ${
                   it.kind === "size" || it.kind === "length" || it.kind === "qty"
                     ? "font-mono"
                     : ""
@@ -120,22 +117,25 @@ export function PhoneSuggestionStrip({
         </div>
         <div
           aria-hidden="true"
-          className="pointer-events-none absolute inset-y-0 right-0 w-5"
+          className="pointer-events-none absolute inset-y-0 right-0 w-6"
           style={{
-            background: `linear-gradient(to right, transparent, ${deckBg})`,
+            background: `linear-gradient(to right, transparent, ${railBg})`,
           }}
         />
       </div>
 
-      {/* Right: 4 pinned metal operators so users stay on the letter keyboard */}
+      {/* Right: compact borderless operator segment (`x`, `m`, `@`, `+`) */}
       <div
         role="group"
         aria-label={t("phone.operatorsLabel")}
         data-phone-operators=""
-        className="flex items-center gap-1 pl-1.5 pr-3 py-1.5 flex-shrink-0"
-        style={{ borderLeft: "1px solid var(--border-faint)", background: deckBg }}
+        className="flex items-stretch flex-shrink-0"
+        style={{
+          borderLeft: "1px solid var(--border)",
+          background: "var(--accent-surface)",
+        }}
       >
-        {PHONE_OPERATORS.map((op) => (
+        {PHONE_OPERATORS.map((op, idx) => (
           <button
             key={op}
             type="button"
@@ -146,11 +146,10 @@ export function PhoneSuggestionStrip({
               haptic("tap");
               onOperator(op);
             }}
-            className="w-[30px] h-[34px] rounded-none font-mono text-[13px] font-bold flex items-center justify-center cursor-pointer active:opacity-75 transition-opacity"
+            className="w-[30px] h-full rounded-none font-mono text-[13px] font-bold flex items-center justify-center cursor-pointer active:opacity-70 transition-opacity border-0 bg-transparent"
             style={{
-              border: "1px solid var(--accent-border)",
-              background: "var(--accent-surface)",
               color: "var(--accent-text)",
+              borderLeft: idx === 0 ? undefined : "1px solid var(--accent-border)",
             }}
           >
             {op}
