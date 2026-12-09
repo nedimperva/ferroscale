@@ -287,7 +287,13 @@
       "addToTape": "+ Traka",
       "operatorsLabel": "Brzi operatori",
       "insertOperator": "Umetni {op}",
-      "addAnotherItem": "Dodaj još jednu stavku (+)"
+      "addAnotherItem": "Dodaj još jednu stavku (+)",
+      "todaysTape": "Današnja traka",
+      "tapeTotal": "Ukupno · {count}",
+      "afterThisLine": "Traka nakon ove linije: {value}",
+      "addToTapeAction": "Dodaj na traku",
+      "tapeEmptyHint": "Linije koje dodate na traku slažu se ovdje i same se sabiraju.",
+      "loadLine": "Učitaj {line}"
     },
     "telemetry": {
       "linear": "Po metru",

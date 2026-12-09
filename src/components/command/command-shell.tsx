@@ -1,6 +1,14 @@
 "use client";
 
-import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
+import {
+  useCallback,
+  useEffect,
+  useLayoutEffect,
+  useMemo,
+  useRef,
+  useState,
+  useSyncExternalStore,
+} from "react";
 import { useTranslations } from "next-intl";
 import { usePathname } from "@/i18n/navigation";
 import { APP_TAB_SUFFIXES, getAppTabFromPathname } from "@/lib/app-shell";
@@ -19,7 +27,7 @@ import { NewProjectDialog } from "./projects/new-project-dialog";
 import type { NewProjectRequest } from "./projects/new-project";
 import { buildSizePresetLookup } from "@/lib/saved/size-presets";
 import { useQuickHistory } from "@/hooks/useQuickHistory";
-import { todaysHistory } from "@/lib/command/history";
+import { historyKey, todaysHistory } from "@/lib/command/history";
 import { useDayClock } from "@/hooks/useDayClock";
 import { useSyncAttention } from "@/hooks/useSyncAttention";
 import { calculateMetal, cmdParse, inputToQuery } from "@ferroscale/metal-core";
@@ -59,6 +67,7 @@ import { PhoneTopBar } from "./phone/phone-top-bar";
 import { PhoneHero } from "./phone/phone-hero";
 import { PhoneSuggestionStrip } from "./phone/suggestion-strip";
 import { PhoneQueryLine } from "./phone/query-line";
+import { PhoneTape, usePhoneTapeRows } from "./phone/phone-tape";
 import { insertPhoneOperator, type PhoneOperator } from "./phone/phone-operators";
 import { useVisualViewport } from "./phone/use-visual-viewport";
 import { CommandLibrarySheet } from "./sheets/library-sheet";
@@ -1187,6 +1196,26 @@ export function CommandShell() {
       amount: rows.reduce((sum, r) => sum + (r.totalAmount ?? 0), 0),
     };
   }, [sessionToday, parserSettings]);
+  const phoneTapeRows = usePhoneTapeRows(sessionToday, parserSettings);
+  // What the tape will read once the live line is added. Hidden when the tape
+  // is empty (it would just repeat the figure) or the line is already on it.
+  const tapeAfterText = useMemo(() => {
+    if (sessionSummary.count === 0 || !line.valid) return null;
+    const onTape = new Set(sessionToday.map(historyKey));
+    if (line.items.every((item) => onTape.has(historyKey(item.text)))) return null;
+    const kg = line.multi ? line.totalKg : p.totalKg;
+    const amount = line.multi ? line.totalAmount : p.totalAmount;
+    if (kg == null || amount == null) return null;
+    return mode === "weight"
+      ? `${fsWeight(sessionSummary.kg + kg)} ${fsWeightUnit()}`
+      : `${sym}${fsMoney(sessionSummary.amount + amount)}`;
+  }, [sessionSummary, sessionToday, line, p.totalKg, p.totalAmount, mode, sym]);
+  const phoneTapeScrollRef = useRef<HTMLDivElement | null>(null);
+  // The roll grows upward: keep its newest line in view.
+  useLayoutEffect(() => {
+    const el = phoneTapeScrollRef.current;
+    if (el) el.scrollTop = el.scrollHeight;
+  }, [phoneTapeRows.length, isPhoneTyping, query]);
 
   // Focus with the caret at the end (after chip edit/remove or tile tap) —
   // select-all would make the next keystroke wipe the whole query.
@@ -1472,7 +1501,7 @@ export function CommandShell() {
       // docked flush above the keyboard in the thumb zone.
       className="fixed inset-0 flex flex-col overflow-hidden"
       style={{
-        background: screenBg,
+        background: "var(--surface)",
         transition: "background 220ms ease",
         ...(visualViewport.height != null
           ? { top: visualViewport.offsetTop, height: visualViewport.height, bottom: "auto" }
@@ -1482,7 +1511,7 @@ export function CommandShell() {
       <PwaRegister />
       <div
         className="relative flex flex-1 min-h-0 flex-col overflow-hidden text-foreground"
-        style={{ width: "100%", background: screenBg }}
+        style={{ width: "100%", background: "var(--surface)" }}
       >
         <div className="flex min-h-0 flex-1 flex-col overflow-hidden">
           {/* Safe-top spacer — honours real device safe-area on mobile */}
@@ -1499,15 +1528,15 @@ export function CommandShell() {
           {/* TOP BAR — brand, merged Tape pill, Parts, Settings */}
           <PhoneTopBar
             sessionSummary={sessionSummary}
-            isWeight={isW}
-            sym={sym}
             onOpenLibrary={openLibrary}
             onOpenSettings={() => setSheet("settings")}
             syncAttention={syncAttention}
+            compact={isPhoneTyping}
           />
 
-          {/* CALM PAPER CANVAS — discovery tiles when empty, hero when non-empty */}
-          {queryHydrated && query.trim() === "" ? (
+          {/* THE DAY'S TAPE — discovery tiles while both the tape and the line
+              are empty; otherwise the roll, growing upward onto the live line. */}
+          {queryHydrated && query.trim() === "" && phoneTapeRows.length === 0 ? (
             <div
               className="flex-1 min-h-0 overflow-y-auto px-[18px] pt-3 pb-2"
               onClick={(e) => {
@@ -1534,7 +1563,7 @@ export function CommandShell() {
             </div>
           ) : (
             <div
-              className="flex min-h-0 flex-1 flex-col overflow-y-auto"
+              className="flex min-h-0 flex-1 flex-col"
               data-answer-area=""
               onClick={(e) => {
                 if (isPhoneTyping && !(e.target as HTMLElement).closest("button")) {
@@ -1542,32 +1571,51 @@ export function CommandShell() {
                 }
               }}
             >
-              <div className={isPhoneTyping ? "h-2 flex-shrink-0" : "h-4 flex-shrink-0"} />
-              <PhoneHero
-                p={p}
-                line={line}
-                query={query}
-                setQuery={setQuery}
-                mode={mode}
-                onSetMode={setModeOverride}
-                sym={sym}
-                heroVal={heroVal}
-                band={band}
-                rateIsUserSupplied={rateIsUserSupplied}
-                targetNote={targetNote}
-                compact={isPhoneTyping}
-                onOpenResult={() => setSheet("result")}
-                projectName={currentProject?.name ?? null}
-                saved={!!currentSavedEntry}
-                onPrimarySave={primarySave}
-                onOpenDestinations={openDestinations}
-                onLogToSession={logToSession}
-                onCompare={doCompare}
-                onShare={shareLink}
-                onNew={newCalc}
-                onCopyAnswer={copyAnswer}
-              />
-              <div className="flex-1 min-h-2" />
+              <div
+                ref={phoneTapeScrollRef}
+                className="flex min-h-0 flex-1 flex-col overflow-y-auto"
+              >
+                <div className="flex-1" />
+                {phoneTapeRows.length === 0 && !isPhoneTyping && (
+                  <p className="px-5 pb-4 m-0 text-[13px] text-muted max-w-[300px]">
+                    {t("phone.tapeEmptyHint")}
+                  </p>
+                )}
+                <PhoneTape
+                  rows={phoneTapeRows}
+                  isWeight={isW}
+                  sym={sym}
+                  collapsed={isPhoneTyping}
+                  onLoadLine={loadQuery}
+                />
+              </div>
+              {query.trim() !== "" && (
+                <PhoneHero
+                  p={p}
+                  line={line}
+                  query={query}
+                  setQuery={setQuery}
+                  mode={mode}
+                  onSetMode={setModeOverride}
+                  sym={sym}
+                  heroVal={heroVal}
+                  band={band}
+                  rateIsUserSupplied={rateIsUserSupplied}
+                  targetNote={targetNote}
+                  compact={isPhoneTyping}
+                  onOpenResult={() => setSheet("result")}
+                  projectName={currentProject?.name ?? null}
+                  saved={!!currentSavedEntry}
+                  onPrimarySave={primarySave}
+                  onOpenDestinations={openDestinations}
+                  onLogToSession={logToSession}
+                  onCompare={doCompare}
+                  onShare={shareLink}
+                  onNew={newCalc}
+                  onCopyAnswer={copyAnswer}
+                  tapeAfterText={tapeAfterText}
+                />
+              )}
             </div>
           )}
 
@@ -1582,7 +1630,7 @@ export function CommandShell() {
               borderTop: "1px solid var(--border)",
             }}
           >
-            {(isPhoneTyping || query.trim() !== "") && (
+            {isPhoneTyping && (
               <PhoneSuggestionStrip
                 sug={sug}
                 activeAlias={p.alias?.alias}

@@ -13,7 +13,7 @@ const railBg = "var(--surface-raised)";
 /**
  * Slim single-row accessory strip docked above the full-width command bar:
  * - Left: quiet hairline stage chips with soft fade on overflow.
- * - Right: compact unboxed operator rail (`x`, `m`, `@`, `+`) taking ~108px
+ * - Right: the two operators the letter keyboard lacks (`+`, `@`), 44px each,
  *   instead of 4 heavy bordered boxes so chips have generous breathing room.
  */
 export function PhoneSuggestionStrip({
@@ -38,7 +38,7 @@ export function PhoneSuggestionStrip({
 
   return (
     <div
-      className="flex items-stretch flex-shrink-0 h-[40px]"
+      className="flex items-stretch flex-shrink-0 h-[44px]"
       style={{ background: railBg }}
     >
       {/* Left: single sideways-scrolling chip strip */}
@@ -84,7 +84,7 @@ export function PhoneSuggestionStrip({
                   onExit();
                 }
               }}
-              className="fs-pop flex-shrink-0 inline-flex items-center gap-1 h-[28px] px-2.5 rounded-none font-semibold active:bg-[var(--surface-inset)] transition-colors cursor-pointer"
+              className="fs-pop flex-shrink-0 inline-flex items-center gap-1 h-[32px] px-3 rounded-none font-semibold active:bg-[var(--surface-inset)] transition-colors cursor-pointer"
               style={{
                 border: it.kind === "save" ? "none" : "1px solid var(--border-faint)",
                 background: it.kind === "save" ? "var(--action)" : "var(--surface)",
@@ -124,7 +124,7 @@ export function PhoneSuggestionStrip({
         />
       </div>
 
-      {/* Right: compact borderless operator segment (`x`, `m`, `@`, `+`) */}
+      {/* Right: neutral operator keys (`+`, `@`) */}
       <div
         role="group"
         aria-label={t("phone.operatorsLabel")}
@@ -132,7 +132,6 @@ export function PhoneSuggestionStrip({
         className="flex items-stretch flex-shrink-0"
         style={{
           borderLeft: "1px solid var(--border)",
-          background: "var(--accent-surface)",
         }}
       >
         {PHONE_OPERATORS.map((op, idx) => (
@@ -146,10 +145,10 @@ export function PhoneSuggestionStrip({
               haptic("tap");
               onOperator(op);
             }}
-            className="w-[30px] h-full rounded-none font-mono text-[13px] font-bold flex items-center justify-center cursor-pointer active:opacity-70 transition-opacity border-0 bg-transparent"
+            className="w-[44px] h-full rounded-none font-mono text-[16px] font-bold flex items-center justify-center cursor-pointer active:opacity-70 transition-opacity border-0 bg-transparent"
             style={{
-              color: "var(--accent-text)",
-              borderLeft: idx === 0 ? undefined : "1px solid var(--accent-border)",
+              color: "var(--foreground)",
+              borderLeft: idx === 0 ? undefined : "1px solid var(--border-faint)",
             }}
           >
             {op}

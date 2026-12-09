@@ -287,7 +287,13 @@
       "addToTape": "+ Tape",
       "operatorsLabel": "Quick operators",
       "insertOperator": "Insert {op}",
-      "addAnotherItem": "Add another item (+)"
+      "addAnotherItem": "Add another item (+)",
+      "todaysTape": "Today’s tape",
+      "tapeTotal": "Total · {count}",
+      "afterThisLine": "Tape after this line: {value}",
+      "addToTapeAction": "Add to tape",
+      "tapeEmptyHint": "Lines you add to the tape stack up here and total themselves.",
+      "loadLine": "Load {line}"
     },
     "telemetry": {
       "linear": "Linear",

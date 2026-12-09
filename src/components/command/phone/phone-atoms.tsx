@@ -20,7 +20,7 @@ export function IconBtn({
       onClick={onClick}
       aria-label={alert ? `${ariaLabel}, ${alert}` : ariaLabel}
       title={alert ?? undefined}
-      className="relative w-[36px] h-[36px] rounded-button border border-transparent bg-transparent hover:bg-[var(--surface-raised)] active:bg-[var(--surface-inset)] flex items-center justify-center cursor-pointer text-foreground-secondary hover:text-foreground transition-colors"
+      className="relative w-[44px] h-[44px] rounded-button border border-transparent bg-transparent hover:bg-[var(--surface-raised)] active:bg-[var(--surface-inset)] flex items-center justify-center cursor-pointer text-foreground-secondary hover:text-foreground transition-colors"
     >
       {children}
       {alert && <AlertDot />}

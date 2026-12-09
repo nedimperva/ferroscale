@@ -329,11 +329,16 @@ a {
   text-underline-offset: 3px;
 }
 
-input,
-select,
-textarea,
-button {
-  font: inherit;
+/* Layered so Tailwind's font utilities (font-mono on the phone command
+   input, chips and operator keys) win over the inherited font. Unlayered,
+   this rule beat every utility and those controls fell back to Geist. */
+@layer base {
+  input,
+  select,
+  textarea,
+  button {
+    font: inherit;
+  }
 }
 
 button,
@@ -498,7 +503,10 @@ samp {
    One class rather than a `font-serif` utility, so the weight and tracking
    travel with it. */
 .fs-title {
-  font-family: var(--font-serif);
+  /* Spelled out: Tailwind only emits @theme variables a utility uses, and no
+     utility uses --font-serif, so var(--font-serif) resolved to nothing and
+     every title fell back to Geist. */
+  font-family: var(--font-instrument-serif), "Instrument Serif", Georgia, "Times New Roman", serif;
   font-weight: 400;
   letter-spacing: -0.1px;
 }

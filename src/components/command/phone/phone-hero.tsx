@@ -27,14 +27,7 @@ import {
   StockBadge,
   TargetBadge,
 } from "../command-atoms";
-import {
-  findSteppableLength,
-  nudgeItemLength,
-  nudgeItemQty,
-} from "../command-nudge";
-import { ProfileDrawing } from "../profile-drawing";
 import { RowMenu } from "../row-menu";
-import { SaveControl } from "../save-control";
 import type { MassBand } from "../mass-band";
 import type { TargetNote } from "../target-note";
 import { Chev } from "./phone-atoms";
@@ -78,13 +71,12 @@ function useLongPress(onLongPress: () => void) {
 }
 
 /**
- * Swiss Precision phone answer surface:
- * - While typing (`compact === true`), collapses to a single datum-ruled paper
- *   strip with the live figure and secondary metric so the OS keyboard has room.
- * - When reading (`compact === false`), presents an elevated spec-sheet card
- *   with a live blueprint cross-section specimen, Instrument Serif profile
- *   title, one-thumb length/qty steppers, 3-cell hairline telemetry strip, and
- *   a 3-control footer (Save, + Tape, ···).
+ * The live line: the calculation being typed, sitting at the foot of the
+ * day's tape right above the input.
+ * - Typing (`compact === true`): the figure, the swap and one line of what it
+ *   is, so the OS keyboard has room.
+ * - Reading: name, figure, formula, and one primary action, Add to tape, with
+ *   Save beside it and everything else in the ··· menu.
  */
 export function PhoneHero({
   p,
@@ -109,6 +101,7 @@ export function PhoneHero({
   onShare,
   onNew,
   onCopyAnswer,
+  tapeAfterText,
 }: {
   p: CommandParseResult;
   line: CommandLine;
@@ -133,6 +126,8 @@ export function PhoneHero({
   onShare: () => void;
   onNew: () => void;
   onCopyAnswer: () => void;
+  /** "Tape after this line" figure, or null when the tape is empty. */
+  tapeAfterText: string | null;
 }) {
   const t = useTranslations("command");
   const isW = mode === "weight";
@@ -159,18 +154,6 @@ export function PhoneHero({
         .filter(Boolean)
         .join(" + ")
     : null;
-
-  const totalRunM = line.multi
-    ? line.items.reduce(
-        (sum, item) => sum + (item.parse.valid ? (item.parse.lengthM ?? 0) * item.parse.realQty : 0),
-        0,
-      )
-    : p.valid && p.lengthM != null
-      ? p.lengthM * p.realQty
-      : null;
-
-  const steppableLength =
-    p.valid && !line.multi ? findSteppableLength(query, line.activeIndex) : null;
 
   const statusOrBadges = (
     <>
@@ -269,466 +252,185 @@ export function PhoneHero({
     )
   ) : null;
 
-  // COMPACT TYPING MODE (native keyboard open): single datum-ruled live strip
+  const formula =
+    p.valid && p.kgm != null && !line.multi
+      ? `${fsKgm(p.kgm)} kg/m × ${fsLength(p.lengthM ?? 0)} m × ${p.realQty}`
+      : null;
+
+  const figure = (size: "lg" | "sm") => (
+    <span className="flex items-baseline gap-1.5 min-w-0">
+      {!isW && totalAmount != null && (
+        <span
+          className="font-mono leading-none"
+          style={{
+            color: "var(--muted)",
+            fontWeight: HERO_FONT_WEIGHT,
+            fontSize: size === "lg" ? 22 : 20,
+          }}
+        >
+          {sym}
+        </span>
+      )}
+      <span
+        className="font-mono leading-[0.9] fs-display-num"
+        style={{
+          fontSize: size === "lg" ? 48 : 42,
+          letterSpacing: size === "lg" ? -2.4 : -2,
+          fontWeight: HERO_FONT_WEIGHT,
+          color: heroVal === "—" ? "var(--muted-faint)" : "var(--foreground)",
+        }}
+      >
+        {heroVal}
+      </span>
+      {isW && totalKg != null && (
+        <span
+          className="font-mono font-bold"
+          style={{ color: "var(--accent-text)", fontSize: size === "lg" ? 18 : 16 }}
+        >
+          {fsWeightUnit()}
+        </span>
+      )}
+    </span>
+  );
+
+  const swap = secondaryText && (
+    <button
+      type="button"
+      onMouseDown={(e) => e.preventDefault()}
+      onClick={() => onSetMode(isW ? "price" : "weight")}
+      aria-label={t("preview.swapMetric", {
+        metric: (isW ? t("settings.price") : t("settings.weight")).toLowerCase(),
+      })}
+      className="inline-flex items-baseline gap-1 p-0 m-0 bg-transparent border-0 cursor-pointer flex-shrink-0 min-h-[32px]"
+    >
+      <span
+        className="font-mono text-[14px] font-bold whitespace-nowrap"
+        style={{
+          color: "var(--foreground-secondary)",
+          borderBottom: "1px dashed var(--border-strong)",
+          paddingBottom: 1,
+        }}
+      >
+        {secondaryText}
+      </span>
+      <span className="font-mono text-[11px] text-muted-faint" aria-hidden="true">
+        ⇄
+      </span>
+    </button>
+  );
+
+  const surface = {
+    background: "var(--surface-raised)",
+    borderTop: "1px solid var(--border)",
+  } as const;
+
+  // TYPING MODE (keyboard open): figure, swap, and one line of what it is.
   if (compact) {
     return (
       <div
         data-phone-hero="compact"
         data-valid={p.valid ? "true" : "false"}
-        className="px-3.5 py-2 flex-shrink-0"
+        className="px-5 pt-3.5 pb-3 flex-shrink-0"
+        style={surface}
       >
-        <div
-          className="fs-datum-rule px-3.5 py-3"
-          style={{
-            background: "var(--surface)",
-            borderLeft: "1px solid var(--border)",
-            borderRight: "1px solid var(--border)",
-            borderBottom: "1px solid var(--border)",
-          }}
-        >
-          <div className="flex items-baseline justify-between gap-3">
-            <div className="flex items-baseline gap-1.5 min-w-0">
-              {!isW && totalAmount != null && (
-                <span
-                  className="font-mono text-[22px] leading-none"
-                  style={{ color: "var(--muted)", fontWeight: HERO_FONT_WEIGHT }}
-                >
-                  {sym}
-                </span>
-              )}
-              <span
-                className="font-mono leading-[0.9] tracking-[-2px] fs-display-num"
-                style={{
-                  fontSize: 42,
-                  fontWeight: HERO_FONT_WEIGHT,
-                  color: heroVal === "—" ? "var(--muted-faint)" : "var(--foreground)",
-                }}
-              >
-                {heroVal}
-              </span>
-              {isW && totalKg != null && (
-                <span
-                  className="font-mono text-[17px] font-semibold"
-                  style={{ color: "var(--accent-text)" }}
-                >
-                  {fsWeightUnit()}
-                </span>
-              )}
+        {p.valid ? (
+          <>
+            <div className="flex items-baseline justify-between gap-3">
+              {figure("sm")}
+              {swap}
             </div>
-
-            {secondaryText && (
-              <button
-                type="button"
-                onMouseDown={(e) => e.preventDefault()}
-                onClick={() => onSetMode(isW ? "price" : "weight")}
-                aria-label={t("preview.swapMetric", {
-                  metric: (isW ? t("settings.price") : t("settings.weight")).toLowerCase(),
-                })}
-                className="inline-flex items-baseline gap-1 p-0 m-0 bg-transparent border-0 cursor-pointer flex-shrink-0"
-              >
-                <span
-                  className="font-mono text-[13.5px] font-bold whitespace-nowrap"
-                  style={{
-                    color: "var(--foreground-secondary)",
-                    borderBottom: "1px dashed var(--border-strong)",
-                    paddingBottom: 1,
-                  }}
-                >
-                  {secondaryText}
-                </span>
-                <span className="font-mono text-[11px] text-muted-faint" aria-hidden="true">
-                  ⇄
-                </span>
-              </button>
-            )}
-          </div>
-
-          <div
-            className="mt-2 pt-2 flex items-center justify-between gap-2 font-mono text-[11.5px] text-muted"
-            style={{ borderTop: "1px solid var(--border-faint)" }}
-          >
-            {line.multi ? (
-              <span className="truncate">{profileTitle}</span>
-            ) : p.valid && p.kgm != null ? (
-              <>
-                <span className="truncate">
-                  {profileTitle ? `${profileTitle} · ` : ""}
-                  {fsKgm(p.kgm)} kg/m × {fsLength(p.lengthM ?? 0)}m × {p.realQty}
-                </span>
-                {p.perPieceKg != null && (
-                  <span
-                    className="whitespace-nowrap flex-shrink-0"
-                    style={{ color: "var(--blueprint)" }}
-                  >
-                    {fsWeight(p.perPieceKg)} {fsWeightUnit()}
-                    {t("preview.perPieceSuffix")}
-                  </span>
-                )}
-              </>
-            ) : (
-              invalidLine
-            )}
-          </div>
-        </div>
+            <div className="mt-2 font-mono text-[12px] text-muted truncate">
+              {profileTitle}
+              {formula ? " · " : ""}
+              {formula && <span style={{ color: "var(--blueprint)" }}>{formula}</span>}
+              {line.multi && assemblyNames ? (
+                <span style={{ color: "var(--blueprint)" }}> · {assemblyNames}</span>
+              ) : null}
+            </div>
+          </>
+        ) : (
+          <div className="min-h-[20px]">{invalidLine}</div>
+        )}
       </div>
     );
   }
 
-  // CALM READING MODE (keyboard closed): elevated Swiss spec-sheet card
+  // READING MODE (keyboard closed): the live line at the foot of the tape.
   return (
     <div
       data-phone-hero="full"
       data-valid={p.valid ? "true" : "false"}
-      className="px-3.5 py-2 flex-shrink-0"
+      className="px-5 pt-4 pb-3.5 flex-shrink-0"
+      style={surface}
     >
-      <div
-        className="fs-datum-rule"
-        style={{
-          background: "var(--surface)",
-          borderLeft: "1px solid var(--border)",
-          borderRight: "1px solid var(--border)",
-          borderBottom: "1px solid var(--border)",
-        }}
-      >
-        {/* TOP SPECIMEN ROW: Instrument Serif profile title + live blueprint cross-section */}
-        {(p.valid || profileTitle) && (
-          <div
-            className="flex items-stretch"
-            style={{ borderBottom: "1px solid var(--border-faint)" }}
-          >
-            <div className="flex-1 min-w-0 px-3.5 py-3 flex flex-col justify-between">
-              <div className="font-mono text-[10px] uppercase tracking-[1px] text-muted truncate">
-                {!line.multi && p.gradeLabel ? `${p.gradeLabel} · ` : ""}
-                {p.valid
-                  ? `@ ${fsMoney(p.pricing.unitPrice)}/${p.pricing.priceUnit}${
-                      !rateIsUserSupplied ? ` ${t("result.defaultRate")}` : ""
-                    }`
-                  : t("status.waiting")}
-              </div>
-              <div className="fs-title text-[26px] leading-[1.06] text-foreground truncate mt-0.5">
-                {profileTitle ?? "—"}
-              </div>
-              {line.multi && assemblyNames ? (
-                <div
-                  className="font-mono text-[11px] truncate mt-1.5"
-                  style={{ color: "var(--blueprint)" }}
-                >
-                  {assemblyNames}
-                </div>
-              ) : p.valid && p.kgm != null ? (
-                <div
-                  className="font-mono text-[11px] truncate mt-1.5"
-                  style={{ color: "var(--blueprint)" }}
-                >
-                  {fsKgm(p.kgm)} kg/m × {fsLength(p.lengthM ?? 0)} m × {p.realQty}
-                </div>
-              ) : null}
-            </div>
-
-            {!line.multi && p.valid && (
-              <button
-                type="button"
-                onClick={onOpenResult}
-                aria-label={t("aria.openBreakdown")}
-                className="w-[86px] flex-shrink-0 fs-draft-mat flex items-center justify-center p-2 cursor-pointer border-0"
-                style={{ borderLeft: "1px solid var(--border-faint)" }}
-              >
-                <ProfileDrawing p={p} variant="thumb" className="w-full" />
-              </button>
-            )}
-          </div>
-        )}
-
-        {/* ANSWER BAND */}
-        <div className="px-3.5 pt-3.5 pb-3">
+      <div className="flex items-baseline justify-between gap-3">
+        <span className="text-[15px] font-semibold text-foreground truncate min-w-0">
+          {profileTitle ?? t("status.waiting")}
+        </span>
+        {p.valid && (
           <button
             type="button"
-            disabled={!p.valid}
-            {...pressHandlers}
-            onClick={() => {
-              if (consumeLongPress()) return;
-              if (p.valid) onOpenResult();
-            }}
+            onClick={onOpenResult}
             aria-haspopup="dialog"
-            aria-label={
-              p.valid ? `${t("aria.openBreakdown")}. ${t("aria.holdToCopy")}` : undefined
-            }
-            className="block w-full text-left p-0 m-0 bg-transparent border-0 select-none"
-            style={{ cursor: p.valid ? "pointer" : "default", WebkitTouchCallout: "none" }}
+            className="inline-flex items-center gap-1 p-0 bg-transparent border-0 cursor-pointer text-muted flex-shrink-0 min-h-[32px]"
           >
-            <div className="flex items-baseline gap-1.5">
-              {!isW && totalAmount != null && (
-                <span
-                  className="font-mono text-[28px] leading-none"
-                  style={{ color: "var(--muted)", fontWeight: HERO_FONT_WEIGHT }}
-                >
-                  {sym}
-                </span>
-              )}
-              <span
-                className="font-mono leading-[0.88] tracking-[-2.4px] fs-display-num"
-                style={{
-                  fontSize: 52,
-                  fontWeight: HERO_FONT_WEIGHT,
-                  color: heroVal === "—" ? "var(--muted-faint)" : "var(--foreground)",
-                }}
-              >
-                {heroVal}
-              </span>
-              {isW && totalKg != null && (
-                <span
-                  className="font-mono text-[19px] font-semibold"
-                  style={{ color: "var(--accent-text)" }}
-                >
-                  {fsWeightUnit()}
-                </span>
-              )}
-              {band && (
-                <span className="fs-track-wide font-mono text-[11px] text-muted self-end pb-1.5 ml-1">
-                  {band.percentLabel}
-                </span>
-              )}
-              {p.valid && (
-                <span className="ml-auto self-center inline-flex items-center gap-1.5 text-muted-faint">
-                  <span className="fs-track-wide font-mono text-[9.5px] font-bold uppercase">
-                    {t("preview.breakdown")}
-                  </span>
-                  <Chev />
-                </span>
-              )}
-            </div>
+            <span className="fs-track-wide font-mono text-[10px] font-bold uppercase">
+              {t("preview.breakdown")}
+            </span>
+            <Chev />
           </button>
-
-          {/* Secondary metric swap + one-thumb inline length/qty steppers */}
-          <div
-            className="flex items-center justify-between gap-2 mt-3 pt-2.5"
-            style={{ borderTop: "1px solid var(--border-faint)" }}
-          >
-            <button
-              type="button"
-              onClick={() => onSetMode(isW ? "price" : "weight")}
-              disabled={!p.valid}
-              aria-label={
-                p.valid
-                  ? t("preview.swapMetric", {
-                      metric: (isW ? t("settings.price") : t("settings.weight")).toLowerCase(),
-                    })
-                  : undefined
-              }
-              className="inline-flex items-baseline gap-1.5 p-0 m-0 bg-transparent border-0 text-left cursor-pointer disabled:cursor-default flex-shrink-0"
-            >
-              <span
-                className="font-mono text-[14.5px] font-bold whitespace-nowrap"
-                style={{
-                  color: p.valid ? "var(--foreground)" : "var(--muted-faint)",
-                  borderBottom: p.valid ? "1px dashed var(--border-strong)" : undefined,
-                  paddingBottom: 1,
-                }}
-              >
-                {secondaryText ?? "—"}
-              </span>
-              {p.valid && (
-                <span className="font-mono text-[11px] text-muted-faint" aria-hidden="true">
-                  ⇄
-                </span>
-              )}
-            </button>
-
-            {p.valid && !line.multi && (
-              <div className="flex items-center gap-1.5 font-mono text-[11px] flex-shrink-0">
-                {steppableLength && (
-                  <div
-                    className="inline-flex items-stretch"
-                    style={{
-                      border: "1px solid var(--border)",
-                      background: "var(--surface-raised)",
-                    }}
-                  >
-                    <button
-                      type="button"
-                      aria-label={t("desktop.nudgeLengthDown")}
-                      onClick={() => {
-                        haptic("tap");
-                        const next = nudgeItemLength(query, line.activeIndex, -1);
-                        if (next) setQuery(next);
-                      }}
-                      className="px-2 py-1 text-muted hover:text-foreground cursor-pointer border-0 bg-transparent"
-                    >
-                      −
-                    </button>
-                    <span
-                      className="px-1.5 py-1 font-bold text-foreground select-none"
-                      style={{
-                        borderLeft: "1px solid var(--border-faint)",
-                        borderRight: "1px solid var(--border-faint)",
-                      }}
-                    >
-                      {steppableLength.token}
-                    </span>
-                    <button
-                      type="button"
-                      aria-label={t("desktop.nudgeLengthUp")}
-                      onClick={() => {
-                        haptic("tap");
-                        const next = nudgeItemLength(query, line.activeIndex, 1);
-                        if (next) setQuery(next);
-                      }}
-                      className="px-2 py-1 text-muted hover:text-foreground cursor-pointer border-0 bg-transparent"
-                    >
-                      +
-                    </button>
-                  </div>
-                )}
-
-                <div
-                  className="inline-flex items-stretch"
-                  style={{
-                    border: "1px solid var(--border)",
-                    background: "var(--surface-raised)",
-                  }}
-                >
-                  <button
-                    type="button"
-                    aria-label={t("desktop.nudgeQtyDown")}
-                    disabled={p.realQty <= 1}
-                    onClick={() => {
-                      haptic("tap");
-                      const next = nudgeItemQty(query, line.activeIndex, p.realQty, -1);
-                      if (next) setQuery(next);
-                    }}
-                    className="px-2 py-1 text-muted hover:text-foreground cursor-pointer disabled:opacity-35 disabled:cursor-default border-0 bg-transparent"
-                  >
-                    −
-                  </button>
-                  <span
-                    className="px-1.5 py-1 font-bold text-foreground select-none"
-                    style={{
-                      borderLeft: "1px solid var(--border-faint)",
-                      borderRight: "1px solid var(--border-faint)",
-                    }}
-                  >
-                    ×{p.realQty}
-                  </span>
-                  <button
-                    type="button"
-                    aria-label={t("desktop.nudgeQtyUp")}
-                    onClick={() => {
-                      haptic("tap");
-                      const next = nudgeItemQty(query, line.activeIndex, p.realQty, 1);
-                      if (next) setQuery(next);
-                    }}
-                    className="px-2 py-1 text-muted hover:text-foreground cursor-pointer border-0 bg-transparent"
-                  >
-                    +
-                  </button>
-                </div>
-              </div>
-            )}
-          </div>
-
-          {!p.valid && <div className="mt-2 min-h-[18px]">{invalidLine}</div>}
-
-          {hasBadges && (
-            <div className="flex items-center gap-1.5 flex-wrap mt-2.5">{statusOrBadges}</div>
-          )}
-        </div>
-
-        {/* 3-CELL HAIRLINE TELEMETRY STRIP */}
-        {p.valid && (
-          <div
-            data-telemetry-strip=""
-            className="grid grid-cols-3 font-mono"
-            style={{
-              borderTop: "1px solid var(--border)",
-              background: "var(--surface-raised)",
-            }}
-          >
-            {line.multi ? (
-              <>
-                <div className="px-3 py-2">
-                  <div className="text-[9.5px] uppercase tracking-wider text-muted">
-                    {t("telemetry.parts")}
-                  </div>
-                  <div className="text-[12.5px] font-bold text-foreground mt-0.5">
-                    {line.items.length}
-                  </div>
-                </div>
-                <div
-                  className="px-3 py-2"
-                  style={{ borderLeft: "1px solid var(--border-faint)" }}
-                >
-                  <div className="text-[9.5px] uppercase tracking-wider text-muted">
-                    {t("telemetry.totalRun")}
-                  </div>
-                  <div className="text-[12.5px] font-bold text-foreground mt-0.5">
-                    {totalRunM != null ? `${fsLength(totalRunM)} m` : "—"}
-                  </div>
-                </div>
-                <div
-                  className="px-3 py-2"
-                  style={{ borderLeft: "1px solid var(--border-faint)" }}
-                >
-                  <div className="text-[9.5px] uppercase tracking-wider text-muted">
-                    {isW ? t("settings.price") : t("settings.weight")}
-                  </div>
-                  <div className="text-[12.5px] font-bold text-foreground mt-0.5 truncate">
-                    {secondaryText ?? "—"}
-                  </div>
-                </div>
-              </>
-            ) : (
-              <>
-                <div className="px-3 py-2">
-                  <div className="text-[9.5px] uppercase tracking-wider text-muted">
-                    {t("telemetry.linear")}
-                  </div>
-                  <div className="text-[12.5px] font-bold text-foreground mt-0.5">
-                    {p.kgm != null ? fsKgm(p.kgm) : "—"}{" "}
-                    <span className="text-[10px] font-normal text-muted">kg/m</span>
-                  </div>
-                </div>
-                <div
-                  className="px-3 py-2"
-                  style={{ borderLeft: "1px solid var(--border-faint)" }}
-                >
-                  <div className="text-[9.5px] uppercase tracking-wider text-muted">
-                    {t("telemetry.perPiece")}
-                  </div>
-                  <div className="text-[12.5px] font-bold text-foreground mt-0.5">
-                    {p.perPieceKg != null ? fsWeight(p.perPieceKg) : "—"}{" "}
-                    <span className="text-[10px] font-normal text-muted">{fsWeightUnit()}</span>
-                  </div>
-                </div>
-                <div
-                  className="px-3 py-2"
-                  style={{ borderLeft: "1px solid var(--border-faint)" }}
-                >
-                  <div className="text-[9.5px] uppercase tracking-wider text-muted">
-                    {t("telemetry.totalRun")}
-                  </div>
-                  <div className="text-[12.5px] font-bold text-foreground mt-0.5">
-                    {totalRunM != null ? fsLength(totalRunM) : "—"}{" "}
-                    <span className="text-[10px] font-normal text-muted">m</span>
-                  </div>
-                </div>
-              </>
-            )}
-          </div>
         )}
       </div>
 
-      {/* Simplified 3-control footer: primary Save + quick + Tape + ··· overflow */}
-      <div className="flex items-stretch gap-1.5 mt-3">
-        <div className="flex-1 min-w-0">
-          <SaveControl
-            compact
-            projectName={projectName}
-            saved={saved}
-            disabled={!p.calc}
-            onPrimary={onPrimarySave}
-            onOpenPicker={onOpenDestinations}
-          />
-        </div>
+      {p.valid ? (
+        <>
+          <div className="flex items-baseline justify-between gap-3 mt-2">
+            <button
+              type="button"
+              {...pressHandlers}
+              onClick={() => {
+                if (consumeLongPress()) return;
+                onOpenResult();
+              }}
+              aria-haspopup="dialog"
+              aria-label={`${t("aria.openBreakdown")}. ${t("aria.holdToCopy")}`}
+              className="block text-left p-0 m-0 bg-transparent border-0 select-none cursor-pointer min-w-0"
+              style={{ WebkitTouchCallout: "none" }}
+            >
+              {figure("lg")}
+            </button>
+            {swap}
+          </div>
+          {/* One fixed-height row: badges share it with the formula instead of
+              wrapping below, so the actions under it never move. */}
+          <div className="mt-2 flex items-center gap-2 min-h-[24px]">
+            <div
+              className="flex-1 min-w-0 font-mono text-[12px] truncate"
+              style={{ color: "var(--blueprint)" }}
+            >
+              {formula ?? assemblyNames}
+              {band ? <span className="text-muted"> · {band.percentLabel}</span> : null}
+              {/* The rate only matters when the answer is a price. */}
+              {!isW && (
+                <span className="text-muted">
+                  {` · @ ${fsMoney(p.pricing.unitPrice)}/${p.pricing.priceUnit}${
+                    !rateIsUserSupplied ? ` ${t("result.defaultRate")}` : ""
+                  }`}
+                </span>
+              )}
+            </div>
+            {hasBadges && (
+              <div className="flex items-center gap-1.5 flex-nowrap flex-shrink min-w-0 max-w-[62%] overflow-x-auto [scrollbar-width:none]">
+                {statusOrBadges}
+              </div>
+            )}
+          </div>
+        </>
+      ) : (
+        <div className="mt-2 min-h-[18px]">{invalidLine}</div>
+      )}
+
+      <div className="flex items-stretch gap-2 mt-3.5">
         <button
           type="button"
           onClick={() => {
@@ -737,20 +439,30 @@ export function PhoneHero({
           }}
           disabled={!p.valid}
           aria-label={t("aria.addToSession")}
-          className="h-[44px] px-3 rounded-button font-mono text-[12px] font-bold whitespace-nowrap flex-shrink-0 cursor-pointer disabled:cursor-default active:bg-[var(--surface-inset)] transition-colors"
+          className="flex-1 min-w-0 h-[48px] px-3 font-semibold text-[15px] whitespace-nowrap cursor-pointer disabled:cursor-default border-0 transition-opacity active:opacity-85"
           style={{
-            border: "1px solid var(--border)",
-            background: "var(--surface)",
-            color: "var(--foreground)",
-            opacity: p.valid ? 1 : 0.4,
+            background: p.valid ? "var(--accent)" : "var(--border)",
+            color: p.valid ? "var(--accent-contrast)" : "var(--muted)",
           }}
         >
-          {t("phone.addToTape")}
+          {t("phone.addToTapeAction")}
         </button>
+        <PhoneSaveButton
+          projectName={projectName}
+          saved={saved}
+          disabled={!p.calc}
+          onPrimary={onPrimarySave}
+        />
         <RowMenu
-          size={44}
+          size={48}
           ariaLabel={t("common.more")}
           items={[
+            {
+              id: "save-elsewhere",
+              label: t("save.elsewhere"),
+              onSelect: onOpenDestinations,
+              disabled: !p.calc,
+            },
             {
               id: "compare",
               label: t("nav.compare"),
@@ -780,6 +492,72 @@ export function PhoneHero({
           ]}
         />
       </div>
+
+      {p.valid && tapeAfterText && (
+        <div className="mt-2.5 font-mono text-[12px] text-muted">
+          {t("phone.afterThisLine", { value: tapeAfterText })}
+        </div>
+      )}
     </div>
+  );
+}
+
+/**
+ * Save as a quiet outlined button beside the one primary action (Add to
+ * tape). Same words and behaviour as SaveControl's primary; its "Save
+ * somewhere else" half lives in the row's ··· menu.
+ */
+function PhoneSaveButton({
+  projectName,
+  saved,
+  disabled,
+  onPrimary,
+}: {
+  projectName: string | null;
+  saved: boolean;
+  disabled: boolean;
+  onPrimary: () => void;
+}) {
+  const t = useTranslations("command");
+  const filing = projectName != null;
+  const label = filing
+    ? t("save.toProject", { project: projectName })
+    : saved
+      ? t("common.saved")
+      : t("save.toLibrary");
+  return (
+    <button
+      type="button"
+      onClick={onPrimary}
+      disabled={disabled}
+      title={label}
+      aria-pressed={filing ? undefined : saved}
+      className="inline-flex items-center gap-1.5 h-[48px] px-3.5 max-w-[132px] font-semibold text-[14px] whitespace-nowrap cursor-pointer disabled:cursor-default disabled:opacity-40"
+      style={{
+        border: "1px solid var(--border-strong)",
+        background: "var(--surface)",
+        color: "var(--foreground)",
+      }}
+    >
+      <svg
+        className="flex-shrink-0"
+        width="14"
+        height="14"
+        viewBox="0 0 24 24"
+        fill={saved && !filing ? "currentColor" : "none"}
+        stroke="currentColor"
+        strokeWidth={2}
+        strokeLinecap="round"
+        strokeLinejoin="round"
+        aria-hidden="true"
+      >
+        {filing ? (
+          <path d="M22 19a2 2 0 01-2 2H4a2 2 0 01-2-2V5a2 2 0 012-2h5l2 3h9a2 2 0 012 2z" />
+        ) : (
+          <path d="M19 21l-7-5-7 5V5a2 2 0 012-2h10a2 2 0 012 2z" />
+        )}
+      </svg>
+      <span className="truncate">{label}</span>
+    </button>
   );
 }

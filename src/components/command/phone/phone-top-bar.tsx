@@ -1,7 +1,6 @@
 "use client";
 
 import { useTranslations } from "next-intl";
-import { fsMoney, fsWeight, fsWeightUnit } from "@ferroscale/metal-core";
 import type { SyncAttention } from "@/lib/sync/types";
 import { IconBtn } from "./phone-atoms";
 
@@ -12,94 +11,46 @@ export interface SessionSummary {
 }
 
 /**
- * The phone shell's minimal header: brand mark, title, live Tape pill
- * (replaces the separate 32px SessionRibbon and History icon), Parts/Library
- * and Settings.
+ * The phone shell's header. The day's tape is the screen, so the header is
+ * its title: tapping it opens the full session in the library. Parts and
+ * Settings are the only icons.
  */
 export function PhoneTopBar({
   sessionSummary,
-  isWeight,
-  sym,
   onOpenLibrary,
   onOpenSettings,
   syncAttention,
+  compact,
 }: {
   sessionSummary: SessionSummary;
-  isWeight: boolean;
-  sym: string;
   onOpenLibrary: (tab: "session" | "saved" | "projects") => void;
   onOpenSettings: () => void;
   syncAttention: SyncAttention | null;
+  /** Typing: a shorter title so the keyboard has room. */
+  compact?: boolean;
 }) {
   const t = useTranslations("command");
-  const totalText =
-    sessionSummary.count > 0
-      ? isWeight
-        ? `${fsWeight(sessionSummary.kg)} ${fsWeightUnit()}`
-        : `${sym}${fsMoney(sessionSummary.amount)}`
-      : null;
+  const countText =
+    sessionSummary.count > 0 ? ` · ${t("phone.tapeTotal", { count: sessionSummary.count })}` : "";
 
   return (
-    <div
-      className="flex items-center justify-between gap-2 px-4 pt-1 pb-2 flex-shrink-0"
-      style={{
-        background: "var(--surface)",
-        borderBottom: "1px solid var(--border)",
-      }}
-    >
-      <div className="flex items-center gap-2 min-w-0">
-        <div
-          className="w-5 h-5 rounded-none flex items-center justify-center flex-shrink-0"
-          style={{ background: "var(--accent)" }}
+    <div className="flex items-center justify-between gap-2 pl-5 pr-2 pt-1 pb-1 flex-shrink-0">
+      <button
+        type="button"
+        data-session-pill=""
+        onClick={() => onOpenLibrary("session")}
+        aria-label={`${t("aria.openSession")}${countText}`}
+        className="min-w-0 h-11 p-0 bg-transparent border-0 cursor-pointer text-left text-foreground"
+      >
+        <span
+          className="fs-title block truncate leading-none"
+          style={{ fontSize: compact ? 22 : 30 }}
         >
-          <span
-            className="w-2 h-2"
-            style={{ background: "var(--accent-contrast)" }}
-          />
-        </div>
-        <h1 className="text-[16px] font-extrabold tracking-tight truncate">
-          FerroScale
-        </h1>
-      </div>
+          {t("phone.todaysTape")}
+        </span>
+      </button>
 
       <div className="flex items-center gap-1 flex-shrink-0">
-        {/* Merged session tape pill — quiet when empty, crisp bordered readout when filled. */}
-        <button
-          type="button"
-          data-session-pill=""
-          onClick={() => onOpenLibrary("session")}
-          aria-label={t("aria.openSession")}
-          className="inline-flex items-center gap-1.5 h-8 px-2.5 rounded-none cursor-pointer max-w-[168px] overflow-hidden active:bg-[var(--surface-inset)] transition-colors"
-          style={{
-            border:
-              sessionSummary.count > 0
-                ? "1px solid var(--border)"
-                : "1px solid var(--border-faint)",
-            background: sessionSummary.count > 0 ? "var(--surface-raised)" : "transparent",
-            color: "var(--foreground)",
-          }}
-        >
-          <span
-            className="font-mono text-[10px] font-bold uppercase tracking-[0.9px] whitespace-nowrap flex-shrink-0"
-            style={{ color: "var(--muted)" }}
-          >
-            {t("phone.tape")}
-          </span>
-          {totalText && (
-            <span className="font-mono text-[12px] font-bold whitespace-nowrap truncate">
-              {totalText}
-            </span>
-          )}
-          {sessionSummary.count > 0 && (
-            <span
-              className="font-mono text-[10px] font-bold whitespace-nowrap flex-shrink-0"
-              style={{ color: "var(--accent-text)" }}
-            >
-              ({sessionSummary.count})
-            </span>
-          )}
-        </button>
-
         <IconBtn
           onClick={() => onOpenLibrary("saved")}
           ariaLabel={t("nav.parts")}

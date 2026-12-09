@@ -172,7 +172,7 @@ test.describe("Phone fold (390x844)", () => {
     expect(fits).toBe(true);
   });
 
-  test("carries top bar tape pill, calm hero, and bottom-docked command bar flush on the bottom edge", async ({
+  test("carries the tape header, the live line, and the command bar flush on the bottom edge", async ({
     page,
   }) => {
     await page.goto(DEMO_LINK);
@@ -187,17 +187,25 @@ test.describe("Phone fold (390x844)", () => {
     expect(Math.abs(box!.y + box!.height - viewportHeight)).toBeLessThanOrEqual(1);
   });
 
-  test("the suggestion strip stays one row beside the 4 pinned operators", async ({ page }) => {
+  test("the accessory row shows only while typing, one row beside the 2 pinned operators", async ({
+    page,
+  }) => {
     await page.goto(DEMO_LINK);
     await expect(page.locator('[data-phone-hero="full"][data-valid="true"]')).toBeVisible();
+    // Reading mode is the tape, the live line and the input — no chips.
+    await expect(page.locator("[data-suggestion-strip]")).toHaveCount(0);
+
+    await page.getByLabel("FerroScale Command query").click();
     const strip = page.locator("[data-suggestion-strip]");
     const box = await strip.boundingBox();
     expect(box!.height).toBeLessThan(64);
 
     const ops = page.locator("[data-phone-operators]");
-    for (const op of ["x", "m", "@", "+"]) {
+    for (const op of ["+", "@"]) {
       await expect(ops.getByRole("button", { name: `Insert ${op}` })).toBeVisible();
     }
+    // `x` and `m` are on the letter keyboard already.
+    await expect(ops.getByRole("button")).toHaveCount(2);
   });
 
   test("focusing the command input compacts the hero for typing; Enter returns to reading view", async ({
@@ -222,12 +230,11 @@ test.describe("Phone fold (390x844)", () => {
 
     const input = page.getByLabel("FerroScale Command query");
     await input.click();
-    await input.fill("hea120 6");
-    await page.getByRole("button", { name: "Insert m" }).click();
-    await page.getByRole("button", { name: "Insert x" }).click();
-    await input.pressSequentially("2");
-
-    await expect(input).toHaveValue("hea120 6m x2");
+    await input.fill("hea120 6m x2");
+    await page.getByRole("button", { name: "Insert +" }).click();
+    await expect(input).toHaveValue(/^hea120 6m x2 \+ ?$/);
+    await input.pressSequentially("ipe200 4m");
+    await expect(page.getByText("Assembly · 2 parts").first()).toBeVisible();
     await expect(page.locator('[data-phone-hero="compact"][data-valid="true"]')).toBeVisible();
 
     await page.keyboard.press("Enter");
@@ -250,7 +257,7 @@ test.describe("Phone fold (390x844)", () => {
     await expect(page.getByText("Assembly · 2 parts").first()).toBeVisible();
   });
 
-  test("adding items never moves the controls under the hero", async ({ page }) => {
+  test("adding items never moves the live line's controls off the input", async ({ page }) => {
     const items = [
       "heb120 12m x1 s235",
       "shs50x50x3 6m x2 s235",
@@ -261,17 +268,20 @@ test.describe("Phone fold (390x844)", () => {
       "upn100 6m x3 s235",
       "chs48.3x3.2 6m x2 s235",
     ];
-    const actionsTop = async (count: number) => {
+    // The live line sits on the command deck, so the controls ride with it as
+    // a long query wraps the input; the gap between them must not change.
+    const gapToDeck = async (count: number) => {
       await page.goto(`/en?q=${encodeURIComponent(items.slice(0, count).join(" + "))}`);
       await expect(page.locator('[data-phone-hero="full"][data-valid="true"]')).toBeVisible();
       await expect(page.getByText(`Assembly · ${count} parts`).first()).toBeVisible();
-      const save = page.getByRole("button", { name: "Save", exact: true });
-      return (await save.boundingBox())!.y;
+      const save = (await page.getByRole("button", { name: "Save", exact: true }).boundingBox())!;
+      const deck = (await page.locator("[data-command-deck]").boundingBox())!;
+      return Math.round(deck.y - save.y);
     };
 
-    const atThree = await actionsTop(3);
-    expect(await actionsTop(5)).toBe(atThree);
-    expect(await actionsTop(8)).toBe(atThree);
+    const atThree = await gapToDeck(3);
+    expect(await gapToDeck(5)).toBe(atThree);
+    expect(await gapToDeck(8)).toBe(atThree);
   });
 
   test("the command bar wraps long queries onto new rows while staying bounded on small phones", async ({
@@ -307,7 +317,7 @@ test.describe("Phone fold (390x844)", () => {
     }
   });
 
-  test("filling the session updates the top tape pill without shifting layout", async ({ page }) => {
+  test("filling the session keeps the tape header in place", async ({ page }) => {
     const pill = () => page.locator("[data-session-pill]");
     await page.goto(DEMO_LINK);
     await expect(page.locator('[data-phone-hero="full"][data-valid="true"]')).toBeVisible();
@@ -325,6 +335,28 @@ test.describe("Phone fold (390x844)", () => {
 
     expect(full!.height).toBe(empty!.height);
     expect(full!.y).toBe(empty!.y);
+  });
+
+  test("the day's tape stacks logged lines above the live line and totals them", async ({
+    page,
+  }) => {
+    await page.goto(DEMO_LINK);
+    await expect(page.locator('[data-phone-hero="full"][data-valid="true"]')).toBeVisible();
+    await expect(page.locator("[data-phone-tape]")).toHaveCount(0);
+
+    await page.getByRole("button", { name: "Add this line to the session" }).click();
+    const tape = page.locator("[data-phone-tape]");
+    await expect(tape).toBeVisible();
+    await expect(tape.locator("[data-tape-total]")).toContainText("Total · 1");
+
+    // The roll sits above the live line, never under it.
+    const tapeBox = (await tape.boundingBox())!;
+    const heroBox = (await page.locator('[data-phone-hero="full"]').boundingBox())!;
+    expect(tapeBox.y + tapeBox.height).toBeLessThanOrEqual(heroBox.y + 1);
+
+    // Typing keeps only the newest line so the keyboard has room.
+    await page.getByLabel("FerroScale Command query").click();
+    await expect(tape.locator("li")).toHaveCount(1);
   });
 
   test("the save control says its whole label, not a letter", async ({ page }) => {
