@@ -3,11 +3,11 @@ import { cmdAppendLineItem } from "@ferroscale/metal-core";
 export type PhoneOperator = "x" | "m" | "@" | "+";
 
 /**
- * Pinned on the accessory row: only the operators the letter keyboard lacks.
- * `x` and `m` are letters already, so pinning them only took room from the
- * chips.
+ * Pinned above the input, each named for what it adds: another item, a price,
+ * a piece count. `x` is a letter, but "× pcs" says what it is for, which the
+ * letter alone does not; `m` stays on the keyboard.
  */
-export const PHONE_OPERATORS: readonly PhoneOperator[] = ["+", "@"];
+export const PHONE_OPERATORS: readonly PhoneOperator[] = ["+", "@", "x"];
 
 /**
  * Inserts one of the four pinned metal-command operators into the raw query

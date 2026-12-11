@@ -4,157 +4,152 @@ import type React from "react";
 import { useTranslations } from "next-intl";
 import type { CommandSuggestion, CommandSuggestionItem } from "@ferroscale/metal-core";
 import { haptic } from "@/lib/haptics";
-import { CommandGlyph } from "../command-glyph";
-import { formatCommandSuggestionLabel } from "../command-copy";
+import { formatCommandHint, formatCommandSuggestionLabel } from "../command-copy";
 import { PHONE_OPERATORS, type PhoneOperator } from "./phone-operators";
 
-const railBg = "var(--surface-raised)";
-
 /**
- * Slim single-row accessory strip docked above the full-width command bar:
- * - Left: quiet hairline stage chips with soft fade on overflow.
- * - Right: the two operators the letter keyboard lacks (`+`, `@`), 44px each,
- *   instead of 4 heavy bordered boxes so chips have generous breathing room.
+ * While typing, the next step fills the middle of the screen as a quiet
+ * two-column list: plain words on hairlines, no cards or icons, so the eye
+ * lands on the options and not their frames. A size still carries its kg/m
+ * so two sizes can be told apart without trying both.
  */
-export function PhoneSuggestionStrip({
+export function PhoneSuggestionGrid({
   sug,
-  activeAlias,
   hideSave,
   firstSuggestionRef,
   onSuggest,
-  onOperator,
   onExit,
 }: {
   sug: CommandSuggestion;
-  activeAlias: string | undefined;
   hideSave: boolean;
   firstSuggestionRef: React.RefObject<HTMLButtonElement | null>;
   onSuggest: (item: CommandSuggestionItem) => void;
-  onOperator: (op: PhoneOperator) => void;
   onExit: () => void;
 }) {
   const t = useTranslations("command");
   const items = hideSave ? sug.items.filter((it) => it.kind !== "save") : sug.items;
+  if (items.length === 0) return null;
+
+  const move = (from: HTMLButtonElement, step: number) => {
+    const buttons = Array.from(
+      from.closest("[data-suggestion-strip]")?.querySelectorAll("button") ?? [],
+    ) as HTMLButtonElement[];
+    const next = buttons[buttons.indexOf(from) + step];
+    if (next) next.focus();
+    else if (step < 0) onExit();
+  };
 
   return (
-    <div
-      className="flex items-stretch flex-shrink-0 h-[44px]"
-      style={{ background: railBg }}
-    >
-      {/* Left: single sideways-scrolling chip strip */}
-      <div className="relative flex-1 min-w-0 flex items-center">
-        <div
-          data-suggestion-strip=""
-          className="flex items-center gap-1.5 pl-3 pr-6 h-full [scrollbar-width:none]"
-          style={{ overflowX: "auto", overflowY: "hidden" }}
-          role="group"
-          aria-label={t("aria.suggestionStrip")}
-          tabIndex={0}
-        >
-          {items.map((it, i) => (
+    <div className="px-4 pt-2 pb-2">
+      {sug.hint && (
+        <div className="fs-track-label px-1 pb-1 text-[10px] font-bold uppercase text-muted">
+          {formatCommandHint(t, sug.hint)}
+        </div>
+      )}
+      <div
+        data-suggestion-strip=""
+        role="group"
+        aria-label={t("aria.suggestionStrip")}
+        className="grid grid-cols-2 gap-x-4"
+      >
+        {items.map((it, i) => {
+          const mono = it.kind === "size" || it.kind === "length" || it.kind === "qty";
+          return (
             <button
-              key={i}
+              key={`${it.kind}-${it.ins}-${i}`}
               ref={i === 0 ? firstSuggestionRef : undefined}
               type="button"
               tabIndex={-1}
-              // Keep focus inside the native <input> so the OS keyboard stays open.
+              // Keep focus inside the native input so the OS keyboard stays open.
               onMouseDown={(e) => e.preventDefault()}
               onClick={() => {
                 haptic("tap");
                 onSuggest(it);
               }}
               onKeyDown={(e) => {
-                if (e.key === "ArrowRight" || e.key === "ArrowLeft") {
+                const steps: Record<string, number> = {
+                  ArrowRight: 1,
+                  ArrowLeft: -1,
+                  ArrowDown: 2,
+                  ArrowUp: -2,
+                };
+                if (e.key in steps) {
                   e.preventDefault();
-                  const dir = e.key === "ArrowRight" ? 1 : -1;
-                  const buttons = Array.from(
-                    e.currentTarget.parentElement?.querySelectorAll("button") ?? [],
-                  ) as HTMLButtonElement[];
-                  const idx = buttons.indexOf(e.currentTarget as HTMLButtonElement);
-                  const next = buttons[idx + dir];
-                  if (next) {
-                    next.focus();
-                  } else if (dir === -1) {
-                    onExit();
-                  }
+                  move(e.currentTarget, steps[e.key]);
                   return;
                 }
-                if (e.key === "ArrowUp" || e.key === "Escape") {
+                if (e.key === "Escape") {
                   e.preventDefault();
                   onExit();
                 }
               }}
-              className="fs-pop flex-shrink-0 inline-flex items-center gap-1 h-[32px] px-3 rounded-none font-semibold active:bg-[var(--surface-inset)] transition-colors cursor-pointer"
+              className="flex items-baseline justify-between gap-2 min-h-[48px] px-1 py-2 text-left rounded-none cursor-pointer bg-transparent border-0 active:bg-[var(--surface-inset)] transition-colors"
               style={{
-                border: it.kind === "save" ? "none" : "1px solid var(--border-faint)",
-                background: it.kind === "save" ? "var(--action)" : "var(--surface)",
-                color: it.kind === "save" ? "var(--action-contrast)" : "var(--foreground)",
+                borderBottom: "1px solid var(--border-faint)",
+                color: "var(--foreground)",
               }}
             >
-              {it.fam && (
-                <span
-                  className="flex flex-shrink-0"
-                  style={{ color: "var(--muted)" }}
-                >
-                  <CommandGlyph
-                    fam={it.fam}
-                    alias={it.kind === "profile" ? it.ins : activeAlias}
-                    size={13}
-                  />
-                </span>
-              )}
               <span
-                className={`text-[12px] font-semibold whitespace-nowrap ${
-                  it.kind === "size" || it.kind === "length" || it.kind === "qty"
-                    ? "font-mono"
-                    : ""
-                }`}
+                className={`min-w-0 truncate text-[15px] ${mono ? "font-mono" : "font-medium"}`}
               >
                 {formatCommandSuggestionLabel(t, it)}
               </span>
+              {it.sub && (
+                <span className="flex-shrink-0 font-mono text-[11px] text-muted">{it.sub}</span>
+              )}
             </button>
-          ))}
-        </div>
-        <div
-          aria-hidden="true"
-          className="pointer-events-none absolute inset-y-0 right-0 w-6"
-          style={{
-            background: `linear-gradient(to right, transparent, ${railBg})`,
-          }}
-        />
+          );
+        })}
       </div>
+    </div>
+  );
+}
 
-      {/* Right: neutral operator keys (`+`, `@`) */}
-      <div
-        role="group"
-        aria-label={t("phone.operatorsLabel")}
-        data-phone-operators=""
-        className="flex items-stretch flex-shrink-0"
-        style={{
-          borderLeft: "1px solid var(--border)",
-        }}
-      >
-        {PHONE_OPERATORS.map((op, idx) => (
-          <button
-            key={op}
-            type="button"
-            tabIndex={-1}
-            aria-label={t("phone.insertOperator", { op })}
-            onMouseDown={(e) => e.preventDefault()}
-            onClick={() => {
-              haptic("tap");
-              onOperator(op);
-            }}
-            className="w-[44px] h-full rounded-none font-mono text-[16px] font-bold flex items-center justify-center cursor-pointer active:opacity-70 transition-opacity border-0 bg-transparent"
-            style={{
-              color: "var(--foreground)",
-              borderLeft: idx === 0 ? undefined : "1px solid var(--border-faint)",
-            }}
-          >
-            {op}
-          </button>
-        ))}
-      </div>
+const OPERATOR_LABEL: Record<PhoneOperator, string> = {
+  "+": "phone.opItem",
+  "@": "phone.opPrice",
+  x: "phone.opPieces",
+  m: "phone.length",
+};
+
+const OPERATOR_GLYPH: Record<PhoneOperator, string> = { "+": "+", "@": "@", x: "×", m: "m" };
+
+/**
+ * The operators the letter keyboard makes hard to reach, named for what they
+ * add, on one row docked right above the input.
+ */
+export function PhoneOperatorRow({ onOperator }: { onOperator: (op: PhoneOperator) => void }) {
+  const t = useTranslations("command");
+  return (
+    <div
+      role="group"
+      aria-label={t("phone.operatorsLabel")}
+      data-phone-operators=""
+      className="flex items-stretch h-[40px] flex-shrink-0"
+      style={{ background: "var(--surface-raised)" }}
+    >
+      {PHONE_OPERATORS.map((op, idx) => (
+        <button
+          key={op}
+          type="button"
+          tabIndex={-1}
+          aria-label={t("phone.insertOperator", { op })}
+          onMouseDown={(e) => e.preventDefault()}
+          onClick={() => {
+            haptic("tap");
+            onOperator(op);
+          }}
+          className="flex-1 inline-flex items-center justify-center gap-1.5 rounded-none cursor-pointer active:opacity-70 transition-opacity border-0 bg-transparent text-foreground"
+          style={{ borderLeft: idx === 0 ? undefined : "1px solid var(--border-faint)" }}
+        >
+          <span className="font-mono text-[16px] font-bold" aria-hidden="true">
+            {OPERATOR_GLYPH[op]}
+          </span>
+          <span className="text-[12px] text-muted" aria-hidden="true">
+            {t(OPERATOR_LABEL[op])}
+          </span>
+        </button>
+      ))}
     </div>
   );
 }

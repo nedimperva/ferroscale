@@ -38,6 +38,7 @@ export function PhoneQueryLine({
   onFocusChange,
   onSuggest,
   onClear,
+  onAdd,
 }: {
   inputRef: React.RefObject<HTMLTextAreaElement | null>;
   query: string;
@@ -50,6 +51,13 @@ export function PhoneQueryLine({
   onFocusChange: (focused: boolean) => void;
   onSuggest: (item: CommandSuggestionItem) => void;
   onClear: () => void;
+  /**
+   * Put the line on the tape. Shown while reading, beside the input, in ink:
+   * the answer above is the one terracotta thing on screen, and the button
+   * that acts on it should not compete with it. Hidden while typing so the
+   * input has the width.
+   */
+  onAdd: () => void;
 }) {
   const locale = useLocale();
   const t = useTranslations("command");
@@ -156,6 +164,29 @@ export function PhoneQueryLine({
           className="w-9 h-9 mt-[6px] flex items-center justify-center font-mono text-[18px] leading-none flex-shrink-0 cursor-pointer text-muted hover:text-foreground active:bg-[var(--surface-inset)] transition-colors"
         >
           ×
+        </button>
+      )}
+
+      {!isTyping && query.trim() !== "" && (
+        <button
+          type="button"
+          onMouseDown={(e) => e.preventDefault()}
+          onClick={() => {
+            haptic("tap");
+            onAdd();
+          }}
+          disabled={!p.valid}
+          aria-label={t("aria.addToSession")}
+          className="inline-flex items-center gap-1.5 h-11 px-4 mt-[3px] mb-[3px] flex-shrink-0 font-semibold text-[15px] whitespace-nowrap cursor-pointer border-0 disabled:cursor-default transition-opacity active:opacity-85"
+          style={{
+            background: p.valid ? "var(--action)" : "var(--border)",
+            color: p.valid ? "var(--action-contrast)" : "var(--muted)",
+          }}
+        >
+          <span className="font-mono text-[17px] leading-none" aria-hidden="true">
+            +
+          </span>
+          {t("phone.add")}
         </button>
       )}
     </div>

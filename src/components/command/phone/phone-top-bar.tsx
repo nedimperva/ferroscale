@@ -1,6 +1,7 @@
 "use client";
 
 import { useTranslations } from "next-intl";
+import { fsWeight, fsWeightUnit } from "@ferroscale/metal-core";
 import type { SyncAttention } from "@/lib/sync/types";
 import { IconBtn } from "./phone-atoms";
 
@@ -11,9 +12,8 @@ export interface SessionSummary {
 }
 
 /**
- * The phone shell's header. The day's tape is the screen, so the header is
- * its title: tapping it opens the full session in the library. Parts and
- * Settings are the only icons.
+ * The phone shell's header: the day, a pill with the tape's count and weight
+ * (tapping it opens the full session), then Parts and Settings.
  */
 export function PhoneTopBar({
   sessionSummary,
@@ -30,24 +30,45 @@ export function PhoneTopBar({
   compact?: boolean;
 }) {
   const t = useTranslations("command");
-  const countText =
-    sessionSummary.count > 0 ? ` · ${t("phone.tapeTotal", { count: sessionSummary.count })}` : "";
+  const total =
+    sessionSummary.count > 0 ? `${fsWeight(sessionSummary.kg)} ${fsWeightUnit()}` : null;
 
   return (
     <div className="flex items-center justify-between gap-2 pl-5 pr-2 pt-1 pb-1 flex-shrink-0">
+      <span
+        className="fs-title block truncate leading-none text-foreground min-w-0"
+        style={{ fontSize: compact ? 22 : 30 }}
+      >
+        {t("phone.today")}
+      </span>
+
+      {/* The tape pill: how many lines today and what they weigh. A tap opens
+          the whole session. Fixed height, so filling the tape never moves it. */}
       <button
         type="button"
         data-session-pill=""
         onClick={() => onOpenLibrary("session")}
-        aria-label={`${t("aria.openSession")}${countText}`}
-        className="min-w-0 h-11 p-0 bg-transparent border-0 cursor-pointer text-left text-foreground"
+        aria-label={
+          total
+            ? `${t("aria.openSession")} · ${t("phone.tapeTotal", { count: sessionSummary.count })} · ${total}`
+            : t("aria.openSession")
+        }
+        className="ml-auto inline-flex items-center gap-2 h-9 px-2.5 flex-shrink-0 cursor-pointer bg-transparent text-foreground active:bg-[var(--surface-inset)] transition-colors"
+        style={{ border: "1px solid var(--border)" }}
       >
-        <span
-          className="fs-title block truncate leading-none"
-          style={{ fontSize: compact ? 22 : 30 }}
-        >
-          {t("phone.todaysTape")}
+        <span className="fs-track-label font-mono text-[10px] font-bold uppercase text-muted">
+          {t("phone.tape")}
         </span>
+        <span className="font-mono text-[12px] font-bold">{sessionSummary.count}</span>
+        {total && (
+          <span
+            key={total}
+            className="fs-pop font-mono text-[12px] font-bold whitespace-nowrap"
+            style={{ color: "var(--accent-text)" }}
+          >
+            {total}
+          </span>
+        )}
       </button>
 
       <div className="flex items-center gap-1 flex-shrink-0">

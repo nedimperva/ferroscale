@@ -187,25 +187,31 @@ test.describe("Phone fold (390x844)", () => {
     expect(Math.abs(box!.y + box!.height - viewportHeight)).toBeLessThanOrEqual(1);
   });
 
-  test("the accessory row shows only while typing, one row beside the 2 pinned operators", async ({
+  test("suggestions show only while typing, as a two-column grid above 3 named operators", async ({
     page,
   }) => {
-    await page.goto(DEMO_LINK);
-    await expect(page.locator('[data-phone-hero="full"][data-valid="true"]')).toBeVisible();
-    // Reading mode is the tape, the live line and the input — no chips.
+    await page.goto("/en?q=shs");
+    await expect(page.locator('[data-phone-hero="full"]')).toBeVisible();
+    // Reading mode is the readout, the line and the tape — no suggestions.
     await expect(page.locator("[data-suggestion-strip]")).toHaveCount(0);
 
     await page.getByLabel("FerroScale Command query").click();
-    const strip = page.locator("[data-suggestion-strip]");
-    const box = await strip.boundingBox();
-    expect(box!.height).toBeLessThan(64);
+    const grid = page.locator("[data-suggestion-strip]");
+    await expect(grid).toBeVisible();
+    const cells = grid.getByRole("button");
+    const first = (await cells.nth(0).boundingBox())!;
+    const second = (await cells.nth(1).boundingBox())!;
+    // Two to a row, each a full thumb target.
+    expect(Math.round(first.y)).toBe(Math.round(second.y));
+    expect(first.height).toBeGreaterThanOrEqual(44);
+    // A size carries its kg/m.
+    await expect(grid).toContainText("kg/m");
 
     const ops = page.locator("[data-phone-operators]");
-    for (const op of ["+", "@"]) {
+    for (const op of ["+", "@", "x"]) {
       await expect(ops.getByRole("button", { name: `Insert ${op}` })).toBeVisible();
     }
-    // `x` and `m` are on the letter keyboard already.
-    await expect(ops.getByRole("button")).toHaveCount(2);
+    await expect(ops.getByRole("button")).toHaveCount(3);
   });
 
   test("focusing the command input compacts the hero for typing; Enter returns to reading view", async ({
@@ -257,7 +263,7 @@ test.describe("Phone fold (390x844)", () => {
     await expect(page.getByText("Assembly · 2 parts").first()).toBeVisible();
   });
 
-  test("adding items never moves the live line's controls off the input", async ({ page }) => {
+  test("the readout keeps its place as the line grows", async ({ page }) => {
     const items = [
       "heb120 12m x1 s235",
       "shs50x50x3 6m x2 s235",
@@ -268,20 +274,19 @@ test.describe("Phone fold (390x844)", () => {
       "upn100 6m x3 s235",
       "chs48.3x3.2 6m x2 s235",
     ];
-    // The live line sits on the command deck, so the controls ride with it as
-    // a long query wraps the input; the gap between them must not change.
-    const gapToDeck = async (count: number) => {
+    // The readout is pinned to the top of the screen, so its controls stay
+    // where the thumb left them however long the line in the input gets.
+    const saveTop = async (count: number) => {
       await page.goto(`/en?q=${encodeURIComponent(items.slice(0, count).join(" + "))}`);
       await expect(page.locator('[data-phone-hero="full"][data-valid="true"]')).toBeVisible();
       await expect(page.getByText(`Assembly · ${count} parts`).first()).toBeVisible();
       const save = (await page.getByRole("button", { name: "Save", exact: true }).boundingBox())!;
-      const deck = (await page.locator("[data-command-deck]").boundingBox())!;
-      return Math.round(deck.y - save.y);
+      return Math.round(save.y);
     };
 
-    const atThree = await gapToDeck(3);
-    expect(await gapToDeck(5)).toBe(atThree);
-    expect(await gapToDeck(8)).toBe(atThree);
+    const atThree = await saveTop(3);
+    expect(await saveTop(5)).toBe(atThree);
+    expect(await saveTop(8)).toBe(atThree);
   });
 
   test("the command bar wraps long queries onto new rows while staying bounded on small phones", async ({
@@ -337,7 +342,7 @@ test.describe("Phone fold (390x844)", () => {
     expect(full!.y).toBe(empty!.y);
   });
 
-  test("the day's tape stacks logged lines above the live line and totals them", async ({
+  test("Add puts the line on the tape under the readout and clears the input", async ({
     page,
   }) => {
     await page.goto(DEMO_LINK);
@@ -348,15 +353,19 @@ test.describe("Phone fold (390x844)", () => {
     const tape = page.locator("[data-phone-tape]");
     await expect(tape).toBeVisible();
     await expect(tape.locator("[data-tape-total]")).toContainText("Total · 1");
+    await expect(page.getByLabel("FerroScale Command query")).toHaveValue("");
 
-    // The roll sits above the live line, never under it.
+    // The readout says what landed, and sits above the tape.
+    const added = page.locator("[data-phone-added]");
+    await expect(added).toContainText("is on the tape");
+    const addedBox = (await added.boundingBox())!;
     const tapeBox = (await tape.boundingBox())!;
-    const heroBox = (await page.locator('[data-phone-hero="full"]').boundingBox())!;
-    expect(tapeBox.y + tapeBox.height).toBeLessThanOrEqual(heroBox.y + 1);
+    expect(addedBox.y + addedBox.height).toBeLessThanOrEqual(tapeBox.y + 1);
 
-    // Typing keeps only the newest line so the keyboard has room.
+    // Typing gives the middle of the screen to the next step.
     await page.getByLabel("FerroScale Command query").click();
-    await expect(tape.locator("li")).toHaveCount(1);
+    await expect(page.locator("[data-suggestion-strip]")).toBeVisible();
+    await expect(tape).toHaveCount(0);
   });
 
   test("the save control says its whole label, not a letter", async ({ page }) => {
@@ -384,14 +393,18 @@ test.describe("Phone fold (390x844)", () => {
     }
   });
 
-  test("a pristine screen leads with the profile tiles, at a usable size", async ({ page }) => {
+  test("a pristine screen offers eight drawn shapes, and a tap starts the line", async ({
+    page,
+  }) => {
     await page.goto("/en");
     await page.waitForFunction(() => document.documentElement.classList.contains("app-ready"));
-    const tiles = page.locator('[data-testid="profile-discovery"]');
-    await expect(tiles).toBeVisible();
-    const box = await tiles.boundingBox();
-    expect(box!.height).toBeGreaterThan(260);
-    await expect(page.getByRole("button", { name: /Beams/ })).toBeVisible();
+    const shapes = page.locator('[data-testid="profile-discovery"]');
+    await expect(shapes).toBeInViewport();
+    for (const name of ["HEA", "IPE", "UPN", "L", "SHS", "RHS", "CHS", "FLT"]) {
+      await expect(shapes.getByRole("button", { name, exact: true })).toBeVisible();
+    }
+    await shapes.getByRole("button", { name: "SHS", exact: true }).click();
+    await expect(page.getByLabel("FerroScale Command query")).toHaveValue("shs");
   });
 
   test("a pristine screen opens on the example line, and tapping it answers", async ({ page }) => {
