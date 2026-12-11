@@ -507,7 +507,25 @@ export function PhoneHero({
             </div>
           )}
 
-          <div className="mt-2.5 text-[11px] text-muted">{t("phone.holdHint")}</div>
+          <div className="mt-2.5 flex items-center justify-between gap-2">
+            <span className="text-[11px] text-muted">{t("phone.holdHint")}</span>
+            <button
+              type="button"
+              data-phone-breakdown=""
+              aria-haspopup="dialog"
+              onClick={() => {
+                haptic("tap");
+                onOpenResult();
+              }}
+              className="inline-flex items-center gap-1 h-9 px-3 -mr-1 rounded-none cursor-pointer text-[13px] font-semibold active:opacity-70 transition-opacity bg-transparent"
+              style={{ border: "1px solid var(--border)", color: "var(--foreground)" }}
+            >
+              {t("phone.seeBreakdown")}
+              <span aria-hidden="true" className="font-mono text-muted">
+                →
+              </span>
+            </button>
+          </div>
         </>
       ) : (
         <div className="flex items-center gap-3 mt-2 min-h-[64px]">

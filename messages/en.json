@@ -300,7 +300,7 @@
       "startWithShape": "Start with a shape",
       "allShapes": "All shapes",
       "yourLines": "Your lines",
-      "holdHint": "Tap the figure for the breakdown · hold to copy it",
+      "holdHint": "Hold the figure to copy it",
       "length": "Length",
       "pieces": "Pieces",
       "lineChips": "The line",
@@ -318,7 +318,9 @@
       "takenOff": "Taken off the tape",
       "newRow": "New",
       "mostUsedFirst": "most used first",
-      "allLines": "All lines"
+      "allLines": "All lines",
+      "seeBreakdown": "Breakdown",
+      "addItemSlot": "+ another item"
     },
     "telemetry": {
       "linear": "Linear",

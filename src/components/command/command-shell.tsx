@@ -1668,7 +1668,6 @@ export function CommandShell() {
             {isPhoneTyping ? (
               <PhoneSuggestionGrid
                 sug={sug}
-                activeAlias={p.alias?.alias}
                 hideSave={isPhoneViewport}
                 firstSuggestionRef={firstSuggestionRef}
                 onSuggest={(item) => {

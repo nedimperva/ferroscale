@@ -91,6 +91,17 @@ export function PhoneLineChips({
           {t("phone.addPrice")}
         </button>
       )}
+      {complete && (
+        <button
+          type="button"
+          data-phone-add-item=""
+          onClick={() => onOperator("+")}
+          className={chip}
+          style={{ border: "1px dashed var(--border-strong)", color: "var(--muted)" }}
+        >
+          {t("phone.addItemSlot")}
+        </button>
+      )}
     </div>
   );
 }

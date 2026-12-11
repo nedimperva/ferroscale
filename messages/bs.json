@@ -300,7 +300,7 @@
       "startWithShape": "Počnite oblikom",
       "allShapes": "Svi oblici",
       "yourLines": "Vaše linije",
-      "holdHint": "Dodirnite broj za razradu · zadržite da ga kopirate",
+      "holdHint": "Zadržite broj da ga kopirate",
       "length": "Dužina",
       "pieces": "Komadi",
       "lineChips": "Linija",
@@ -318,7 +318,9 @@
       "takenOff": "Skinuto s trake",
       "newRow": "Novo",
       "mostUsedFirst": "najkorištenije prvo",
-      "allLines": "Sve linije"
+      "allLines": "Sve linije",
+      "seeBreakdown": "Razrada",
+      "addItemSlot": "+ još stavka"
     },
     "telemetry": {
       "linear": "Po metru",

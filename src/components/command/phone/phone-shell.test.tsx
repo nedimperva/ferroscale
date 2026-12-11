@@ -36,6 +36,17 @@ describe("phone shell", { timeout: 15_000 }, () => {
     await waitFor(() => expect(phoneInput().value).not.toContain(" 6m"));
   });
 
+  it("opens the breakdown from its own button and starts another item from a slot", async () => {
+    const h = await renderCommandShell({ width: 390, query: "hea120 6m x2" });
+    await h.user.click(await screen.findByRole("button", { name: /^Breakdown/ }));
+    await waitFor(() => expect(screen.getByRole("dialog")).toBeDefined());
+    await h.user.keyboard("{Escape}");
+    await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+
+    await h.user.click(screen.getByRole("button", { name: "+ another item" }));
+    await waitFor(() => expect(phoneInput().value).toMatch(/hea120 6m x2 \+ ?$/));
+  });
+
   it("Add puts the line on the tape, clears the input, and Undo takes it off", async () => {
     const h = await renderCommandShell({ width: 390, query: "hea120 6m x2" });
     const add = await screen.findByRole("button", { name: "Add this line to the session" });

@@ -4,26 +4,23 @@ import type React from "react";
 import { useTranslations } from "next-intl";
 import type { CommandSuggestion, CommandSuggestionItem } from "@ferroscale/metal-core";
 import { haptic } from "@/lib/haptics";
-import { CommandGlyph } from "../command-glyph";
 import { formatCommandHint, formatCommandSuggestionLabel } from "../command-copy";
 import { PHONE_OPERATORS, type PhoneOperator } from "./phone-operators";
 
 /**
- * While typing, the next step fills the middle of the screen as a two-column
- * grid instead of a sideways strip: every option is visible at once, each a
- * full thumb target, and a size carries its kg/m so two sizes can be told
- * apart without trying both.
+ * While typing, the next step fills the middle of the screen as a quiet
+ * two-column list: plain words on hairlines, no cards or icons, so the eye
+ * lands on the options and not their frames. A size still carries its kg/m
+ * so two sizes can be told apart without trying both.
  */
 export function PhoneSuggestionGrid({
   sug,
-  activeAlias,
   hideSave,
   firstSuggestionRef,
   onSuggest,
   onExit,
 }: {
   sug: CommandSuggestion;
-  activeAlias: string | undefined;
   hideSave: boolean;
   firstSuggestionRef: React.RefObject<HTMLButtonElement | null>;
   onSuggest: (item: CommandSuggestionItem) => void;
@@ -43,9 +40,9 @@ export function PhoneSuggestionGrid({
   };
 
   return (
-    <div className="px-3 pt-3 pb-2">
+    <div className="px-4 pt-2 pb-2">
       {sug.hint && (
-        <div className="fs-track-label px-1 pb-2 text-[10px] font-bold uppercase text-muted">
+        <div className="fs-track-label px-1 pb-1 text-[10px] font-bold uppercase text-muted">
           {formatCommandHint(t, sug.hint)}
         </div>
       )}
@@ -53,7 +50,7 @@ export function PhoneSuggestionGrid({
         data-suggestion-strip=""
         role="group"
         aria-label={t("aria.suggestionStrip")}
-        className="grid grid-cols-2 gap-2"
+        className="grid grid-cols-2 gap-x-4"
       >
         {items.map((it, i) => {
           const mono = it.kind === "size" || it.kind === "length" || it.kind === "qty";
@@ -86,34 +83,20 @@ export function PhoneSuggestionGrid({
                   onExit();
                 }
               }}
-              className="fs-pop flex items-center gap-2 min-h-[52px] px-3 py-2 text-left rounded-none cursor-pointer active:bg-[var(--surface-inset)] transition-colors"
+              className="flex items-baseline justify-between gap-2 min-h-[48px] px-1 py-2 text-left rounded-none cursor-pointer bg-transparent border-0 active:bg-[var(--surface-inset)] transition-colors"
               style={{
-                border: "1px solid var(--border)",
-                background: "var(--surface-raised)",
+                borderBottom: "1px solid var(--border-faint)",
                 color: "var(--foreground)",
               }}
             >
-              {it.fam && (
-                <span className="flex flex-shrink-0" style={{ color: "var(--accent)" }}>
-                  <CommandGlyph
-                    fam={it.fam}
-                    alias={it.kind === "profile" ? it.ins : activeAlias}
-                    size={18}
-                  />
-                </span>
-              )}
-              <span className="min-w-0">
-                <span
-                  className={`block text-[15px] font-semibold truncate ${mono ? "font-mono" : ""}`}
-                >
-                  {formatCommandSuggestionLabel(t, it)}
-                </span>
-                {it.sub && (
-                  <span className="block font-mono text-[11px] text-muted truncate mt-0.5">
-                    {it.sub}
-                  </span>
-                )}
+              <span
+                className={`min-w-0 truncate text-[15px] ${mono ? "font-mono" : "font-medium"}`}
+              >
+                {formatCommandSuggestionLabel(t, it)}
               </span>
+              {it.sub && (
+                <span className="flex-shrink-0 font-mono text-[11px] text-muted">{it.sub}</span>
+              )}
             </button>
           );
         })}
