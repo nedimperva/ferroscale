@@ -295,7 +295,6 @@
       "tapeEmptyHint": "Lines you add to the tape stack up here and total themselves.",
       "loadLine": "Load {line}",
       "today": "Today",
-      "tapePillAria": "Open today’s tape: {count} lines, {total}",
       "emptyPrompt": "Type a line the way you’d say it, or tap a shape below.",
       "tryIt": "Try",
       "startWithShape": "Start with a shape",

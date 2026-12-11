@@ -50,7 +50,7 @@ export function PhoneTopBar({
         onClick={() => onOpenLibrary("session")}
         aria-label={
           total
-            ? t("phone.tapePillAria", { count: sessionSummary.count, total })
+            ? `${t("aria.openSession")} · ${t("phone.tapeTotal", { count: sessionSummary.count })} · ${total}`
             : t("aria.openSession")
         }
         className="ml-auto inline-flex items-center gap-2 h-9 px-2.5 flex-shrink-0 cursor-pointer bg-transparent text-foreground active:bg-[var(--surface-inset)] transition-colors"

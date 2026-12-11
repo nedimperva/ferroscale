@@ -295,7 +295,6 @@
       "tapeEmptyHint": "Linije koje dodate na traku slažu se ovdje i same se sabiraju.",
       "loadLine": "Učitaj {line}",
       "today": "Danas",
-      "tapePillAria": "Otvori današnju traku: {count} linija, {total}",
       "emptyPrompt": "Upišite liniju kako biste je rekli, ili dodirnite oblik ispod.",
       "tryIt": "Isprobaj",
       "startWithShape": "Počnite oblikom",
