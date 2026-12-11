@@ -162,8 +162,12 @@ test.describe("Mass tolerance", () => {
     await expect(page.getByText(/Mass band ±4%/)).toBeVisible();
     await expect(page.getByText("229.15 – 248.25 kg", { exact: true })).toBeVisible();
 
-    // ...and the hero gains the band when weight is the headline metric.
-    await page.getByRole("button", { name: "WEIGHT" }).click();
+    // ...and the hero carries the band while weight is the headline metric.
+    await expect(page.getByText(/±4% · 229\.15 – 248\.25 kg/)).toBeVisible();
+    // Swapping to price hides the weight band; swapping back restores it.
+    await page.getByRole("button", { name: "Switch primary readout to price" }).click();
+    await expect(page.getByText(/±4% · 229\.15 – 248\.25 kg/)).toHaveCount(0);
+    await page.getByRole("button", { name: "Switch primary readout to weight" }).click();
     await expect(page.getByText(/±4% · 229\.15 – 248\.25 kg/)).toBeVisible();
   });
 
@@ -313,13 +317,13 @@ test.describe("Session", () => {
         await page.waitForFunction(() =>
           document.documentElement.classList.contains("app-ready"),
         );
-        await page.getByRole("button", { name: "Your lines", exact: true }).click();
+        await page.getByRole("button", { name: "Open the session tape" }).click();
         await expect(page.getByRole("region", { name: "Today" })).toContainText("Nothing logged today");
         await page.getByRole("button", { name: "Everything, by day →" }).click();
         await expect(page.getByRole("region", { name: "This week" })).toContainText("upn100 3m x4");
       });
 
-      test("the session row stays, and opens your lines", async ({ page }) => {
+      test("the tape pill stays on an empty screen, and opens your lines", async ({ page }) => {
         await seedOldHistory(page);
         await page.goto("/en");
         await page.waitForFunction(() =>

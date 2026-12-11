@@ -35,10 +35,12 @@ export function RowMenu({
   items,
   ariaLabel,
   align = "end",
+  size = 30,
 }: {
   items: RowMenuItem[];
   ariaLabel?: string;
   align?: "start" | "end";
+  size?: number;
 }) {
   const t = useTranslations("command");
   const [open, setOpen] = useState(false);
@@ -217,11 +219,11 @@ export function RowMenu({
         aria-label={ariaLabel ?? t("common.more")}
         className="flex items-center justify-center rounded-none cursor-pointer flex-shrink-0"
         style={{
-          width: 30,
-          height: 30,
-          border: "1px solid var(--border-faint)",
+          width: size,
+          height: size,
+          border: size >= 40 ? "1px solid var(--border)" : "1px solid var(--border-faint)",
           background: open ? "var(--surface-inset)" : "var(--surface)",
-          color: "var(--muted)",
+          color: size >= 40 ? "var(--foreground-secondary)" : "var(--muted)",
         }}
       >
         <svg width="15" height="15" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">

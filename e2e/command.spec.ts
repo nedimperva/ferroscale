@@ -7,28 +7,6 @@ import { test, expect } from "@playwright/test";
  */
 const DEMO_LINK = "/en?q=hea120+6m+x2";
 
-/**
- * The keypad is server-rendered for an *empty* line, then re-rendered once
- * `?q=` hydrates. A hold that starts on a key before React has wired it is
- * lost. Wait for the pad the query actually wants, and for React's props on
- * the key, before pressing it; visibility alone is not readiness.
- */
-async function waitForHydratedKey(
-  page: import("@playwright/test").Page,
-  ariaPrefix: string,
-  pad: "letters" | "actions" = "letters",
-) {
-  await expect(page.locator("[data-keypad]")).toHaveAttribute("data-keypad", pad);
-  // The shell's last start-up write is the share-URL mirror (`&r=…` once the
-  // pricing settings have loaded); until then the bottom row can still be
-  // re-laid out under a pressed finger, which ends the hold.
-  await page.waitForURL(/[?&]r=/);
-  await page.waitForFunction((prefix) => {
-    const el = document.querySelector(`button[aria-label^="${prefix}"]`);
-    return !!el && Object.keys(el).some((k) => k.startsWith("__reactProps"));
-  }, ariaPrefix);
-}
-
 // Desktop Chrome (1280px) renders the wide two-pane command workspace.
 test.describe("Command bar", () => {
   test("loads with the demo query and a live result", async ({ page }) => {
@@ -180,88 +158,106 @@ test.describe("Command bar", () => {
   });
 });
 
-// Phone (<640) — the one surface that still uses bottom sheets for Settings,
-// Library and Result. Everything wider gets the workspace.
+// Phone (<640) — brutally simplified shell with a bottom-docked native command bar
+// and sheets for Settings, Library and Result. Everything wider gets the workspace.
 test.describe("Phone fold (390x844)", () => {
   test.use({ viewport: { width: 390, height: 844 } });
 
   test("the whole screen fits without scrolling", async ({ page }) => {
     await page.goto(DEMO_LINK);
-    await expect(page.getByText("LIVE", { exact: true })).toBeVisible();
+    await expect(page.locator('[data-phone-hero="full"][data-valid="true"]')).toBeVisible();
     const fits = await page.evaluate(
       () => document.documentElement.scrollHeight <= window.innerHeight,
     );
     expect(fits).toBe(true);
   });
 
-  test("the fold carries hero, session ribbon, query line and keypad at once", async ({ page }) => {
-    await page.goto(DEMO_LINK);
-    await expect(page.getByText("LIVE", { exact: true })).toBeVisible();
-    await expect(page.getByText("Breakdown", { exact: false }).first()).toBeVisible();
-    await expect(page.getByText("SESSION", { exact: true }).first()).toBeVisible();
-    await expect(page.getByRole("button", { name: "Edit length, quantity or rate" })).toBeVisible();
-  });
-
-  test("the keypad sits flush on the bottom edge, with no band of screen under it", async ({
+  test("carries the tape header, the live line, and the command bar flush on the bottom edge", async ({
     page,
   }) => {
     await page.goto(DEMO_LINK);
-    await expect(page.getByText("LIVE", { exact: true })).toBeVisible();
-    // The shell used to size its column with `100dvh` inside a `fixed inset-0`
-    // parent; where the two disagree the keys float above a strip of screen
-    // background instead of resting on the edge.
-    const keypad = page.locator("[data-keypad]");
-    const box = await keypad.boundingBox();
+    await expect(page.locator('[data-phone-hero="full"][data-valid="true"]')).toBeVisible();
+    await expect(page.locator("[data-session-pill]")).toBeVisible();
+    await expect(page.getByText("Breakdown", { exact: false }).first()).toBeVisible();
+    await expect(page.getByLabel("FerroScale Command query")).toBeVisible();
+
+    const deck = page.locator("[data-command-deck]");
+    const box = await deck.boundingBox();
     const viewportHeight = page.viewportSize()!.height;
     expect(Math.abs(box!.y + box!.height - viewportHeight)).toBeLessThanOrEqual(1);
   });
 
-  test("the suggestion strip stays one row, whatever the stage offers", async ({ page }) => {
+  test("the accessory row shows only while typing, one row beside the 2 pinned operators", async ({
+    page,
+  }) => {
     await page.goto(DEMO_LINK);
-    await expect(page.getByText("LIVE", { exact: true })).toBeVisible();
-    // Wrapping to a second row made the strip's height depend on the chip
-    // count, and the overflow was clipped by the query line beneath it.
+    await expect(page.locator('[data-phone-hero="full"][data-valid="true"]')).toBeVisible();
+    // Reading mode is the tape, the live line and the input — no chips.
+    await expect(page.locator("[data-suggestion-strip]")).toHaveCount(0);
+
+    await page.getByLabel("FerroScale Command query").click();
     const strip = page.locator("[data-suggestion-strip]");
     const box = await strip.boundingBox();
-    expect(box!.height).toBeLessThan(80);
+    expect(box!.height).toBeLessThan(64);
+
+    const ops = page.locator("[data-phone-operators]");
+    for (const op of ["+", "@"]) {
+      await expect(ops.getByRole("button", { name: `Insert ${op}` })).toBeVisible();
+    }
+    // `x` and `m` are on the letter keyboard already.
+    await expect(ops.getByRole("button")).toHaveCount(2);
   });
 
-  test("the suggestion chips clear the query line's focus ring", async ({ page }) => {
+  test("focusing the command input compacts the hero for typing; Enter returns to reading view", async ({
+    page,
+  }) => {
     await page.goto(DEMO_LINK);
-    await expect(page.getByText("LIVE", { exact: true })).toBeVisible();
-    // The query line draws a 3px ring outside its border box. At the old
-    // 6px gap the chips sat on that glow and the two read as one collided
-    // control, so the clearance is measured against the ring, not the box.
-    const RING = 3;
-    const chip = page.locator("[data-suggestion-strip] button").first();
-    const line = page.locator("[data-query-line]");
-    const chipBox = await chip.boundingBox();
-    const lineBox = await line.boundingBox();
-    expect(lineBox!.y - RING - (chipBox!.y + chipBox!.height)).toBeGreaterThanOrEqual(8);
+    await expect(page.locator('[data-phone-hero="full"][data-valid="true"]')).toBeVisible();
+
+    const input = page.getByLabel("FerroScale Command query");
+    await input.click();
+    await expect(page.locator('[data-phone-hero="compact"][data-valid="true"]')).toBeVisible();
+    // Full-width native input leaves generous typing room (no cramped Done/↵ buttons inside).
+    expect((await input.boundingBox())!.width).toBeGreaterThan(280);
+
+    await page.keyboard.press("Enter");
+    await expect(page.locator('[data-phone-hero="full"][data-valid="true"]')).toBeVisible();
   });
 
-  test("a multi-item line collapses to one row, and opens the item you tap", async ({ page }) => {
-    const line =
-      "heb120 12m x1 s235 + shs50x50x3 6m x2 s235 + ipe200 12m x1 s235 + rhs80x40x3 6m x1 s235";
-    await page.goto(`/en?q=${encodeURIComponent(line)}`);
-    await expect(page.getByText("LIVE", { exact: true })).toBeVisible();
+  test("typing in the native input and tapping pinned operators computes live", async ({ page }) => {
+    await page.goto("/en");
+    await page.waitForFunction(() => document.documentElement.classList.contains("app-ready"));
 
-    // Four items' worth of chips used to overflow a capped, wrapping box and
-    // render as sliced half-rows. Only the item the caret is in is spelled
-    // out; the rest are one chip each, and the row never grows.
-    const queryLine = page.locator("[data-query-line]");
-    expect((await queryLine.boundingBox())!.height).toBeLessThanOrEqual(52);
-    await expect(queryLine.getByRole("button", { name: /^Item [123], / })).toHaveCount(3);
-    await expect(queryLine.getByRole("button", { name: "Edit rhs80x40x3" })).toBeVisible();
+    const input = page.getByLabel("FerroScale Command query");
+    await input.click();
+    await input.fill("hea120 6m x2");
+    await page.getByRole("button", { name: "Insert +" }).click();
+    await expect(input).toHaveValue(/^hea120 6m x2 \+ ?$/);
+    await input.pressSequentially("ipe200 4m");
+    await expect(page.getByText("Assembly · 2 parts").first()).toBeVisible();
+    await expect(page.locator('[data-phone-hero="compact"][data-valid="true"]')).toBeVisible();
 
-    // Tapping a collapsed item opens it and folds the others away.
-    await queryLine.getByRole("button", { name: /^Item 1, / }).click();
-    await expect(queryLine.getByRole("button", { name: "Edit heb120" })).toBeVisible();
-    await expect(queryLine.getByRole("button", { name: /^Item 4, / })).toBeVisible();
-    expect((await queryLine.boundingBox())!.height).toBeLessThanOrEqual(52);
+    await page.keyboard.press("Enter");
+    await expect(page.locator('[data-phone-hero="full"][data-valid="true"]')).toBeVisible();
   });
 
-  test("adding items never moves the controls under the hero", async ({ page }) => {
+  test("pasting a multi-line cut list on phone joins rows into an assembly", async ({ page }) => {
+    await page.goto("/en");
+    await page.waitForFunction(() => document.documentElement.classList.contains("app-ready"));
+
+    const input = page.getByLabel("FerroScale Command query");
+    await input.click();
+    await input.evaluate((el: HTMLInputElement) => {
+      const data = new DataTransfer();
+      data.setData("text", "hea120 6m x2\nipe200 4m x3");
+      el.dispatchEvent(new ClipboardEvent("paste", { clipboardData: data, bubbles: true }));
+    });
+
+    await expect(page.locator('[data-valid="true"]')).toBeVisible();
+    await expect(page.getByText("Assembly · 2 parts").first()).toBeVisible();
+  });
+
+  test("adding items never moves the live line's controls off the input", async ({ page }) => {
     const items = [
       "heb120 12m x1 s235",
       "shs50x50x3 6m x2 s235",
@@ -272,85 +268,61 @@ test.describe("Phone fold (390x844)", () => {
       "upn100 6m x3 s235",
       "chs48.3x3.2 6m x2 s235",
     ];
-    const actionsTop = async (count: number) => {
+    // The live line sits on the command deck, so the controls ride with it as
+    // a long query wraps the input; the gap between them must not change.
+    const gapToDeck = async (count: number) => {
       await page.goto(`/en?q=${encodeURIComponent(items.slice(0, count).join(" + "))}`);
-      await expect(page.getByText("LIVE", { exact: true })).toBeVisible();
-      // Multi-item lines used to grow a per-item list under the hero. That is
-      // now a one-line "Assembly · N parts" so the actions stay put. Wait for
-      // it before measuring, or the first paint still has the single-item row.
-      await expect(page.getByText(`Assembly · ${count} parts`)).toBeVisible();
-      // `Save` is an action under the hero, on the same screen.
-      const save = page.getByRole("button", { name: "Save", exact: true });
-      return (await save.boundingBox())!.y;
+      await expect(page.locator('[data-phone-hero="full"][data-valid="true"]')).toBeVisible();
+      await expect(page.getByText(`Assembly · ${count} parts`).first()).toBeVisible();
+      const save = (await page.getByRole("button", { name: "Save", exact: true }).boundingBox())!;
+      const deck = (await page.locator("[data-command-deck]").boundingBox())!;
+      return Math.round(deck.y - save.y);
     };
 
-    // The per-item list grew ~21px a row, so a fifth calculation slid the
-    // buttons you had just been using down the screen. Past three rows it
-    // scrolls inside a fixed box instead.
-    const atThree = await actionsTop(3);
-    expect(await actionsTop(5)).toBe(atThree);
-    expect(await actionsTop(8)).toBe(atThree);
+    const atThree = await gapToDeck(3);
+    expect(await gapToDeck(5)).toBe(atThree);
+    expect(await gapToDeck(8)).toBe(atThree);
   });
 
-  test("a long line never pushes the input or the keys off screen", async ({ page }) => {
-    // Uncapped, this line's chips wrapped to four rows and shoved the keypad's
-    // bottom row — the ↵ and the unit keys — below the fold.
-    const long = "hea120 6m x2 s355 @2.50/kg + ipe200 4m x3 s235 + rnd20 3m x5";
-    for (const height of [844, 700, 667]) {
-      await page.setViewportSize({ width: 390, height });
-      await page.goto(`/en?q=${encodeURIComponent(long)}`);
-      await expect(page.getByText("LIVE", { exact: true })).toBeVisible();
-
-      const bar = page.locator("[data-keypad]");
-      await expect(bar).toHaveAttribute("data-keypad", "actions");
-      const boxBar = await bar.boundingBox();
-      expect(boxBar, `action bar missing at ${height}`).not.toBeNull();
-      expect(boxBar!.y + boxBar!.height, `action bar clipped at ${height}`).toBeLessThanOrEqual(
-        height,
-      );
-
-      await page.getByRole("button", { name: "Edit length, quantity or rate" }).click();
-      const enter = await page.getByRole("button", { name: /^Enter/ }).boundingBox();
-      expect(enter, `↵ missing at ${height}`).not.toBeNull();
-      expect(enter!.y + enter!.height, `↵ clipped at ${height}`).toBeLessThanOrEqual(height);
-
-      const line = page.locator("[data-query-line]");
-      const box = await line.boundingBox();
-      expect(box!.height, `query line unbounded at ${height}`).toBeLessThanOrEqual(96);
-      // Above the keys, not merely on screen: at 667 the line used to sit
-      // under the keyboard, still "on screen" and impossible to see.
-      const keys = await bar.boundingBox();
-      expect(box!.y + box!.height, `query line under the keys at ${height}`).toBeLessThanOrEqual(
-        keys!.y,
-      );
-    }
-  });
-
-  test("the command line stays above the keyboard on a small phone, whatever is typed", async ({
+  test("the command bar wraps long queries onto new rows while staying bounded on small phones", async ({
     page,
   }) => {
-    for (const [width, height] of [[375, 667], [320, 568]]) {
+    const long = "hea120 6m x2 s355 @2.50/kg + ipe200 4m x3 s235 + rnd20 3m x5";
+    await page.setViewportSize({ width: 390, height: 844 });
+    await page.goto("/en");
+    await page.waitForFunction(() => document.documentElement.classList.contains("app-ready"));
+    const singleRow = (await page.locator("[data-query-line]").boundingBox())!.height;
+
+    await page.goto(`/en?q=${encodeURIComponent(long)}`);
+    await page.waitForFunction(() => document.documentElement.classList.contains("app-ready"));
+    const multiRow = (await page.locator("[data-query-line]").boundingBox())!.height;
+    expect(multiRow).toBeGreaterThan(singleRow);
+    expect(multiRow).toBeLessThanOrEqual(124);
+
+    for (const [width, height] of [[390, 844], [375, 667], [320, 568]]) {
       await page.setViewportSize({ width, height });
-      for (const q of ["", "t", "hea120 6m x2 s355 + ipe200 4m x3"]) {
+      for (const q of ["", "t", long]) {
         await page.goto(q ? `/en?q=${encodeURIComponent(q)}` : "/en");
         await page.waitForFunction(() => document.documentElement.classList.contains("app-ready"));
-        const tweak = page.getByRole("button", { name: "Edit length, quantity or rate" });
-        if (await tweak.count()) await tweak.click();
         const line = await page.locator("[data-query-line]").boundingBox();
-        const keys = await page.locator("[data-keypad]").boundingBox();
-        expect(line!.y + line!.height, `"${q}" at ${width}x${height}`).toBeLessThanOrEqual(keys!.y);
+        const deck = await page.locator("[data-command-deck]").boundingBox();
+        expect(line, `"${q}" at ${width}x${height}`).not.toBeNull();
+        expect(line!.height, `"${q}" at ${width}x${height}`).toBeLessThanOrEqual(
+          q === long ? 124 : 56,
+        );
+        expect(deck!.y + deck!.height, `"${q}" at ${width}x${height}`).toBeLessThanOrEqual(
+          height + 1,
+        );
       }
     }
   });
 
-  test("filling the session doesn't move anything", async ({ page }) => {
-    const ribbon = () => page.locator("[data-session-ribbon]");
+  test("filling the session keeps the tape header in place", async ({ page }) => {
+    const pill = () => page.locator("[data-session-pill]");
     await page.goto(DEMO_LINK);
-    await expect(page.getByText("LIVE", { exact: true })).toBeVisible();
-    const empty = await ribbon().boundingBox();
+    await expect(page.locator('[data-phone-hero="full"][data-valid="true"]')).toBeVisible();
+    const empty = await pill().boundingBox();
 
-    // The row grew from 48px to 72px once it had numbers in it: "Open ›" wrapped
-    // to a second line, and everything below shifted down with it.
     await page.addInitScript(() => {
       localStorage.setItem(
         "ferroscale-quick-history",
@@ -358,19 +330,38 @@ test.describe("Phone fold (390x844)", () => {
       );
     });
     await page.goto(DEMO_LINK);
-    await expect(page.getByText("LIVE", { exact: true })).toBeVisible();
-    const full = await ribbon().boundingBox();
+    await expect(page.locator('[data-phone-hero="full"][data-valid="true"]')).toBeVisible();
+    const full = await pill().boundingBox();
 
     expect(full!.height).toBe(empty!.height);
     expect(full!.y).toBe(empty!.y);
   });
 
+  test("the day's tape stacks logged lines above the live line and totals them", async ({
+    page,
+  }) => {
+    await page.goto(DEMO_LINK);
+    await expect(page.locator('[data-phone-hero="full"][data-valid="true"]')).toBeVisible();
+    await expect(page.locator("[data-phone-tape]")).toHaveCount(0);
+
+    await page.getByRole("button", { name: "Add this line to the session" }).click();
+    const tape = page.locator("[data-phone-tape]");
+    await expect(tape).toBeVisible();
+    await expect(tape.locator("[data-tape-total]")).toContainText("Total · 1");
+
+    // The roll sits above the live line, never under it.
+    const tapeBox = (await tape.boundingBox())!;
+    const heroBox = (await page.locator('[data-phone-hero="full"]').boundingBox())!;
+    expect(tapeBox.y + tapeBox.height).toBeLessThanOrEqual(heroBox.y + 1);
+
+    // Typing keeps only the newest line so the keyboard has room.
+    await page.getByLabel("FerroScale Command query").click();
+    await expect(tape.locator("li")).toHaveCount(1);
+  });
+
   test("the save control says its whole label, not a letter", async ({ page }) => {
     await page.goto(DEMO_LINK);
-    await expect(page.getByText("LIVE", { exact: true })).toBeVisible();
-    // Four equal-width buttons left the one control with words on it about
-    // 60px, and "Save" came out as "S". It takes the row now; the rest are
-    // icons.
+    await expect(page.locator('[data-phone-hero="full"][data-valid="true"]')).toBeVisible();
     const clipped = await page.evaluate(() => {
       const btn = Array.from(document.querySelectorAll("button")).find((b) =>
         /^(Save|Saved|Add to )/.test(b.getAttribute("title") ?? ""),
@@ -382,13 +373,22 @@ test.describe("Phone fold (390x844)", () => {
     expect(clipped).toBeNull();
   });
 
+  test("more menu exposes Compare, Share link, Add another item, and New calculation", async ({
+    page,
+  }) => {
+    await page.goto(DEMO_LINK);
+    await expect(page.locator('[data-phone-hero="full"][data-valid="true"]')).toBeVisible();
+    await page.getByRole("button", { name: "More actions" }).click();
+    for (const item of ["Compare", "Share link", "Add another item (+)", "New calculation"]) {
+      await expect(page.getByRole("menuitem", { name: item })).toBeVisible();
+    }
+  });
+
   test("a pristine screen leads with the profile tiles, at a usable size", async ({ page }) => {
     await page.goto("/en");
     await page.waitForFunction(() => document.documentElement.classList.contains("app-ready"));
-    const tiles = page.locator("[data-testid=\"profile-discovery\"]");
+    const tiles = page.locator('[data-testid="profile-discovery"]');
     await expect(tiles).toBeVisible();
-    // They used to queue below a hero full of placeholder dashes, which on
-    // this screen left them about enough room for their own heading.
     const box = await tiles.boundingBox();
     expect(box!.height).toBeGreaterThan(260);
     await expect(page.getByRole("button", { name: /Beams/ })).toBeVisible();
@@ -398,64 +398,26 @@ test.describe("Phone fold (390x844)", () => {
     await page.goto("/en");
     await page.waitForFunction(() => document.documentElement.classList.contains("app-ready"));
     const example = page.getByTestId("example-line");
-    // Above the fold, not below the tiles: it is the first thing to read.
     await expect(example).toBeInViewport();
     await example.click();
-    await expect(page.getByText("LIVE", { exact: true })).toBeVisible();
+    await expect(page.locator('[data-phone-hero="full"][data-valid="true"]')).toBeVisible();
     // A sample the app loaded is not the user's work: the address stays clean.
     await expect(page).toHaveURL(/\/en$/);
   });
 
-  test("nothing on the session row overlaps anything else", async ({ page }) => {
-    await page.addInitScript(() => {
-      const now = new Date().toISOString();
-      localStorage.setItem(
-        "ferroscale-projects-v2",
-        JSON.stringify([
-          { id: "p1", name: "Mezzanine handrail, west stair", createdAt: now, updatedAt: now, calculations: [] },
-        ]),
-      );
-      localStorage.setItem("ferroscale-current-project", "p1");
-      localStorage.setItem(
-        "ferroscale-quick-history",
-        JSON.stringify(["ipe200 4m x3", "shs40x40x3 6m x8"]),
-      );
-    });
-    await page.goto(DEMO_LINK);
-    await expect(page.getByText("LIVE", { exact: true })).toBeVisible();
-    // The total and the "→ project" button are both nowrap: the row used to
-    // let them draw over one another rather than give way.
-    const escaped = await page.evaluate(() => {
-      const row = document.querySelector("[data-session-ribbon]");
-      if (!row) return ["no ribbon"];
-      const r = row.getBoundingClientRect();
-      return Array.from(row.querySelectorAll("*"))
-        .filter((el) => {
-          const b = el.getBoundingClientRect();
-          return b.right > r.right + 1 || b.left < r.left - 1;
-        })
-        .map((el) => el.textContent?.slice(0, 20) ?? "");
-    });
-    expect(escaped).toEqual([]);
-  });
-
   test("a library row offers editing without a menu, name intact", async ({ page }) => {
     await page.goto(DEMO_LINK);
-    await expect(page.getByText("LIVE", { exact: true })).toBeVisible();
+    await expect(page.locator('[data-phone-hero="full"][data-valid="true"]')).toBeVisible();
     await page.getByRole("button", { name: /^Save$/ }).click();
     await page.getByRole("button", { name: "Parts" }).click();
 
-    // Scoped to the sheet: the command line's token chips are "Edit hea120"
-    // and friends, which a loose /^Edit / would sweep up.
     const sheet = page.getByRole("dialog", { name: "Parts" });
     const editRow = sheet.getByRole("button", { name: "Edit HEA 120" });
-    // Four actions and a name do not share 390px on one line — the row takes
-    // two here, so the name is readable and every action keeps its word.
     await expect(editRow).toBeVisible();
     const clipped = await page.evaluate(() => {
       const dialogs = Array.from(document.querySelectorAll('[role="dialog"]'));
-      const sheet = dialogs[dialogs.length - 1];
-      return Array.from(sheet?.querySelectorAll("span,button") ?? [])
+      const sheetEl = dialogs[dialogs.length - 1];
+      return Array.from(sheetEl?.querySelectorAll("span,button") ?? [])
         .filter((el) => el.scrollWidth > el.clientWidth + 1)
         .map((el) => (el.textContent ?? "").trim());
     });
@@ -463,20 +425,16 @@ test.describe("Phone fold (390x844)", () => {
 
     await editRow.click();
     await expect(page.getByRole("dialog", { name: "Edit saved calculation" })).toBeVisible();
-    // Save and Cancel are pinned, not scrolled off the end of the form.
     await expect(page.getByRole("button", { name: "Save changes" })).toBeVisible();
   });
 
   test("the breakdown carries three controls, not nine", async ({ page }) => {
     await page.goto(DEMO_LINK);
-    await expect(page.getByText("LIVE", { exact: true })).toBeVisible();
+    await expect(page.locator('[data-phone-hero="full"][data-valid="true"]')).toBeVisible();
     await page.getByRole("button", { name: /breakdown/i }).first().click();
 
     const dialog = page.getByRole("dialog");
     await expect(dialog).toBeVisible();
-    // It was nine buttons over three rows, with "Copy summary" drawn twice and
-    // both "Save" and "+ Project" leading to the save control that is now
-    // right here. Same three the calculator carries, in the same order.
     const actions = await dialog.evaluate((el) =>
       Array.from(el.querySelectorAll("button"))
         .map((b) => (b.textContent || b.getAttribute("aria-label") || "").trim())
@@ -486,7 +444,6 @@ test.describe("Phone fold (390x844)", () => {
     );
     expect(actions).toEqual(["Copy summary", "Save", "Save somewhere else", "More actions"]);
 
-    // Nothing is lost — the rest is one press away.
     await dialog.getByRole("button", { name: "More actions" }).click();
     for (const item of ["Copy value", "Share link", "Compare", "New calculation"]) {
       await expect(page.getByRole("menuitem", { name: item })).toBeVisible();
@@ -496,15 +453,13 @@ test.describe("Phone fold (390x844)", () => {
   test("every library tab label is readable, not clipped", async ({ page }) => {
     await page.goto(DEMO_LINK);
     await page.waitForFunction(() => document.documentElement.classList.contains("app-ready"));
-    await expect(page.getByText("LIVE", { exact: true })).toBeVisible();
+    await expect(page.locator('[data-phone-hero="full"][data-valid="true"]')).toBeVisible();
     await page.getByRole("button", { name: "Parts" }).click();
     const clipped = await page.evaluate(() =>
       Array.from(document.querySelectorAll('[role="tab"] span:not([aria-hidden])'))
         .filter((el) => el.scrollWidth > el.clientWidth + 1)
         .map((el) => el.textContent),
     );
-    // Four tabs sharing 390px clipped PROJECTS. Sizing to content and letting
-    // the row scroll is the only version that survives a longer locale.
     expect(clipped).toEqual([]);
   });
 });
@@ -519,12 +474,10 @@ test.describe("Sheet dialogs (phone viewport)", () => {
 
     const dialog = page.getByRole("dialog", { name: "Settings" });
     await expect(dialog).toBeVisible();
-    // Focus lands inside the dialog (focus trap's focus-first).
     expect(await dialog.evaluate((el) => el.contains(document.activeElement))).toBe(true);
 
     await page.keyboard.press("Escape");
     await expect(dialog).toBeHidden();
-    // Focus returns to the opener.
     await expect(page.getByRole("button", { name: "Settings" })).toBeFocused();
   });
 
@@ -535,8 +488,6 @@ test.describe("Sheet dialogs (phone viewport)", () => {
     const dialog = page.getByRole("dialog", { name: "Parts" });
     await expect(dialog).toBeVisible();
 
-    // Shift+Tab from the first focusable wraps to the last; repeated Tab
-    // never leaves the dialog.
     await page.keyboard.press("Shift+Tab");
     expect(await dialog.evaluate((el) => el.contains(document.activeElement))).toBe(true);
     for (let i = 0; i < 12; i++) {
@@ -580,190 +531,12 @@ test.describe("Formula QA page", () => {
   });
 });
 
-// Phone viewport (<640) — fullscreen app with the on-screen keypad.
-test.describe("Keypad rate key (phone viewport)", () => {
-  test.use({ viewport: { width: 390, height: 844 }, hasTouch: true });
-
-  test("tap inserts the default price token", async ({ page }) => {
-    await page.goto("/en?q=hea120");
-    // The keypad mounts after the query hydrates — wait for it, or the tap
-    // lands on a key React has not wired yet.
-    await waitForHydratedKey(page, "Rate per");
-    await page.getByRole("button", { name: /^Rate per €\/kg/ }).click();
-    await expect(page.getByText(/^1\.2\/kg$/).first()).toBeVisible();
-  });
-
-  test("hold opens the unit picker and inserts the chosen unit", async ({ page }) => {
-    await page.goto("/en?q=hea120");
-    await waitForHydratedKey(page, "Rate per");
-    const rateKey = page.getByRole("button", { name: /^Rate per €\/kg/ });
-    const box = await rateKey.boundingBox();
-    await page.mouse.move(box!.x + box!.width / 2, box!.y + box!.height / 2);
-    await page.mouse.down();
-    await page.waitForTimeout(600);
-    await page.mouse.up();
-
-    const menu = page.getByRole("menu", { name: "Price unit" });
-    await expect(menu).toBeVisible();
-    await menu.getByRole("menuitem", { name: "/m" }).click();
-    await expect(menu).toBeHidden();
-    await expect(page.getByText(/^1\.2\/m$/).first()).toBeVisible();
-  });
-});
-
-test.describe("Keypad length key (phone viewport)", () => {
-  test.use({ viewport: { width: 390, height: 844 }, hasTouch: true });
-
-  test("tap inserts mm as the default length unit", async ({ page }) => {
-    await page.goto("/en?q=hea120");
-    await waitForHydratedKey(page, "Millimetres");
-    await page.getByRole("button", { name: "5", exact: true }).click();
-    await page.getByRole("button", { name: /^Millimetres/ }).click();
-    await expect(page.getByText("5mm", { exact: true }).first()).toBeVisible();
-  });
-
-  test("hold opens the length picker and inserts the chosen unit", async ({ page }) => {
-    await page.goto("/en?q=hea120");
-    await waitForHydratedKey(page, "Millimetres");
-    await page.getByRole("button", { name: "5", exact: true }).click();
-    await waitForHydratedKey(page, "Millimetres");
-    const lengthKey = page.getByRole("button", { name: /^Millimetres/ });
-    const box = await lengthKey.boundingBox();
-    await page.mouse.move(box!.x + box!.width / 2, box!.y + box!.height / 2);
-    await page.mouse.down();
-    await page.waitForTimeout(600);
-    await page.mouse.up();
-
-    const menu = page.getByRole("menu", { name: "Length unit" });
-    await expect(menu).toBeVisible();
-    await menu.getByRole("menuitem", { name: "cm", exact: true }).click();
-    await expect(menu).toBeHidden();
-    await expect(page.getByText("5cm", { exact: true }).first()).toBeVisible();
-  });
-});
-
-test.describe("Stage-aware keypad (phone viewport)", () => {
-  test.use({ viewport: { width: 390, height: 844 }, hasTouch: true });
-
-  test("a live line shows New / Tweak / Share, not the letter pad", async ({ page }) => {
-    await page.goto(DEMO_LINK);
-    await expect(page.getByText("LIVE", { exact: true })).toBeVisible();
-    await expect(page.locator("[data-keypad]")).toHaveAttribute("data-keypad", "actions");
-    await expect(page.getByRole("button", { name: "New", exact: true })).toBeVisible();
-    await expect(page.getByRole("button", { name: "q", exact: true })).toHaveCount(0);
-  });
-
-  test("Tweak opens the keyboard; Done puts the bar back", async ({ page }) => {
-    await page.goto(DEMO_LINK);
-    await page.getByRole("button", { name: "Edit length, quantity or rate" }).click();
-    await expect(page.locator("[data-keypad]")).toHaveAttribute("data-keypad", "letters");
-    await expect(page.getByRole("button", { name: "5", exact: true })).toBeVisible();
-    await page.getByRole("button", { name: "Done" }).click();
-    await expect(page.locator("[data-keypad]")).toHaveAttribute("data-keypad", "actions");
-  });
-
-  test("New clears the line and brings the letter pad back", async ({ page }) => {
-    await page.goto(DEMO_LINK);
-    await page.getByRole("button", { name: "New", exact: true }).click();
-    await expect(page.locator("[data-keypad]")).toHaveAttribute("data-keypad", "letters");
-    await expect(page.getByRole("button", { name: "q", exact: true })).toBeVisible();
-    // A cleared bar shows the way back in, not a hero reading "—" over a
-    // WAITING badge: there is nothing to be waiting for yet.
-    await expect(page.locator('[data-testid="profile-discovery"]')).toBeVisible();
-  });
-
-  test("one keyboard types words and numbers — no pad switches under the thumb", async ({
-    page,
-  }) => {
-    await page.goto(DEMO_LINK);
-    await page.getByRole("button", { name: "New", exact: true }).click();
-    // `t` is a tee and `l` an angle: the old number pad jumped on both, in the
-    // middle of tube and lim.
-    for (const word of ["tube", "lim"]) {
-      for (const key of word) {
-        await page.getByRole("button", { name: key, exact: true }).click();
-        await expect(page.locator("[data-keypad]")).toHaveAttribute("data-keypad", "letters");
-      }
-      await page.getByRole("button", { name: "space", exact: true }).click();
-    }
-    await expect(page.locator("[data-query-line]")).toContainText("tube");
-    await expect(page.locator("[data-query-line]")).toContainText("lim");
-    // …and the digits are on the same keyboard.
-    await expect(page.getByRole("button", { name: "5", exact: true })).toBeVisible();
-  });
-
-  test("a finished size and the next length stay two tokens", async ({ page }) => {
-    await page.goto(DEMO_LINK);
-    await page.getByRole("button", { name: "New", exact: true }).click();
-    await expect(page.locator("[data-keypad]")).toHaveAttribute("data-keypad", "letters");
-    for (const key of ["h", "e", "a"]) {
-      await page.getByRole("button", { name: key, exact: true }).click();
-    }
-    await expect(page.locator("[data-keypad]")).toHaveAttribute("data-keypad", "letters");
-    for (const key of ["1", "2", "0", "6"]) {
-      await page.getByRole("button", { name: key, exact: true }).click();
-    }
-    const line = page.locator("[data-query-line]");
-    await expect(line.getByRole("button", { name: "Edit hea120" })).toBeVisible();
-    await expect(line.getByText("6", { exact: true })).toBeVisible();
-  });
-
-  test("typing onto a long multi-item line keeps the caret in view", async ({ page }) => {
-    const line = "hea120 6m x2 s235 + ipe200 4500 x3 s355 + shs40x4 6m x10 s235";
-    await page.goto(`/en?q=${encodeURIComponent(line)}`);
-    await expect(page.getByText("LIVE", { exact: true })).toBeVisible();
-    await page.waitForFunction(() => document.documentElement.classList.contains("app-ready"));
-    await page.getByRole("button", { name: "Edit length, quantity or rate" }).click();
-    await expect(page.locator("[data-keypad]")).toHaveAttribute("data-keypad", "letters");
-    // The line is far wider than the box. The view sat on its first tokens
-    // while the caret ran off the right edge, so every digit went in blind.
-    const queryLine = page.locator("[data-query-line]");
-    for (const key of ["1", "2", "3", "4", "5", "6", "7", "8"]) {
-      await page.getByRole("button", { name: key, exact: true }).click();
-      const box = (await queryLine.boundingBox())!;
-      const caret = (await queryLine.locator("[data-caret]").boundingBox())!;
-      expect(caret.x).toBeGreaterThanOrEqual(box.x);
-      expect(caret.x + caret.width).toBeLessThanOrEqual(box.x + box.width);
-    }
-    await expect(queryLine).toContainText("12345678");
-  });
-
-  test("a + folds the item before it at once, before the next one is typed", async ({ page }) => {
-    await page.goto(`/en?q=${encodeURIComponent("hea120 6m x2 s235 ")}`);
-    await expect(page.getByText("LIVE", { exact: true })).toBeVisible();
-    await page.waitForFunction(() => document.documentElement.classList.contains("app-ready"));
-    const queryLine = page.locator("[data-query-line]");
-    await expect(queryLine.getByRole("button", { name: "Edit hea120" })).toBeVisible();
-    await page.locator("[data-suggestion-strip]").getByRole("button", { name: /\+ item/ }).click();
-    // The old item stayed spelled out until the new one had a whole token.
-    await expect(queryLine.getByRole("button", { name: /^Item 1, / })).toBeVisible();
-    await expect(queryLine.getByRole("button", { name: "Edit hea120" })).toHaveCount(0);
-  });
-
-  test("holding a length chip opens a stepper", async ({ page }) => {
-    await page.goto("/en?q=hea120+6m+x2");
-    await expect(page.getByText("LIVE", { exact: true })).toBeVisible();
-    // LIVE is in the SSR HTML; a hold needs React's handlers on the chip.
-    await page.waitForFunction(() => document.documentElement.classList.contains("app-ready"));
-    await page.waitForURL(/[?&]r=/);
-    const chip = page.getByRole("button", { name: "Edit 6m" });
-    const box = await chip.boundingBox();
-    await page.mouse.move(box!.x + box!.width / 2, box!.y + box!.height / 2);
-    await page.mouse.down();
-    await page.waitForTimeout(600);
-    await page.mouse.up();
-    await expect(page.getByRole("group", { name: "Adjust 6m" })).toBeVisible();
-    await page.getByRole("button", { name: "Increase 6m" }).click();
-    await expect(page.getByRole("button", { name: "Edit 7m" })).toBeVisible();
-  });
-});
-
 test.describe("Assembly breakdown (phone viewport)", () => {
   test.use({ viewport: { width: 390, height: 844 } });
 
   test("lists every part and opens the one you tap", async ({ page }) => {
     await page.goto(`/en?q=${encodeURIComponent("hea120 6m x2 + ipe200 4m x3")}`);
-    await expect(page.getByText("LIVE", { exact: true })).toBeVisible();
+    await expect(page.locator('[data-phone-hero="full"][data-valid="true"]')).toBeVisible();
     await page.getByRole("button", { name: /Breakdown/i }).first().click();
     const dialog = page.getByRole("dialog", { name: /Assembly/ });
     await expect(dialog).toBeVisible();
@@ -771,10 +544,8 @@ test.describe("Assembly breakdown (phone viewport)", () => {
     await expect(parts).toBeVisible();
     await expect(parts.getByRole("button", { name: /HEA 120/ })).toBeVisible();
     await expect(parts.getByRole("button", { name: /IPE 200/ })).toBeVisible();
-    // The strip above names every part too, so any one is a tap away.
     const strip = dialog.getByRole("group", { name: "Breakdown scope" });
     await expect(strip.getByRole("button", { name: /IPE 200/ })).toBeVisible();
-    // A part opens into its own ledger, with a way back to the whole.
     await parts.getByRole("button", { name: /Part 2: IPE 200/ }).click();
     await expect(dialog.getByRole("button", { name: "Assembly", exact: true })).toBeVisible();
     await expect(dialog.getByRole("list", { name: "Assembly parts" })).toHaveCount(0);

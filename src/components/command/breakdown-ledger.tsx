@@ -403,8 +403,11 @@ function PartSheet({
         {/* The full drawing, dimensions and all — those are the exact sizes a
             reader checks the section against. */}
         <div
-          className="flex items-center justify-center @[36rem]:col-start-1 @[36rem]:row-start-1"
-          style={{ background: "var(--surface-inset)", padding: variant === "rail" ? "12px 8px" : "14px 10px" }}
+          className="fs-draft-mat flex items-center justify-center @[36rem]:col-start-1 @[36rem]:row-start-1"
+          style={{
+            border: "1px solid var(--border)",
+            padding: variant === "rail" ? "14px 10px" : "16px 12px",
+          }}
         >
           <div className="w-full max-w-[15rem] @[36rem]:max-w-none">
             <ProfileDrawing p={p} className="w-full flex flex-col items-center" />
@@ -422,7 +425,7 @@ function PartSheet({
 
         <div className="flex min-w-0 flex-col gap-4 @[36rem]:col-start-1 @[36rem]:row-start-2">
           {showSection && rows.section.length > 0 && <SectionProperties rows={rows.section} />}
-          <NearbySpecs input={p.calc.input} onPick={onNearby} showScrubber={variant === "rail"} />
+          <NearbySpecs input={p.calc.input} onPick={onNearby} />
         </div>
 
         <div className="min-w-0 @[36rem]:col-start-2 @[36rem]:row-start-3">

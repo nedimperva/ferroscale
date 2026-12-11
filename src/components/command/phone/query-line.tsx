@@ -1,319 +1,163 @@
 "use client";
 
-import { Fragment, useEffect, useMemo, useRef, useState } from "react";
+import { useLayoutEffect } from "react";
 import type React from "react";
 import { useLocale, useTranslations } from "next-intl";
-import { cmdClassifyToken } from "@ferroscale/metal-core";
+import { cmdPasteIntoLine } from "@ferroscale/metal-core";
 import type {
-  CommandLine,
   CommandParseResult,
   CommandSuggestion,
   CommandSuggestionItem,
 } from "@ferroscale/metal-core";
-import { CommandGlyph } from "../command-glyph";
-import { computeGhost, formatCommandIssue, issueForToken } from "../command-copy";
-import { KIND_BG, placeholderExamples } from "../command-constants";
+import { haptic } from "@/lib/haptics";
 import { useRotatingExample } from "@/hooks/useRotatingExample";
-import {
-  editLineToken,
-  lineChips,
-  lineExpandedIndex,
-  removeLineItem,
-  removeLineToken,
-  replaceLineToken,
-} from "../line-edit";
-import { InlineTokenEditor } from "../inline-token-editor";
-import { TokenChip } from "../token-chip";
-import { useExpandedItem } from "../use-expanded-item";
+import { CommandGlyph } from "../command-glyph";
+import { placeholderExamples } from "../command-constants";
+
+/** 1 row = 22px line + 26px vertical padding = 48px; cap at 4 rows (114px). */
+const MIN_TEXTAREA_HEIGHT = 48;
+const MAX_TEXTAREA_HEIGHT = 114;
 
 /**
- * QUERY LINE — chips plus the caret; the keypad below types into it. Owns the
- * chip editing (edit / remove / replace a token) and which item is spelled out.
+ * Bottom-docked full-width native mobile command bar:
+ * - Auto-growing `<textarea rows={1}>` so short commands stay a crisp 1 row,
+ *   while long or multi-item lines wrap naturally onto 2–4 visible rows instead
+ *   of scrolling out of sight horizontally.
+ * - Zero box-inside-box borders and zero inner focus ring (a crisp 3px
+ *   terracotta left edge marks active focus).
+ * - Pressing Enter commits/dismisses rather than inserting a raw newline.
  */
 export function PhoneQueryLine({
+  inputRef,
   query,
   setQuery,
   p,
-  line,
   sug,
+  isTyping,
+  keyboardOpen,
+  onFocusChange,
   onSuggest,
-  onTap,
+  onClear,
 }: {
+  inputRef: React.RefObject<HTMLTextAreaElement | null>;
   query: string;
   setQuery: React.Dispatch<React.SetStateAction<string>>;
   p: CommandParseResult;
-  line: CommandLine;
   sug: CommandSuggestion;
+  isTyping: boolean;
+  /** True when the OS keyboard is physically open (visualViewport shrunk). */
+  keyboardOpen: boolean;
+  onFocusChange: (focused: boolean) => void;
   onSuggest: (item: CommandSuggestionItem) => void;
-  /** A tap on the line — the shell swaps the action bar for the keyboard. */
-  onTap: () => void;
+  onClear: () => void;
 }) {
   const locale = useLocale();
   const t = useTranslations("command");
-  /** The chip box — kept scrolled to the caret as the line grows. */
-  const queryLineRef = useRef<HTMLDivElement | null>(null);
+  const placeholderShown = query.trim() === "";
+  const placeholderExample = useRotatingExample(
+    placeholderExamples(locale),
+    placeholderShown,
+  );
 
-  // Tokens come from the same tokenizer the parser uses, so glued input
-  // ("hea1006m") displays as the pieces it is parsed as.
-  // Chips are grouped by item, so a `+`-joined line renders as the two (or
-  // more) calculations it is. While the query doesn't end in whitespace the
-  // last piece is still being typed — rendered as plain text at the cursor.
-  const chips = useMemo(() => lineChips(query), [query]);
-  const partialToken = chips.partial || null;
-  const chipCount = chips.groups.reduce((n, group) => n + group.tokens.length, 0);
-  const placeholderShown = chipCount === 0 && !partialToken;
-  const placeholderExample = useRotatingExample(placeholderExamples(locale), placeholderShown);
-  // Faint completion drawn after the caret (profile letters / recent prefix).
-  const ghost = computeGhost(partialToken ?? "", sug);
-  const acceptGhost = () => {
-    if (ghost && sug.items[0]) onSuggest(sug.items[0]);
-  };
-  /**
-   * Which item shows its tokens on the phone. A `+`-joined line of four items
-   * is far more chips than a phone's query line can hold, and the old capped
-   * scroll window showed them sliced across half-rows. Only the item you are
-   * working on is spelled out; the rest are one chip each, and the hero above
-   * already lists every item with its weight and price.
-   *
-   * `null` means the item the caret is in — the last one — which is what any
-   * keystroke goes into. Tapping another item's chip parks the expansion there
-   * until the query changes for a reason other than editing that item.
-   */
-  const { expandedItem, setExpandedItem, lockExpanded } = useExpandedItem(query);
-  const expandedIndex = lineExpandedIndex(chips.groups, expandedItem);
-
-  /** An edit inside the open item is not a reason to close it. */
-  const keepExpanded = (item: number, next: string) => {
-    lockExpanded(item, next);
-    setQuery(next);
-  };
-  const removeTokenAt = (item: number, idx: number) => {
-    keepExpanded(item, removeLineToken(query, item, idx));
-  };
-  const replaceTokenAt = (item: number, idx: number, next: string) => {
-    keepExpanded(item, replaceLineToken(query, item, idx, next));
-  };
-  // Pull a token back to the end of its own item as the editable partial (the
-  // parser is order-tolerant within an item, so the reordering is free). An
-  // earlier item has no caret — the keypad types into the last one — so its
-  // token is edited where it stands instead.
-  const [editing, setEditing] = useState<{ item: number; idx: number; tok: string } | null>(null);
-  const editTokenAt = (item: number, idx: number) => {
-    if (item < chips.groups.length - 1) {
-      setEditing({ item, idx, tok: chips.groups[item].tokens[idx] });
-      return;
-    }
-    keepExpanded(item, editLineToken(query, item, idx));
-  };
-  const commitEdit = (item: number, idx: number, next: string) => {
-    setEditing(null);
-    keepExpanded(
-      item,
-      next === "" ? removeLineToken(query, item, idx) : replaceLineToken(query, item, idx, next),
-    );
-  };
-  const removeItem = (item: number) => {
-    setEditing(null);
-    setExpandedItem(null);
-    setQuery(removeLineItem(query, item));
-  };
-  // The caret lives at the end of the line, so the row has to follow it
-  // sideways as tokens are added — otherwise typing walks off the visible area.
-  useEffect(() => {
-    const el = queryLineRef.current;
+  useLayoutEffect(() => {
+    const el = inputRef.current;
     if (!el) return;
-    // Opening an earlier item scrolls to that item; otherwise the caret is the
-    // last thing in the row, so the end of the scroll *is* the caret and the
-    // line follows what is being typed.
-    const opened = el.querySelector<HTMLElement>("[data-expanded-start]");
-    if (opened) {
-      el.scrollLeft += opened.getBoundingClientRect().left - el.getBoundingClientRect().left - 12;
-    } else {
-      // Back to the end — 0 in a reversed scroller; anything past it clamps
-      // there in engines that still count from the left.
-      el.scrollLeft = el.scrollWidth;
-    }
-  }, [query, expandedIndex]);
-
-  /** One chip standing in for a whole item, labelled as the hero numbers it. */
-  const collapsedItemLabel = (group: (typeof chips.groups)[number]) =>
-    line.items[group.item]?.parse.name ||
-    group.tokens[0] ||
-    partialToken ||
-    String(group.item + 1);
+    el.style.height = "0px";
+    const next = Math.min(Math.max(el.scrollHeight, MIN_TEXTAREA_HEIGHT), MAX_TEXTAREA_HEIGHT);
+    el.style.height = `${next}px`;
+    el.style.overflowY = el.scrollHeight > MAX_TEXTAREA_HEIGHT ? "auto" : "hidden";
+  }, [query, inputRef]);
 
   return (
-    <div className="flex-shrink-0 px-[14px] pb-1.5">
-      <div
-        ref={queryLineRef}
-        data-query-line=""
-        onClick={onTap}
-        // One row that scrolls sideways to the caret, never wrapping.
-        // Wrapping meant the line's height depended on the token count:
-        // capped, it sliced chips across half-rows; uncapped, a long
-        // line grew to four rows and pushed the keypad's bottom row off
-        // the screen. A fixed height keeps the input and its keys where
-        // they were, whatever the line holds.
-        //
-        // The scroller is `row-reverse` around one normal-order row, so its
-        // scroll origin is the *end*: as the line grows the caret stays in
-        // view by layout alone. Following it with `scrollLeft` after each
-        // keystroke lost the race on phones (iOS Safari especially) and the
-        // view sat on the first tokens while the caret ran off the right edge.
-        className="flex flex-row-reverse rounded-none"
-        style={{
-          height: 50,
-          overflowX: "auto",
-          overflowY: "hidden",
-          // Ink edge, no glow — the same command line as the
-          // workspace, drawn as a rule rather than lit.
-          border: "1.5px solid var(--foreground)",
-          background: "var(--background)",
-        }}
+    <div
+      data-query-line=""
+      className="flex-shrink-0 flex items-start gap-2.5 pl-3.5 pr-2"
+      style={{
+        minHeight: 50,
+        background: "var(--surface)",
+        borderTop: isTyping
+          ? "1.5px solid var(--foreground)"
+          : "1px solid var(--border-faint)",
+        borderLeft: isTyping
+          ? "3px solid var(--accent)"
+          : "3px solid transparent",
+        // Sit flush above the OS keyboard when open; clear the home indicator when closed.
+        paddingBottom: keyboardOpen ? 0 : "env(safe-area-inset-bottom, 0px)",
+      }}
+    >
+      <span
+        className="flex items-center justify-center font-mono text-[17px] font-bold flex-shrink-0 mt-[14px]"
+        style={{ color: "var(--accent)", height: 20 }}
+        aria-hidden="true"
       >
-        {/* Grows to fill a short line (so it starts at the left), never
-            shrinks below its content (so a long one overflows leftward). */}
-        <div className="flex flex-[1_0_auto] items-center gap-1.5 flex-nowrap px-3 py-2.5">
-        <span
-          className="flex items-center justify-center font-mono text-base font-bold mr-0.5 flex-shrink-0"
-          style={{ color: "var(--accent)" }}
-          aria-hidden="true"
-        >
-          {p.alias ? (
-            <CommandGlyph fam={p.alias.fam} alias={p.alias.alias} size={18} />
-          ) : (
-            "›"
-          )}
-        </span>
-        {placeholderShown && (
-          <span className="font-mono text-sm text-muted-faint whitespace-nowrap flex-shrink-0">
-            {t("query.placeholderPhone", { example: placeholderExample })}
-          </span>
+        {p.alias ? (
+          <CommandGlyph fam={p.alias.fam} alias={p.alias.alias} size={17} />
+        ) : (
+          "›"
         )}
-        {chips.groups.map((group) => (
-          <Fragment key={group.item}>
-            {group.item > 0 &&
-              (group.item === chips.groups.length - 1 && group.tokens.length === 0 && !partialToken ? (
-                // A `+` nothing has been typed after yet: tap to take it back.
-                <button
-                  type="button"
-                  onClick={(e) => {
-                    e.stopPropagation();
-                    removeItem(group.item);
-                  }}
-                  aria-label={t("query.removeEmptyItem")}
-                  className="inline-flex items-center gap-1 flex-shrink-0 font-mono text-sm font-bold px-1.5 py-1"
-                  style={{ color: "var(--muted-faint)", border: "1px dashed var(--border)" }}
-                >
-                  +<span className="text-[11px]">×</span>
-                </button>
-              ) : (
-                <span
-                  className="font-mono text-sm font-bold px-0.5"
-                  style={{ color: "var(--muted-faint)" }}
-                  aria-hidden="true"
-                >
-                  +
-                </span>
-              ))}
-            {group.item === expandedIndex ? (
-              group.tokens.map((tok, i) =>
-                editing && editing.item === group.item && editing.idx === i && editing.tok === tok ? (
-                  <InlineTokenEditor
-                    key={`edit-${tok}-${i}`}
-                    tok={tok}
-                    kindClass={KIND_BG[cmdClassifyToken(tok)]}
-                    onCommit={(next) => commitEdit(group.item, i, next)}
-                    onCancel={() => setEditing(null)}
-                    className="text-sm px-2 py-1.5 rounded-md"
-                  />
-                ) : (
-                <TokenChip
-                  key={`${tok}-${i}`}
-                  // Only an item opened by hand needs seeking to; the
-                  // last item is where the caret already is.
-                  anchor={i === 0 && group.item !== chips.groups.length - 1}
-                  tok={tok}
-                  kindClass={KIND_BG[cmdClassifyToken(tok)]}
-                  shadowed={line.items[group.item]?.parse.shadowedTokenIndexes.includes(i)}
-                  note={(() => {
-                    const issue = issueForToken(line.items[group.item]?.parse.issues ?? [], tok);
-                    return issue ? formatCommandIssue(t, issue) : null;
-                  })()}
-                  onEdit={() => editTokenAt(group.item, i)}
-                  onRemove={() => removeTokenAt(group.item, i)}
-                  onReplace={(next) => replaceTokenAt(group.item, i, next)}
-                />
-                ),
-              )
-            ) : group.tokens.length === 0 ? null : (
-              <span
-                className="inline-flex items-stretch flex-shrink-0 rounded-lg font-mono text-sm font-semibold whitespace-nowrap"
-                style={{
-                  border: "1px solid var(--border-faint)",
-                  background: "var(--surface-inset)",
-                  color: "var(--foreground-secondary)",
-                }}
-              >
-                <button
-                  type="button"
-                  onClick={() => setExpandedItem(group.item)}
-                  aria-label={t("query.expandItem", {
-                    index: group.item + 1,
-                    name: collapsedItemLabel(group),
-                  })}
-                  className="inline-flex items-center gap-1.5"
-                  style={{ padding: "5px 4px 5px 10px" }}
-                >
-                  <span className="text-[11px] text-muted-faint">{group.item + 1}</span>
-                  {collapsedItemLabel(group)}
-                  <span className="text-[10px] text-muted-faint">▸</span>
-                </button>
-                <button
-                  type="button"
-                  onClick={(e) => {
-                    e.stopPropagation();
-                    removeItem(group.item);
-                  }}
-                  aria-label={t("query.removeItem", {
-                    index: group.item + 1,
-                    name: collapsedItemLabel(group),
-                  })}
-                  style={{ borderLeft: "1px solid var(--border-faint)" }}
-                  className="flex items-center justify-center min-w-[32px] px-1.5 text-[14px] leading-none"
-                >
-                  ×
-                </button>
-              </span>
-            )}
-          </Fragment>
-        ))}
-        {partialToken && (
-          <span className="font-mono text-sm font-semibold text-foreground flex-shrink-0">
-            {partialToken}
-          </span>
-        )}
-        {ghost && (
-          <button
-            type="button"
-            onClick={acceptGhost}
-            aria-label={t("query.acceptGhost", { text: ghost.trim() })}
-            className="font-mono text-sm font-semibold whitespace-pre flex-shrink-0"
-            style={{ color: "var(--muted-faint)" }}
-          >
-            {ghost}
-          </button>
-        )}
-        <span
-          data-caret=""
-          className="w-0.5 h-5 rounded-sm flex-shrink-0"
-          style={{
-            background: "var(--accent)",
-            animation: "fsBlink 1s steps(1) infinite",
+      </span>
+
+      <textarea
+        ref={inputRef}
+        rows={1}
+        value={query}
+        aria-label={t("query.aria")}
+        placeholder={t("query.placeholderPhone", { example: placeholderExample })}
+        autoComplete="off"
+        autoCorrect="off"
+        autoCapitalize="none"
+        spellCheck={false}
+        enterKeyHint="done"
+        onFocus={() => onFocusChange(true)}
+        onBlur={() => onFocusChange(false)}
+        onChange={(e) => {
+          // Collapse any stray newline injected by voice/IME into a space.
+          setQuery(e.target.value.replace(/\r?\n/g, " "));
+        }}
+        onPaste={(e) => {
+          const next = cmdPasteIntoLine(query, e.clipboardData.getData("text"));
+          if (!next) return;
+          e.preventDefault();
+          setQuery(next);
+        }}
+        onKeyDown={(e) => {
+          if (e.key === "Enter") {
+            e.preventDefault();
+            if (p.valid) {
+              e.currentTarget.blur();
+              return;
+            }
+            const first = sug.items.find((it) => it.kind !== "save");
+            if (first) {
+              onSuggest(first);
+            } else {
+              e.currentTarget.blur();
+            }
+            return;
+          }
+          if (e.key === "Escape") {
+            e.preventDefault();
+            e.currentTarget.blur();
+          }
+        }}
+        className="fs-bare-input flex-1 min-w-0 bg-transparent border-0 resize-none font-mono text-[16px] leading-[22px] py-[13px] font-medium text-foreground placeholder:text-muted-faint"
+        style={{ height: MIN_TEXTAREA_HEIGHT }}
+      />
+
+      {query !== "" && (
+        <button
+          type="button"
+          onMouseDown={(e) => e.preventDefault()}
+          onClick={() => {
+            haptic("tap");
+            onClear();
           }}
-        />
-        </div>
-      </div>
+          aria-label={t("common.clear")}
+          className="w-9 h-9 mt-[6px] flex items-center justify-center font-mono text-[18px] leading-none flex-shrink-0 cursor-pointer text-muted hover:text-foreground active:bg-[var(--surface-inset)] transition-colors"
+        >
+          ×
+        </button>
+      )}
     </div>
   );
 }

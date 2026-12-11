@@ -406,10 +406,11 @@ describe("multi-item lines", { timeout: 15_000 }, () => {
     });
   });
 
-  it("steps to an adjacent EN size from the breakdown scrubber", async () => {
+  it("steps to an adjacent EN size from the breakdown's nearby sizes", async () => {
     const h = await renderCommandShell();
-    const scrubber = await h.findByRole("group", { name: "Adjacent sizes in this family" });
-    const nextSize = within(scrubber).getByRole("button", { name: /Use HEA 140 instead/ });
+    expect(h.queryByRole("group", { name: "Adjacent sizes in this family" })).toBeNull();
+    const nearby = await h.findByRole("list", { name: "Nearby sizes" });
+    const nextSize = within(nearby).getByRole("button", { name: /Use HEA 140 instead/ });
     await h.user.click(nextSize);
 
     await waitFor(() => {

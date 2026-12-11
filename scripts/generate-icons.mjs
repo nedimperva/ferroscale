@@ -7,55 +7,53 @@ const __dirname = dirname(fileURLToPath(import.meta.url));
 const rootDir = join(__dirname, "..");
 const publicDir = join(rootDir, "public");
 const splashDir = join(publicDir, "splash");
-const iconSource = join(publicDir, "brand", "ferroscale-icon-source.png");
-const splashLogoSource = join(publicDir, "brand", "ferroscale-logo-source.png");
+// The mark is one transparent SVG. Browsers and favicons get it bare; the
+// installed-app icons (maskable, Apple touch, splash) get it on paper,
+// because iOS and Android paint their own colour behind a transparent icon.
+const markSource = readFileSync(join(publicDir, "brand", "ferroscale-mark.svg"));
+const paper = "#faf8f4";
 
-const brandBackground = "#111827";
-const sourceBuffer = readFileSync(iconSource);
-const splashLogoBuffer = readFileSync(splashLogoSource);
+/** The mark at `size`, inset by `padding` (fraction of each side), on `background` or transparent. */
+async function renderMark(size, padding = 0.06, background = null) {
+  const inner = Math.round(size * (1 - padding * 2));
+  const mark = await sharp(markSource, { density: Math.max(72, (inner / 100) * 72) })
+    .resize(inner, inner)
+    .png()
+    .toBuffer();
+  return sharp({
+    create: {
+      width: size,
+      height: size,
+      channels: 4,
+      background: background ?? { r: 0, g: 0, b: 0, alpha: 0 },
+    },
+  })
+    .composite([{ input: mark, gravity: "center" }])
+    .png();
+}
 
 const icons = [
   { name: "icon-192.png", size: 192 },
   { name: "icon-512.png", size: 512 },
-  { name: "icon-maskable-512.png", size: 512, flatten: brandBackground },
-  { name: "apple-touch-icon.png", size: 180, flatten: brandBackground },
-  { name: "splash/apple-icon-180.png", size: 180, flatten: brandBackground },
-  { name: "favicon-32.png", size: 32 },
-  { name: "favicon-48.png", size: 48 },
+  // Maskable: the safe zone is the centre 80% circle, so pad generously.
+  { name: "icon-maskable-512.png", size: 512, padding: 0.2, background: paper },
+  { name: "apple-touch-icon.png", size: 180, padding: 0.14, background: paper },
+  { name: "splash/apple-icon-180.png", size: 180, padding: 0.14, background: paper },
+  { name: "splash/manifest-icon-192.maskable.png", size: 192, padding: 0.2, background: paper },
+  { name: "splash/manifest-icon-512.maskable.png", size: 512, padding: 0.2, background: paper },
+  { name: "favicon-32.png", size: 32, padding: 0 },
+  { name: "favicon-48.png", size: 48, padding: 0.02 },
 ];
 
-for (const { name, size, flatten } of icons) {
-  const pipeline = sharp(sourceBuffer).resize(size, size, { fit: "contain" });
-
-  if (flatten) {
-    pipeline.flatten({ background: flatten });
-  }
-
-  await pipeline.png().toFile(join(publicDir, name));
+for (const { name, size, padding, background } of icons) {
+  await (await renderMark(size, padding, background)).toFile(join(publicDir, name));
   console.log(`Generated ${name} (${size}x${size})`);
 }
-
-await sharp(sourceBuffer)
-  .resize(192, 192)
-  .flatten({ background: brandBackground })
-  .png()
-  .toFile(join(splashDir, "manifest-icon-192.maskable.png"));
-
-await sharp(sourceBuffer)
-  .resize(512, 512)
-  .flatten({ background: brandBackground })
-  .png()
-  .toFile(join(splashDir, "manifest-icon-512.maskable.png"));
 
 const faviconImages = await Promise.all(
   [16, 32, 48].map(async (size) => ({
     size,
-    buffer: await sharp(sourceBuffer)
-      .resize(size, size)
-      .flatten({ background: brandBackground })
-      .ensureAlpha()
-      .png()
-      .toBuffer(),
+    buffer: await (await renderMark(size, 0)).toBuffer(),
   })),
 );
 
@@ -65,6 +63,7 @@ const splashFiles = readdirSync(splashDir).filter((file) =>
   /^apple-splash-\d+-\d+\.jpg$/.test(file),
 );
 
+// Launch screens: the mark alone, small and centred on paper.
 for (const file of splashFiles) {
   const match = file.match(/^apple-splash-(\d+)-(\d+)\.jpg$/);
   if (!match) {
@@ -73,11 +72,10 @@ for (const file of splashFiles) {
 
   const width = Number(match[1]);
   const height = Number(match[2]);
-  await sharp(splashLogoBuffer)
-    .resize(width, height, {
-      fit: "contain",
-      background: "#33383c",
-    })
+  const markSize = Math.round(Math.min(width, height) * 0.22);
+  const mark = await (await renderMark(markSize, 0)).toBuffer();
+  await sharp({ create: { width, height, channels: 3, background: paper } })
+    .composite([{ input: mark, gravity: "center" }])
     .jpeg({ quality: 88, mozjpeg: true })
     .toFile(join(splashDir, file));
   console.log(`Generated ${file}`);

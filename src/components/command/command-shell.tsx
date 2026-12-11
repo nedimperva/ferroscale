@@ -1,6 +1,14 @@
 "use client";
 
-import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
+import {
+  useCallback,
+  useEffect,
+  useLayoutEffect,
+  useMemo,
+  useRef,
+  useState,
+  useSyncExternalStore,
+} from "react";
 import { useTranslations } from "next-intl";
 import { usePathname } from "@/i18n/navigation";
 import { APP_TAB_SUFFIXES, getAppTabFromPathname } from "@/lib/app-shell";
@@ -19,17 +27,15 @@ import { NewProjectDialog } from "./projects/new-project-dialog";
 import type { NewProjectRequest } from "./projects/new-project";
 import { buildSizePresetLookup } from "@/lib/saved/size-presets";
 import { useQuickHistory } from "@/hooks/useQuickHistory";
-import { todaysHistory } from "@/lib/command/history";
+import { historyKey, todaysHistory } from "@/lib/command/history";
 import { useDayClock } from "@/hooks/useDayClock";
 import { useSyncAttention } from "@/hooks/useSyncAttention";
-import { calculateMetal, cmdParse, cmdTokenize, inputToQuery } from "@ferroscale/metal-core";
+import { calculateMetal, cmdParse, inputToQuery } from "@ferroscale/metal-core";
 import {
   cmdSuggest,
   cmdApplyInsert,
   cmdAppendLineItem,
   cmdParseLine,
-  cmdPasteIntoLine,
-  cmdSplitLine,
 } from "@ferroscale/metal-core";
 import { COMMAND_ALIAS_RE } from "@ferroscale/metal-core";
 import { CURRENCY_SYMBOLS, fsMoney, fsWeight, fsWeightUnit } from "@ferroscale/metal-core";
@@ -51,24 +57,19 @@ import { buildShareCardModel } from "./line-summary";
 import { CommandHelpSheet } from "./sheets/help-sheet";
 import { commandTargetNote } from "./target-note";
 import { massBand } from "./mass-band";
-import { activeItemText, applyToActiveItem, dropEmptyLastItem, tweakActiveItem } from "./line-edit";
+import { activeItemText, applyToActiveItem } from "./line-edit";
 import { CommandToast, ResultAnnouncer } from "./command-atoms";
 import { useCommandToast } from "./use-command-toast";
 import { useShellViewport } from "./use-shell-viewport";
-import { CommandKeypad } from "./command-keypad";
 import { ProfileDiscoveryTiles } from "./profile-discovery-tiles";
-import {
-  commandKeypadInsert,
-  commandKeypadLayout,
-  type CommandKeypadOverride,
-} from "./keypad-layout";
 import { CommandDesktop } from "./desktop/command-desktop";
 import { PhoneTopBar } from "./phone/phone-top-bar";
 import { PhoneHero } from "./phone/phone-hero";
-import { SessionRibbon } from "./phone/session-ribbon";
 import { PhoneSuggestionStrip } from "./phone/suggestion-strip";
 import { PhoneQueryLine } from "./phone/query-line";
-import { commandStageProgress } from "./command-nudge";
+import { PhoneTape, usePhoneTapeRows } from "./phone/phone-tape";
+import { insertPhoneOperator, type PhoneOperator } from "./phone/phone-operators";
+import { useVisualViewport } from "./phone/use-visual-viewport";
 import { CommandLibrarySheet } from "./sheets/library-sheet";
 import { useProjectActions } from "./projects/use-project-actions";
 import { CommandResultSheet } from "./sheets/result-sheet";
@@ -103,11 +104,6 @@ const ONBOARDED_KEY = "ferroscale-onboarded";
 function loadLastQuery(): string | null {
   const [newest] = loadQuickHistory();
   return newest?.trim() || null;
-}
-
-function formatPriceTokenValue(value: number) {
-  if (!Number.isFinite(value)) return "0";
-  return Number(value.toFixed(4)).toString();
 }
 
 export function CommandShell() {
@@ -241,9 +237,10 @@ export function CommandShell() {
   // record, so the sheet always renders the live version of it).
   const [editingSavedId, setEditingSavedId] = useState<string | null>(null);
   const { isPhoneViewport, isWideViewport, isCompactDesktop } = useShellViewport();
-  /** Letters / number pad chosen by hand. Cleared when the active item empties. */
-  const [keypadOverride, setKeypadOverride] = useState<CommandKeypadOverride>(null);
-  const inputRef = useRef<HTMLInputElement | null>(null);
+  const visualViewport = useVisualViewport(isPhoneViewport);
+  const [phoneInputFocused, setPhoneInputFocused] = useState(false);
+  const isPhoneTyping = phoneInputFocused || visualViewport.keyboardOpen;
+  const inputRef = useRef<HTMLTextAreaElement | null>(null);
   const firstSuggestionRef = useRef<HTMLButtonElement | null>(null);
 
   const parserSettings: CommandParserSettings = useMemo(
@@ -440,8 +437,6 @@ export function CommandShell() {
   const effectiveSheet = sheet === "result" && !p.valid ? null : sheet;
 
   const sym = CURRENCY_SYMBOLS[shared.currency] ?? "€";
-  const priceKeyUnit = shared.priceUnit === "piece" ? "pc" : shared.priceUnit;
-  const priceUnitLabel = `${sym}/${priceKeyUnit}`;
   const isW = mode === "weight";
 
   // Hydrate persisted state on mount. setState-in-effect is intentional here:
@@ -458,8 +453,8 @@ export function CommandShell() {
     const sharedQuery = readSharedQuery(window.location.search);
     if (!sharedQuery) {
       // Returning visit: start on the line this user last ran, not on the demo
-      // query they've now seen a hundred times. Selected, so one keystroke
-      // replaces it — and the demo still greets a first visit.
+      // query they've now seen a hundred times. Selected on desktop so one
+      // keystroke replaces it; skipped on phone so the OS keyboard stays closed.
       if (window.localStorage.getItem(ONBOARDED_KEY)) {
         const last = loadLastQuery();
         if (last) {
@@ -467,7 +462,9 @@ export function CommandShell() {
           setQuery(`${last} `);
           markExternalValueChange();
           touchedRef.current = true;
-          requestAnimationFrame(() => inputRef.current?.select());
+          if (window.innerWidth >= 640) {
+            requestAnimationFrame(() => inputRef.current?.select());
+          }
         }
       } else {
         try {
@@ -1173,51 +1170,10 @@ export function CommandShell() {
         setQuery((q) => cmdAppendLineItem(q));
         return;
       }
-      setKeypadOverride(null);
       setQuery((q) => applyToActiveItem(q, (text) => cmdApplyInsert(text, item)));
     },
     [doSave],
   );
-
-  const onKey = useCallback((ch: string) => {
-    setQuery((q) =>
-      applyToActiveItem(q, (text) =>
-        commandKeypadInsert(text, ch, cmdParse(text, parserSettings)),
-      ),
-    );
-  }, [parserSettings]);
-  const insertPriceToken = useCallback(
-    (unit: string) => {
-      setQuery((q) => {
-        const token = /\s$/.test(q) || q.length === 0
-          ? `${formatPriceTokenValue(shared.unitPrice)}/${unit}`
-          : `/${unit}`;
-        return `${q}${token} `;
-      });
-    },
-    [shared.unitPrice],
-  );
-  // Tap = default unit; long-press picker passes an explicit one.
-  const onPriceUnit = useCallback(() => {
-    insertPriceToken(shared.priceUnit === "piece" ? "pc" : shared.priceUnit);
-  }, [insertPriceToken, shared.priceUnit]);
-  const onBack = useCallback(() => {
-    // A `+` just typed goes in one tap, its padding spaces with it.
-    setQuery((q) => dropEmptyLastItem(q) ?? q.slice(0, -1));
-  }, []);
-  /** Hold-backspace: drop the last whole token (`40x40x3` in one gesture). */
-  const onBackToken = useCallback(() => {
-    // On a `+` nothing has been typed after, the separator is the "token".
-    setQuery((q) =>
-      dropEmptyLastItem(q) ??
-      applyToActiveItem(q, (text) => {
-        const tokens = cmdTokenize(text);
-        if (tokens.length === 0) return "";
-        const rest = tokens.slice(0, -1);
-        return rest.length ? `${rest.join(" ")} ` : "";
-      }),
-    );
-  }, []);
 
   const cycleTheme = useCallback(() => {
     setTheme(dark ? "light" : "dark");
@@ -1228,8 +1184,8 @@ export function CommandShell() {
     inputRef.current?.select();
   }, []);
 
-  // The session's running totals — the desktop rail has shown these since
-  // 3.10.0; the phone had no session surface at all until the fold.
+  // The session's running totals — shown on the desktop rail and folded into
+  // the phone top bar's Tape pill.
   const sessionSummary = useMemo(() => {
     const rows = sessionToday
       .map((entry) => cmdParse(entry, parserSettings))
@@ -1240,20 +1196,29 @@ export function CommandShell() {
       amount: rows.reduce((sum, r) => sum + (r.totalAmount ?? 0), 0),
     };
   }, [sessionToday, parserSettings]);
+  const phoneTapeRows = usePhoneTapeRows(sessionToday, parserSettings);
+  // What the tape will read once the live line is added. Hidden when the tape
+  // is empty (it would just repeat the figure) or the line is already on it.
+  const tapeAfterText = useMemo(() => {
+    if (sessionSummary.count === 0 || !line.valid) return null;
+    const onTape = new Set(sessionToday.map(historyKey));
+    if (line.items.every((item) => onTape.has(historyKey(item.text)))) return null;
+    const kg = line.multi ? line.totalKg : p.totalKg;
+    const amount = line.multi ? line.totalAmount : p.totalAmount;
+    if (kg == null || amount == null) return null;
+    return mode === "weight"
+      ? `${fsWeight(sessionSummary.kg + kg)} ${fsWeightUnit()}`
+      : `${sym}${fsMoney(sessionSummary.amount + amount)}`;
+  }, [sessionSummary, sessionToday, line, p.totalKg, p.totalAmount, mode, sym]);
+  const phoneTapeScrollRef = useRef<HTMLDivElement | null>(null);
+  // The roll grows upward: keep its newest line in view.
+  useLayoutEffect(() => {
+    const el = phoneTapeScrollRef.current;
+    if (el) el.scrollTop = el.scrollHeight;
+  }, [phoneTapeRows.length, isPhoneTyping, query]);
 
-  /** ↵ commits the open token (a space) so the next kind can start; if the
-   *  token is already committed, it logs the line to the session. */
-  const onEnter = useCallback(() => {
-    const text = activeItemText(query);
-    if (text.trim() !== "" && !/\s$/.test(text)) {
-      onKey(" ");
-      return;
-    }
-    logToSession();
-  }, [query, onKey, logToSession]);
-
-  // Focus with the caret at the end (after chip edit/remove) — select-all
-  // would make the next keystroke wipe the whole query.
+  // Focus with the caret at the end (after chip edit/remove or tile tap) —
+  // select-all would make the next keystroke wipe the whole query.
   const focusInputAtEnd = useCallback(() => {
     requestAnimationFrame(() => {
       const el = inputRef.current;
@@ -1262,6 +1227,14 @@ export function CommandShell() {
       el.setSelectionRange(el.value.length, el.value.length);
     });
   }, []);
+
+  const onPhoneOperator = useCallback(
+    (op: PhoneOperator) => {
+      setQuery((q) => insertPhoneOperator(q, op));
+      focusInputAtEnd();
+    },
+    [focusInputAtEnd],
+  );
 
   // Hero metric counts up when the query settles. The number is animated in the
   // target's display unit (kg or t) so the tween never crosses a unit boundary;
@@ -1294,49 +1267,12 @@ export function CommandShell() {
         })
       : "";
 
-  if (activeQuery.trim() === "" && keypadOverride !== null) {
-    setKeypadOverride(null);
-  }
-  const keypadMode = commandKeypadLayout(activeQuery, p, keypadOverride);
   // A CSS variable, not a theme-derived literal: the class that selects it is
   // set before first paint by the inline script in the root layout, so the
   // server and the client emit the same style string. Reading `dark` here made
   // the server render the light value and the client the dark one, which
   // failed hydration and made React throw away and rebuild the whole shell.
   const screenBg = "var(--screen)";
-
-  /**
-   * Read the clipboard onto the line. The workspace gets a cut list through
-   * onPaste on its text input, but the phone shell has no text input at all —
-   * the keypad is the input — so pasting a cut list, or a query out of a chat
-   * message, was impossible on exactly the device people hold next to the
-   * steel. This is that path, as an explicit action.
-   */
-  const pasteFromClipboard = useCallback(async () => {
-    let text = "";
-    try {
-      text = (await navigator.clipboard?.readText?.()) ?? "";
-    } catch {
-      // Denied, or no clipboard API — say so rather than doing nothing.
-    }
-    if (!text.trim()) {
-      showToast(t("toast.pasteFailed"));
-      return;
-    }
-    const list = cmdPasteIntoLine(query, text);
-    if (list) {
-      setQuery(list);
-      markExternalValueChange();
-      touchedRef.current = true;
-      showToast(t("toast.pasted", { count: cmdSplitLine(list).length }));
-      return;
-    }
-    // A single line replaces what is there, the same as typing it would.
-    const next = text.trim();
-    setQuery(/\s$/.test(next) ? next : `${next} `);
-    markExternalValueChange();
-    touchedRef.current = true;
-  }, [query, showToast, t]);
 
   // Saved-library actions, identical on every viewport.
   const editingEntry = editingSavedId
@@ -1557,67 +1493,58 @@ export function CommandShell() {
     );
   }
 
-  // ── Phone (<640): fullscreen shell with the on-screen keypad ──
+  // ── Phone (<640): brutally simplified shell with native keyboard & bottom command bar ──
   return (
     <div
-      // A column: the PWA banner stacks above the shell. As a row the banner
-      // sat beside it and the phone shell ran at 242px of a 390px screen for
-      // as long as the banner showed — permanently, when offline.
+      // A column: the PWA banner stacks above the shell. When the OS keyboard
+      // opens, visualViewport height + offsetTop keep the bottom command bar
+      // docked flush above the keyboard in the thumb zone.
       className="fixed inset-0 flex flex-col overflow-hidden"
-      style={{ background: screenBg, transition: "background 220ms ease" }}
+      style={{
+        background: "var(--surface)",
+        transition: "background 220ms ease",
+        ...(visualViewport.height != null
+          ? { top: visualViewport.offsetTop, height: visualViewport.height, bottom: "auto" }
+          : null),
+      }}
     >
       <PwaRegister />
-      {/* Fills what the fixed parent has left after the banner. It used to be
-          `height: 100dvh`, which on iOS resolves differently from the fixed
-          element's own box — the shorter of the two left a band of screen
-          background below the keypad instead of the keys sitting flush on the
-          bottom edge. flex-1 in a column is the same exact fill. */}
       <div
         className="relative flex flex-1 min-h-0 flex-col overflow-hidden text-foreground"
-        style={{ width: "100%", background: screenBg }}
+        style={{ width: "100%", background: "var(--surface)" }}
       >
         <div className="flex min-h-0 flex-1 flex-col overflow-hidden">
-          {/* Safe-top spacer — honours real device safe-area on mobile, narrow gap on desktop */}
+          {/* Safe-top spacer — honours real device safe-area on mobile */}
           <div
             className="flex-shrink-0"
-            style={{ paddingTop: "env(safe-area-inset-top, 12px)", height: "auto", minHeight: 12 }}
+            style={{
+              paddingTop: "env(safe-area-inset-top, 10px)",
+              height: "auto",
+              minHeight: 10,
+              background: "var(--surface)",
+            }}
           />
 
-          {/* TOP BAR */}
+          {/* TOP BAR — brand, merged Tape pill, Parts, Settings */}
           <PhoneTopBar
+            sessionSummary={sessionSummary}
             onOpenLibrary={openLibrary}
             onOpenSettings={() => setSheet("settings")}
             syncAttention={syncAttention}
+            compact={isPhoneTyping}
           />
 
-          {/* TOP ADDING-MACHINE TAPE BAR — docked flush beneath the header
-              whenever there is an active query or existing history, keeping
-              the centre of the phone calm paper for the answer. */}
-          {(query.trim() !== "" || quickHistory.length > 0) && (
-            <SessionRibbon
-              summary={sessionSummary}
-              hasHistory={quickHistory.length > 0}
-              isWeight={isW}
-              sym={sym}
-              onOpen={() => openLibrary("session")}
-              onSaveAsProject={saveSessionAsProject}
-              onAdd={logToSession}
-            />
-          )}
-
-          {/*
-            A pristine bar has no answer to show, so the whole top of this
-            screen — the mode switch, the figure, the per-piece strip, four
-            disabled actions — is placeholders: a dash, a dash, "—/pc", and
-            buttons that do nothing. The tiles were squeezed in underneath
-            all of it by a flex spacer, which on a 390x844 phone with the
-            keypad up left them about enough room for their own heading.
-
-            So when there is nothing to show, the way in takes the space
-            instead of queueing behind it.
-          */}
-          {queryHydrated && query.trim() === "" ? (
-            <div className="flex-1 min-h-0 overflow-y-auto px-[18px] pt-2">
+          {/* THE DAY'S TAPE — discovery tiles while both the tape and the line
+              are empty; otherwise the roll, growing upward onto the live line. */}
+          {queryHydrated && query.trim() === "" && phoneTapeRows.length === 0 ? (
+            <div
+              className="flex-1 min-h-0 overflow-y-auto px-[18px] pt-3 pb-2"
+              onClick={(e) => {
+                if (isPhoneTyping && !(e.target as HTMLElement).closest("button")) {
+                  inputRef.current?.blur();
+                }
+              }}
+            >
               <ProfileDiscoveryTiles
                 compact
                 hideTitle
@@ -1625,6 +1552,7 @@ export function CommandShell() {
                   haptic("tap");
                   setQuery(prefix);
                   markExternalValueChange();
+                  focusInputAtEnd();
                 }}
                 onTryDemo={() => {
                   haptic("tap");
@@ -1634,15 +1562,34 @@ export function CommandShell() {
               />
             </div>
           ) : (
-            <>
-              {/* Free height is split above and below the answer instead of
-                  all of it falling below. The split is weighted 1:2 so the
-                  answer lands in the upper third rather than dead centre, and
-                  on short phones the answer area scrolls while the Command Deck
-                  and keypad stay pinned at the bottom. */}
-              <div className="flex min-h-0 flex-1 flex-col overflow-y-auto" data-answer-area="">
-                <div className="flex-[1] min-h-0" />
-                {/* HERO */}
+            <div
+              className="flex min-h-0 flex-1 flex-col"
+              data-answer-area=""
+              onClick={(e) => {
+                if (isPhoneTyping && !(e.target as HTMLElement).closest("button")) {
+                  inputRef.current?.blur();
+                }
+              }}
+            >
+              <div
+                ref={phoneTapeScrollRef}
+                className="flex min-h-0 flex-1 flex-col overflow-y-auto"
+              >
+                <div className="flex-1" />
+                {phoneTapeRows.length === 0 && !isPhoneTyping && (
+                  <p className="px-5 pb-4 m-0 text-[13px] text-muted max-w-[300px]">
+                    {t("phone.tapeEmptyHint")}
+                  </p>
+                )}
+                <PhoneTape
+                  rows={phoneTapeRows}
+                  isWeight={isW}
+                  sym={sym}
+                  collapsed={isPhoneTyping}
+                  onLoadLine={loadQuery}
+                />
+              </div>
+              {query.trim() !== "" && (
                 <PhoneHero
                   p={p}
                   line={line}
@@ -1655,22 +1602,26 @@ export function CommandShell() {
                   band={band}
                   rateIsUserSupplied={rateIsUserSupplied}
                   targetNote={targetNote}
+                  compact={isPhoneTyping}
                   onOpenResult={() => setSheet("result")}
                   projectName={currentProject?.name ?? null}
                   saved={!!currentSavedEntry}
                   onPrimarySave={primarySave}
                   onOpenDestinations={openDestinations}
+                  onLogToSession={logToSession}
                   onCompare={doCompare}
                   onShare={shareLink}
+                  onNew={newCalc}
                   onCopyAnswer={copyAnswer}
+                  tapeAfterText={tapeAfterText}
                 />
-                <div className="flex-[2] min-h-[6px]" />
-              </div>
-            </>
+              )}
+            </div>
           )}
 
-          {/* WELDED COMMAND DECK — suggestions + stage pips docked directly
-              onto the query line above the keypad. */}
+          {/* BOTTOM-DOCKED COMMAND DECK — 1-row suggestions + pinned operators
+              above the native <input>, sitting in the thumb zone or flush on
+              top of the native OS keyboard. */}
           <div
             data-command-deck=""
             className="flex-shrink-0"
@@ -1679,65 +1630,38 @@ export function CommandShell() {
               borderTop: "1px solid var(--border)",
             }}
           >
-            <PhoneSuggestionStrip
-              sug={sug}
-              activeAlias={p.alias?.alias}
-              stageProgress={commandStageProgress(p)}
-              hideSave={isPhoneViewport}
-              showClear={query !== ""}
-              firstSuggestionRef={firstSuggestionRef}
-              onSuggest={onSuggest}
-              onPaste={pasteFromClipboard}
-              onClear={newCalc}
-              onExit={focusInput}
-            />
+            {isPhoneTyping && (
+              <PhoneSuggestionStrip
+                sug={sug}
+                activeAlias={p.alias?.alias}
+                hideSave={isPhoneViewport}
+                firstSuggestionRef={firstSuggestionRef}
+                onSuggest={(item) => {
+                  onSuggest(item);
+                  focusInputAtEnd();
+                }}
+                onOperator={onPhoneOperator}
+                onExit={focusInput}
+              />
+            )}
 
             <PhoneQueryLine
+              inputRef={inputRef}
               query={query}
               setQuery={setQuery}
               p={p}
-              line={line}
               sug={sug}
-              onSuggest={onSuggest}
-              onTap={() => {
-                if (keypadMode === "actions") setKeypadOverride("letters");
+              isTyping={isPhoneTyping}
+              keyboardOpen={visualViewport.keyboardOpen}
+              onFocusChange={setPhoneInputFocused}
+              onSuggest={(item) => {
+                onSuggest(item);
+                focusInputAtEnd();
               }}
+              onClear={newCalc}
             />
           </div>
         </div>
-
-          {/* On-screen keypad */}
-          <CommandKeypad
-            mode={keypadMode}
-            onKey={onKey}
-            onPriceUnit={onPriceUnit}
-            onPriceUnitPick={insertPriceToken}
-            onBack={onBack}
-            onBackToken={onBackToken}
-            onEnter={onEnter}
-            onNew={newCalc}
-            onTweak={() => {
-              setQuery((q) => tweakActiveItem(q));
-              setKeypadOverride("letters");
-            }}
-            onShare={shareLink}
-            onDone={() => {
-              setQuery((q) => (/\s$/.test(q) || q.trim() === "" ? q : `${q} `));
-              setKeypadOverride(null);
-            }}
-            showDone={keypadMode === "letters" && keypadOverride === "letters" && p.valid}
-            priceUnitLabel={priceUnitLabel}
-            valid={p.valid}
-            nextHint={
-              p.alias && p.hasSize && !p.valid
-                ? "length"
-                : p.valid && p.qty == null
-                  ? "qty"
-                  : p.valid && p.priceOverride == null
-                    ? "price"
-                    : null
-            }
-          />
 
           {/* SHEETS */}
           {effectiveSheet === "result" && p.valid && (

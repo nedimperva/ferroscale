@@ -282,21 +282,33 @@
       "removeEmptyItem": "Ukloni praznu stavku",
       "stageProgress": "Korak {current} od {total}"
     },
-    "keypad": {
-      "space": "razmak",
-      "addLength": "Dodajte dužinu za izračun",
-      "closeUnitPicker": "Zatvori izbor jedinice",
-      "priceUnitPicker": "Jedinica cijene",
-      "lengthUnitPicker": "Jedinica dužine",
-      "backspace": "Brisanje",
-      "backspaceHold": "Zadržite da obrišete cijeli token",
-      "tweak": "Mijenjaj",
-      "tweakAria": "Uredi dužinu, količinu ili cijenu",
-      "times": "Puta — količina",
-      "decimalPoint": "Decimalna tačka",
-      "enter": "Enter — zabilježi ovaj proračun",
-      "lengthUnitKey": "Milimetri — drži za druge jedinice dužine",
-      "priceUnitKey": "Cijena po {unit} — drži za druge jedinice cijene"
+    "phone": {
+      "tape": "Traka",
+      "addToTape": "+ Traka",
+      "operatorsLabel": "Brzi operatori",
+      "insertOperator": "Umetni {op}",
+      "addAnotherItem": "Dodaj još jednu stavku (+)",
+      "todaysTape": "Današnja traka",
+      "tapeTotal": "Ukupno · {count}",
+      "afterThisLine": "Traka nakon ove linije: {value}",
+      "addToTapeAction": "Dodaj na traku",
+      "tapeEmptyHint": "Linije koje dodate na traku slažu se ovdje i same se sabiraju.",
+      "loadLine": "Učitaj {line}"
+    },
+    "telemetry": {
+      "linear": "Po metru",
+      "perPiece": "Po kom.",
+      "totalRun": "Ukupno m",
+      "parts": "Stavki"
+    },
+    "railShort": {
+      "calc": "Kalk",
+      "parts": "Dijel.",
+      "projects": "Poslovi",
+      "customers": "Kupci",
+      "compare": "Poredi",
+      "theme": "Tema",
+      "settings": "Post."
     },
     "token": {
       "edit": "Uredi {token}",
@@ -322,8 +334,7 @@
     },
     "nearby": {
       "title": "Slične dimenzije",
-      "pickAria": "Koristi {label} umjesto toga",
-      "scrubberAria": "Susjedne dimenzije u ovoj porodici"
+      "pickAria": "Koristi {label} umjesto toga"
     },
     "profiles": {
       "round": "Okruglo",

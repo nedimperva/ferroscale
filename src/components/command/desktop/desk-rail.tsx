@@ -6,20 +6,16 @@ import { DeskIcon } from "./desk-atoms";
 import type { DeskView } from "./desktop-props";
 
 /**
- * The workspace rail and the header bar every view wears — the two pieces of
- * chrome direction 1a keeps.
- *
- * Navigation used to be a row of labelled tabs across the top, which cost a
- * band of vertical space on the one screen where vertical space is the
- * answer. The rail moves it to 56px of edge: icons only, the active one
- * marked by the accent tint rather than by a raised surface. What the tabs
- * spent on chrome, the calculator now spends on the number.
+ * The workspace rail and the header bar every view wears — Swiss Precision
+ * edition: 66px wide with crisp mono micro-labels and a 2.5px forge-terracotta
+ * active edge so every destination reads at a glance without hovering.
  */
 
 function RailButton({
   active,
   onClick,
   label,
+  shortLabel,
   icon,
   count,
   alert,
@@ -27,6 +23,7 @@ function RailButton({
   active: boolean;
   onClick: () => void;
   label: string;
+  shortLabel: string;
   icon: React.ReactNode;
   /** Badge for how many rows the view holds. Hidden at zero. */
   count?: number;
@@ -38,32 +35,30 @@ function RailButton({
       type="button"
       onClick={onClick}
       title={alert ? `${label} — ${alert}` : label}
-      // The count travels in the accessible name, not just the badge: the
-      // badge is aria-hidden (it is a bare numeral, meaningless read aloud
-      // beside the label), so without this a screen reader would lose a
-      // number sighted users can see. The labelled tabs this rail replaced
-      // read out the same way.
       aria-label={
         alert ? `${label}, ${alert}` : count != null && count > 0 ? `${label} ${count}` : label
       }
       aria-current={active ? "page" : undefined}
-      className="relative flex items-center justify-center cursor-pointer"
+      className="relative flex w-full flex-col items-center justify-center gap-1 py-2 cursor-pointer transition-colors hover:text-foreground"
       style={{
-        width: 38,
-        height: 38,
         border: 0,
+        borderLeft: active ? "2.5px solid var(--accent)" : "2.5px solid transparent",
         background: active ? "var(--accent-surface)" : "transparent",
-        color: active ? "var(--accent)" : "var(--muted-faint)",
+        color: active ? "var(--accent-text)" : "var(--muted)",
       }}
     >
       {icon}
+      <span
+        aria-hidden="true"
+        className="font-mono text-[9.5px] font-semibold tracking-wide leading-none"
+      >
+        {shortLabel}
+      </span>
       {count != null && count > 0 && (
-        /* A numeral, not a pill: the palette has one colour and it is spoken
-           for. Position keeps it clear of the glyph at every icon size. */
         <span
           aria-hidden="true"
-          className="absolute font-mono text-[10px] leading-none"
-          style={{ top: 5, right: 4, color: active ? "var(--accent)" : "var(--muted)" }}
+          className="absolute font-mono text-[9.5px] font-bold leading-none"
+          style={{ top: 5, right: 6, color: active ? "var(--accent-text)" : "var(--muted)" }}
         >
           {count > 99 ? "99+" : count}
         </span>
@@ -104,9 +99,9 @@ export function DeskRail({
       aria-label={t("nav.workspace")}
       className="flex flex-col items-center flex-shrink-0"
       style={{
-        width: 56,
-        padding: "14px 0 12px",
-        borderRight: "1px solid var(--border-faint)",
+        width: 66,
+        padding: "14px 0 10px",
+        borderRight: "1px solid var(--border)",
         background: "var(--surface)",
       }}
     >
@@ -118,67 +113,82 @@ export function DeskRail({
         title={t("common.new")}
         aria-label={t("common.new")}
         className="cursor-pointer flex items-center justify-center"
-        // The mark stays 22px; the button around it is 28 so the target clears
-        // the 24px floor in WCAG 2.5.8 without the mark changing size.
-        style={{ width: 28, height: 28, border: 0, background: "transparent", padding: 0, marginBottom: 17 }}
+        style={{
+          width: 28,
+          height: 28,
+          border: 0,
+          background: "transparent",
+          padding: 0,
+          marginBottom: 16,
+        }}
       >
         <span
           aria-hidden="true"
-          style={{ width: 22, height: 22, background: "var(--accent)", display: "block" }}
-        />
+          className="flex items-center justify-center"
+          style={{ width: 24, height: 24, background: "var(--accent)" }}
+        >
+          <span style={{ width: 9, height: 9, background: "var(--accent-contrast)" }} />
+        </span>
       </button>
 
-      <div className="flex flex-col items-center" style={{ gap: 4 }}>
+      <div className="flex w-full flex-col items-center gap-0.5">
         <RailButton
           active={view === "calc"}
           onClick={() => setView("calc")}
           label={t("nav.calculator")}
-          icon={<DeskIcon name="calc" size={17} />}
+          shortLabel={t("railShort.calc")}
+          icon={<DeskIcon name="calc" size={16} />}
         />
         <RailButton
           active={view === "saved"}
           onClick={() => setView("saved")}
           label={t("nav.parts")}
-          icon={<DeskIcon name="saved" size={17} />}
+          shortLabel={t("railShort.parts")}
+          icon={<DeskIcon name="saved" size={16} />}
           count={counts.saved}
         />
         <RailButton
           active={view === "projects"}
           onClick={() => setView("projects")}
           label={t("nav.projects")}
-          icon={<DeskIcon name="projects" size={17} />}
+          shortLabel={t("railShort.projects")}
+          icon={<DeskIcon name="projects" size={16} />}
           count={counts.projects}
         />
         <RailButton
           active={view === "customers"}
           onClick={() => setView("customers")}
           label={t("nav.customers")}
-          icon={<DeskIcon name="customers" size={17} />}
+          shortLabel={t("railShort.customers")}
+          icon={<DeskIcon name="customers" size={16} />}
           count={counts.customers}
         />
         <RailButton
           active={view === "compare"}
           onClick={() => setView("compare")}
           label={t("nav.compare")}
-          icon={<DeskIcon name="compare" size={17} />}
+          shortLabel={t("railShort.compare")}
+          icon={<DeskIcon name="compare" size={16} />}
           count={counts.compare}
         />
       </div>
 
-      <div className="mt-auto flex flex-col items-center" style={{ gap: 4 }}>
+      <div
+        className="mt-auto flex w-full flex-col items-center gap-0.5 pt-2"
+        style={{ borderTop: "1px solid var(--border-faint)" }}
+      >
         <RailButton
           active={false}
           onClick={onToggleTheme}
           label={t("aria.toggleTheme")}
+          shortLabel={t("railShort.theme")}
           icon={
-            // Both glyphs, CSS picks — see the phone toggle for why choosing
-            // in JS from the resolved theme fails hydration.
             <>
               <span className="hidden dark:block">
-                <DeskIcon name="sun" size={17} />
+                <DeskIcon name="sun" size={16} />
               </span>
               <span className="block dark:hidden">
-                <DeskIcon name="moon" size={17} />
+                <DeskIcon name="moon" size={16} />
               </span>
             </>
           }
@@ -187,7 +197,8 @@ export function DeskRail({
           active={view === "settings"}
           onClick={() => setView("settings")}
           label={t("nav.settings")}
-          icon={<DeskIcon name="settings" size={17} />}
+          shortLabel={t("railShort.settings")}
+          icon={<DeskIcon name="settings" size={16} />}
           alert={
             syncAttention === "reconnect"
               ? t("sync.attentionReconnect")
@@ -202,9 +213,8 @@ export function DeskRail({
 }
 
 /**
- * The 42px bar at the top of every view: serif name, mono standfirst, actions
- * pushed right. It is the only place a view says what it is, so the views
- * themselves start at their first row of content.
+ * The 42px bar at the top of every non-calculator view: serif name, mono
+ * standfirst, actions pushed right.
  */
 export function DeskViewHeader({
   title,
@@ -223,22 +233,20 @@ export function DeskViewHeader({
     <div
       className="flex items-center flex-shrink-0"
       style={{
-        height: 42,
+        height: 44,
         gap: 14,
         padding: "0 20px",
-        borderBottom: "1px solid var(--border-faint)",
+        borderBottom: "1px solid var(--border)",
         background: "var(--surface)",
       }}
     >
       {leading}
-      {/* The view's name is the page's heading. It was a span, so the whole
-          workspace shipped without a single h1 — a screen reader had no
-          document outline to navigate and the indexed page had no heading.
-          fs-title carries the styling, so the tag swap changes nothing
-          visually. */}
-      <h1 className="fs-title text-[17px] text-foreground whitespace-nowrap">{title}</h1>
+      <h1 className="fs-title text-[20px] text-foreground whitespace-nowrap">{title}</h1>
       {subtitle && (
-        <span className="font-mono text-[11px] uppercase text-muted truncate" style={{ letterSpacing: 1.4 }}>
+        <span
+          className="font-mono text-[11px] uppercase text-muted truncate"
+          style={{ letterSpacing: 1.4 }}
+        >
           {subtitle}
         </span>
       )}
