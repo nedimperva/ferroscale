@@ -27,7 +27,7 @@ import { NewProjectDialog } from "./projects/new-project-dialog";
 import type { NewProjectRequest } from "./projects/new-project";
 import { buildSizePresetLookup } from "@/lib/saved/size-presets";
 import { useQuickHistory } from "@/hooks/useQuickHistory";
-import { historyKey, todaysHistory } from "@/lib/command/history";
+import { historyKey, normalizeHistoryQuery, todaysHistory } from "@/lib/command/history";
 import { useDayClock } from "@/hooks/useDayClock";
 import { useSyncAttention } from "@/hooks/useSyncAttention";
 import { calculateMetal, cmdParse, inputToQuery } from "@ferroscale/metal-core";
@@ -38,7 +38,7 @@ import {
   cmdParseLine,
 } from "@ferroscale/metal-core";
 import { COMMAND_ALIAS_RE } from "@ferroscale/metal-core";
-import { CURRENCY_SYMBOLS, fsMoney, fsWeight, fsWeightUnit } from "@ferroscale/metal-core";
+import { CURRENCY_SYMBOLS, fsLength, fsMoney, fsWeight, fsWeightUnit } from "@ferroscale/metal-core";
 import {
   currentProjectStore,
   defaultUnitStore,
@@ -57,15 +57,22 @@ import { buildShareCardModel } from "./line-summary";
 import { CommandHelpSheet } from "./sheets/help-sheet";
 import { commandTargetNote } from "./target-note";
 import { massBand } from "./mass-band";
-import { activeItemText, applyToActiveItem } from "./line-edit";
+import { activeItemText, applyToActiveItem, editLineToken } from "./line-edit";
 import { CommandToast, ResultAnnouncer } from "./command-atoms";
 import { useCommandToast } from "./use-command-toast";
 import { useShellViewport } from "./use-shell-viewport";
-import { ProfileDiscoveryTiles } from "./profile-discovery-tiles";
 import { CommandDesktop } from "./desktop/command-desktop";
 import { PhoneTopBar } from "./phone/phone-top-bar";
 import { PhoneHero } from "./phone/phone-hero";
-import { PhoneSuggestionStrip } from "./phone/suggestion-strip";
+import { PhoneOperatorRow, PhoneSuggestionGrid } from "./phone/suggestion-strip";
+import {
+  PhoneAddedDisplay,
+  PhoneEmptyDisplay,
+  PhoneRecentLines,
+  PhoneShapeGrid,
+  type LastAdded,
+} from "./phone/phone-empty";
+import { PhoneLineChips } from "./phone/line-chips";
 import { PhoneQueryLine } from "./phone/query-line";
 import { PhoneTape, usePhoneTapeRows } from "./phone/phone-tape";
 import { insertPhoneOperator, type PhoneOperator } from "./phone/phone-operators";
@@ -793,22 +800,32 @@ export function CommandShell() {
 
   // Enter only logs the line onto the session tape — bookmarking into the
   // Saved library is the explicit Save action (doSave) alone.
+  const logLine = useCallback(
+    (quiet: boolean) => {
+      if (!line.valid) {
+        haptic("warn");
+        showToast(t("toast.addLength"));
+        return false;
+      }
+      haptic("commit");
+      // The tape is a list of calculations, so a line of several lands as
+      // several — that is what makes it add up and become a project.
+      for (const item of line.items) pushHistory(item.text.trim());
+      // The phone says it in its own readout; a toast there would cover it.
+      if (!quiet) {
+        showToast(
+          line.multi
+            ? t("toast.addedItemsToSession", { count: line.items.length })
+            : t("toast.addedToSession"),
+        );
+      }
+      return true;
+    },
+    [line, pushHistory, showToast, t],
+  );
   const logToSession = useCallback(() => {
-    if (!line.valid) {
-      haptic("warn");
-      showToast(t("toast.addLength"));
-      return;
-    }
-    haptic("commit");
-    // The tape is a list of calculations, so a line of several lands as
-    // several — that is what makes it add up and become a project.
-    for (const item of line.items) pushHistory(item.text.trim());
-    showToast(
-      line.multi
-        ? t("toast.addedItemsToSession", { count: line.items.length })
-        : t("toast.addedToSession"),
-    );
-  }, [line, pushHistory, showToast, t]);
+    logLine(false);
+  }, [logLine]);
 
   /**
    * Swap the bar's contents from anywhere (compare, parts, history, library).
@@ -1211,11 +1228,6 @@ export function CommandShell() {
       : `${sym}${fsMoney(sessionSummary.amount + amount)}`;
   }, [sessionSummary, sessionToday, line, p.totalKg, p.totalAmount, mode, sym]);
   const phoneTapeScrollRef = useRef<HTMLDivElement | null>(null);
-  // The roll grows upward: keep its newest line in view.
-  useLayoutEffect(() => {
-    const el = phoneTapeScrollRef.current;
-    if (el) el.scrollTop = el.scrollHeight;
-  }, [phoneTapeRows.length, isPhoneTyping, query]);
 
   // Focus with the caret at the end (after chip edit/remove or tile tap) —
   // select-all would make the next keystroke wipe the whole query.
@@ -1235,6 +1247,67 @@ export function CommandShell() {
     },
     [focusInputAtEnd],
   );
+
+  // What the phone's Add just put on the tape. It replaces the line in the
+  // readout (the input is cleared, so a second tap can't add it twice) until
+  // the next line is started.
+  const [lastAdded, setLastAdded] = useState<LastAdded | null>(null);
+  const phoneAdd = useCallback(() => {
+    const before = new Set(quickHistory.map(historyKey));
+    const texts = line.items.map((item) => normalizeHistoryQuery(item.text));
+    if (!logLine(true)) return;
+    const single = line.multi ? null : p;
+    const name = single ? formatCommandParseName(t, single) ?? single.name : null;
+    setLastAdded({
+      query,
+      title: single
+        ? `${name ?? query.trim()} · ${fsLength(single.lengthM ?? 0)} m × ${single.realQty}`
+        : t("result.assembly", { count: line.items.length }),
+      created: texts.filter((text) => !before.has(historyKey(text))),
+      stem: single?.alias && single.hasSize ? `${single.alias.alias}${single.size} ` : null,
+      stemName: name,
+    });
+    setQuery("");
+    inputRef.current?.blur();
+  }, [quickHistory, line, p, logLine, query, t]);
+  const undoPhoneAdd = useCallback(() => {
+    if (!lastAdded) return;
+    for (const entry of lastAdded.created) removeHistoryEntry(entry);
+    setQuery(lastAdded.query);
+    markExternalValueChange();
+    setLastAdded(null);
+    showToast(t("phone.takenOff"));
+  }, [lastAdded, removeHistoryEntry, showToast, t]);
+  const startPhoneLine = useCallback(
+    (next: string, focus: boolean) => {
+      haptic("tap");
+      setLastAdded(null);
+      setQuery(next);
+      markExternalValueChange();
+      if (focus) focusInputAtEnd();
+    },
+    [focusInputAtEnd],
+  );
+  // Lines from earlier days, for the empty screen: today's are on the tape.
+  const phoneRecentRows = useMemo(() => {
+    const today = new Set(sessionToday.map(historyKey));
+    const rows: { q: string; rp: CommandParseResult }[] = [];
+    for (const q of quickHistory) {
+      if (rows.length >= 3) break;
+      if (today.has(historyKey(q))) continue;
+      const rp = cmdParse(q, parserSettings);
+      if (rp.valid) rows.push({ q, rp });
+    }
+    return rows;
+  }, [quickHistory, sessionToday, parserSettings]);
+  // Just added: bring the new line on the tape into view. Otherwise the middle
+  // opens at its top, where the line's words or the next step are.
+  const phoneLineEmpty = query.trim() === "";
+  useLayoutEffect(() => {
+    const el = phoneTapeScrollRef.current;
+    if (!el) return;
+    el.scrollTop = lastAdded && phoneLineEmpty ? el.scrollHeight : 0;
+  }, [lastAdded, phoneLineEmpty, isPhoneTyping]);
 
   // Hero metric counts up when the query settles. The number is animated in the
   // target's display unit (kg or t) so the tween never crosses a unit boundary;
@@ -1534,104 +1607,66 @@ export function CommandShell() {
             compact={isPhoneTyping}
           />
 
-          {/* THE DAY'S TAPE — discovery tiles while both the tape and the line
-              are empty; otherwise the roll, growing upward onto the live line. */}
-          {queryHydrated && query.trim() === "" && phoneTapeRows.length === 0 ? (
-            <div
-              className="flex-1 min-h-0 overflow-y-auto px-[18px] pt-3 pb-2"
-              onClick={(e) => {
-                if (isPhoneTyping && !(e.target as HTMLElement).closest("button")) {
-                  inputRef.current?.blur();
-                }
-              }}
-            >
-              <ProfileDiscoveryTiles
-                compact
-                hideTitle
-                onSelectProfile={(prefix) => {
-                  haptic("tap");
-                  setQuery(prefix);
-                  markExternalValueChange();
-                  focusInputAtEnd();
-                }}
-                onTryDemo={() => {
-                  haptic("tap");
-                  setQuery(EXAMPLE_QUERY);
-                  markExternalValueChange();
-                }}
+          {/* THE SCALE DISPLAY — the answer on a dark slab at the top: the
+              live line, what was just added, or the readout at zero. */}
+          <div className="flex-shrink-0 pt-1">
+            {query.trim() !== "" ? (
+              <PhoneHero
+                p={p}
+                line={line}
+                query={query}
+                setQuery={setQuery}
+                mode={mode}
+                onSetMode={setModeOverride}
+                sym={sym}
+                heroVal={heroVal}
+                band={band}
+                rateIsUserSupplied={rateIsUserSupplied}
+                targetNote={targetNote}
+                compact={isPhoneTyping}
+                onOpenResult={() => setSheet("result")}
+                projectName={currentProject?.name ?? null}
+                saved={!!currentSavedEntry}
+                onPrimarySave={primarySave}
+                onOpenDestinations={openDestinations}
+                onCompare={doCompare}
+                onShare={shareLink}
+                onNew={newCalc}
+                onCopyAnswer={copyAnswer}
               />
-            </div>
-          ) : (
-            <div
-              className="flex min-h-0 flex-1 flex-col"
-              data-answer-area=""
-              onClick={(e) => {
-                if (isPhoneTyping && !(e.target as HTMLElement).closest("button")) {
-                  inputRef.current?.blur();
-                }
-              }}
-            >
-              <div
-                ref={phoneTapeScrollRef}
-                className="flex min-h-0 flex-1 flex-col overflow-y-auto"
-              >
-                <div className="flex-1" />
-                {phoneTapeRows.length === 0 && !isPhoneTyping && (
-                  <p className="px-5 pb-4 m-0 text-[13px] text-muted max-w-[300px]">
-                    {t("phone.tapeEmptyHint")}
-                  </p>
-                )}
-                <PhoneTape
-                  rows={phoneTapeRows}
-                  isWeight={isW}
-                  sym={sym}
-                  collapsed={isPhoneTyping}
-                  onLoadLine={loadQuery}
-                />
-              </div>
-              {query.trim() !== "" && (
-                <PhoneHero
-                  p={p}
-                  line={line}
-                  query={query}
-                  setQuery={setQuery}
-                  mode={mode}
-                  onSetMode={setModeOverride}
-                  sym={sym}
-                  heroVal={heroVal}
-                  band={band}
-                  rateIsUserSupplied={rateIsUserSupplied}
-                  targetNote={targetNote}
+            ) : lastAdded && !isPhoneTyping ? (
+              <PhoneAddedDisplay
+                added={lastAdded}
+                onSameAgain={() => startPhoneLine(lastAdded.query, false)}
+                onOtherLength={() => {
+                  if (lastAdded.stem) startPhoneLine(lastAdded.stem, true);
+                }}
+                onUndo={lastAdded.created.length > 0 ? undoPhoneAdd : null}
+              />
+            ) : (
+              queryHydrated && (
+                <PhoneEmptyDisplay
                   compact={isPhoneTyping}
-                  onOpenResult={() => setSheet("result")}
-                  projectName={currentProject?.name ?? null}
-                  saved={!!currentSavedEntry}
-                  onPrimarySave={primarySave}
-                  onOpenDestinations={openDestinations}
-                  onLogToSession={logToSession}
-                  onCompare={doCompare}
-                  onShare={shareLink}
-                  onNew={newCalc}
-                  onCopyAnswer={copyAnswer}
-                  tapeAfterText={tapeAfterText}
+                  onTry={() => startPhoneLine(EXAMPLE_QUERY, false)}
                 />
-              )}
-            </div>
-          )}
+              )
+            )}
+          </div>
 
-          {/* BOTTOM-DOCKED COMMAND DECK — 1-row suggestions + pinned operators
-              above the native <input>, sitting in the thumb zone or flush on
-              top of the native OS keyboard. */}
+          {/* THE MIDDLE — the next step while typing; otherwise the line's
+              words, the day's tape, and on an empty screen the shapes. */}
           <div
-            data-command-deck=""
-            className="flex-shrink-0"
-            style={{
-              background: "var(--surface)",
-              borderTop: "1px solid var(--border)",
+            ref={phoneTapeScrollRef}
+            data-answer-area=""
+            className="flex min-h-0 flex-1 flex-col overflow-y-auto"
+            onClick={(e) => {
+              if (isPhoneTyping && !(e.target as HTMLElement).closest("button")) {
+                inputRef.current?.blur();
+              }
             }}
           >
-            {isPhoneTyping && (
-              <PhoneSuggestionStrip
+            {isPhoneTyping ? (
+              <PhoneSuggestionGrid
                 sug={sug}
                 activeAlias={p.alias?.alias}
                 hideSave={isPhoneViewport}
@@ -1640,10 +1675,69 @@ export function CommandShell() {
                   onSuggest(item);
                   focusInputAtEnd();
                 }}
-                onOperator={onPhoneOperator}
                 onExit={focusInput}
               />
+            ) : (
+              <>
+                {query.trim() !== "" && (
+                  <PhoneLineChips
+                    query={query}
+                    complete={p.valid}
+                    onEdit={(item, token) => {
+                      setQuery(editLineToken(query, item, token));
+                      focusInputAtEnd();
+                    }}
+                    onOperator={onPhoneOperator}
+                  />
+                )}
+                {queryHydrated && query.trim() === "" && !lastAdded && (
+                  <PhoneShapeGrid
+                    onPick={(alias) => startPhoneLine(alias, true)}
+                    onAll={() => startPhoneLine("", true)}
+                  />
+                )}
+                <div className="pt-4">
+                  <PhoneTape
+                    rows={phoneTapeRows}
+                    isWeight={isW}
+                    sym={sym}
+                    collapsed={false}
+                    onLoadLine={(q) => {
+                      setLastAdded(null);
+                      loadQuery(q);
+                    }}
+                    flashKey={
+                      lastAdded && query.trim() === "" ? historyKey(lastAdded.query) : null
+                    }
+                    afterText={query.trim() !== "" ? tapeAfterText : null}
+                    onOpenAll={() => openLibrary("session")}
+                  />
+                </div>
+                {query.trim() === "" && !lastAdded && phoneTapeRows.length === 0 && (
+                  <PhoneRecentLines
+                    rows={phoneRecentRows}
+                    onLoad={(q) => {
+                      setLastAdded(null);
+                      loadQuery(q);
+                    }}
+                  />
+                )}
+              </>
             )}
+          </div>
+
+          {/* BOTTOM-DOCKED COMMAND DECK — the operators while typing, then the
+              native input with Add beside it, in the thumb zone or flush on
+              top of the OS keyboard. */}
+          <div
+            data-command-deck=""
+            className="flex-shrink-0"
+            style={{
+              background: "var(--surface)",
+              borderTop: "1px solid var(--border)",
+            }}
+          >
+            {isPhoneTyping && <PhoneOperatorRow onOperator={onPhoneOperator} />}
 
             <PhoneQueryLine
               inputRef={inputRef}
@@ -1653,12 +1747,16 @@ export function CommandShell() {
               sug={sug}
               isTyping={isPhoneTyping}
               keyboardOpen={visualViewport.keyboardOpen}
-              onFocusChange={setPhoneInputFocused}
+              onFocusChange={(focused) => {
+                setPhoneInputFocused(focused);
+                if (focused) setLastAdded(null);
+              }}
               onSuggest={(item) => {
                 onSuggest(item);
                 focusInputAtEnd();
               }}
               onClear={newCalc}
+              onAdd={phoneAdd}
             />
           </div>
         </div>

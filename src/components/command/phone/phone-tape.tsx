@@ -4,6 +4,7 @@ import { useMemo } from "react";
 import { useTranslations } from "next-intl";
 import { cmdParse, fsLength, fsMoney, fsWeight, fsWeightUnit } from "@ferroscale/metal-core";
 import type { CommandParseResult } from "@ferroscale/metal-core";
+import { historyKey } from "@/lib/command/history";
 import { formatCommandParseName } from "../command-copy";
 
 type ParserSettings = Parameters<typeof cmdParse>[1];
@@ -45,6 +46,9 @@ export function PhoneTape({
   sym,
   collapsed,
   onLoadLine,
+  flashKey,
+  afterText,
+  onOpenAll,
 }: {
   rows: PhoneTapeRow[];
   isWeight: boolean;
@@ -52,6 +56,12 @@ export function PhoneTape({
   /** Typing mode: only the newest line and the total. */
   collapsed: boolean;
   onLoadLine: (q: string) => void;
+  /** The line that has just been added: it flashes once and says New. */
+  flashKey?: string | null;
+  /** What the tape will read once the live line is added, if there is one. */
+  afterText?: string | null;
+  /** Opens the whole session. */
+  onOpenAll?: () => void;
 }) {
   const t = useTranslations("command");
   if (rows.length === 0) return null;
@@ -64,6 +74,22 @@ export function PhoneTape({
 
   return (
     <div data-phone-tape="" className="px-5 flex-shrink-0">
+      {!collapsed && (
+        <div className="flex items-baseline justify-between gap-3 pb-1.5">
+          <span className="fs-track-label text-[10px] font-bold uppercase text-muted">
+            {t("phone.todaysTape")}
+          </span>
+          {onOpenAll && (
+            <button
+              type="button"
+              onClick={onOpenAll}
+              className="min-h-[32px] p-0 bg-transparent border-0 cursor-pointer text-[12px] font-semibold text-foreground-secondary"
+            >
+              {t("phone.allLines")}
+            </button>
+          )}
+        </div>
+      )}
       <ul className="m-0 p-0 list-none">
         {visible.map(({ q, rp }) => {
           const name = formatCommandParseName(t, rp) ?? rp.name ?? q;
@@ -73,8 +99,13 @@ export function PhoneTape({
           const secondary = isWeight
             ? moneyText(rp.totalAmount ?? 0)
             : kgText(rp.totalKg ?? 0);
+          const fresh = flashKey != null && historyKey(q) === flashKey;
           return (
-            <li key={q} style={{ borderTop: "1px solid var(--border-faint)" }}>
+            <li
+              key={q}
+              className={fresh ? "fs-flash" : undefined}
+              style={{ borderTop: "1px solid var(--border-faint)" }}
+            >
               <button
                 type="button"
                 onMouseDown={(e) => e.preventDefault()}
@@ -96,7 +127,20 @@ export function PhoneTape({
                 ) : (
                   <>
                     <span className="min-w-0">
-                      <span className="block text-[15px] font-semibold truncate">{name}</span>
+                      <span className="flex items-center gap-2 text-[15px] font-semibold">
+                        <span className="truncate">{name}</span>
+                        {fresh && (
+                          <span
+                            className="fs-track-label font-mono text-[9px] font-bold uppercase px-1.5 py-0.5 flex-shrink-0"
+                            style={{
+                              color: "var(--accent-text)",
+                              border: "1px solid var(--accent-border)",
+                            }}
+                          >
+                            {t("phone.newRow")}
+                          </span>
+                        )}
+                      </span>
                       <span className="block font-mono text-[12px] text-muted mt-0.5">
                         {lineFormula(rp)}
                       </span>
@@ -130,6 +174,11 @@ export function PhoneTape({
             : `${moneyText(sumAmount)} · ${kgText(sumKg)}`}
         </span>
       </div>
+      {afterText && !collapsed && (
+        <div className="-mt-2 pb-4 font-mono text-[12px] text-muted text-right">
+          {t("phone.afterThisLine", { value: afterText })}
+        </div>
+      )}
     </div>
   );
 }
