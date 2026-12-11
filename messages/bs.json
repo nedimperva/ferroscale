@@ -334,8 +334,7 @@
     },
     "nearby": {
       "title": "Slične dimenzije",
-      "pickAria": "Koristi {label} umjesto toga",
-      "scrubberAria": "Susjedne dimenzije u ovoj porodici"
+      "pickAria": "Koristi {label} umjesto toga"
     },
     "profiles": {
       "round": "Okruglo",

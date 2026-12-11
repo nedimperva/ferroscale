@@ -334,8 +334,7 @@
     },
     "nearby": {
       "title": "Nearby sizes",
-      "pickAria": "Use {label} instead",
-      "scrubberAria": "Adjacent sizes in this family"
+      "pickAria": "Use {label} instead"
     },
     "profiles": {
       "round": "Round",
