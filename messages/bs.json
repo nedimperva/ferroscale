@@ -143,6 +143,7 @@
       "pick": "izaberi",
       "save": "sačuvaj",
       "recall": "vrati",
+      "actions": "radnje",
       "shortcuts": "prečice"
     },
     "help": {
@@ -172,6 +173,7 @@
         "save": "Sačuvaj (ponovni pritisak uklanja)",
         "compare": "Dodaj za poređenje",
         "new": "Novi izračun",
+        "actions": "Otvori radnje za ovu liniju",
         "clear": "Očisti liniju",
         "backspace": "Na praznoj liniji vraća zadnji čip"
       }
@@ -290,10 +292,35 @@
       "addAnotherItem": "Dodaj još jednu stavku (+)",
       "todaysTape": "Današnja traka",
       "tapeTotal": "Ukupno · {count}",
-      "afterThisLine": "Traka nakon ove linije: {value}",
       "addToTapeAction": "Dodaj na traku",
       "tapeEmptyHint": "Linije koje dodate na traku slažu se ovdje i same se sabiraju.",
-      "loadLine": "Učitaj {line}"
+      "loadLine": "Učitaj {line}",
+      "today": "Danas",
+      "emptyPrompt": "Upišite liniju kako biste je rekli, ili dodirnite oblik ispod.",
+      "tryIt": "Isprobaj",
+      "startWithShape": "Počnite oblikom",
+      "allShapes": "Svi oblici",
+      "yourLines": "Vaše linije",
+      "length": "Dužina",
+      "opItem": "stavka",
+      "opPrice": "cijena",
+      "opPieces": "kom",
+      "add": "Dodaj",
+      "onTheTape": "{line} je na traci",
+      "nextLine": "Sljedeća linija? Dodirnite jednu da krenete od nje.",
+      "sameAgain": "Isto ponovo",
+      "otherLength": "{name}, druga dužina",
+      "takenOff": "Skinuto s trake",
+      "newRow": "Novo",
+      "mostUsedFirst": "najkorištenije prvo",
+      "allLines": "Sve linije"
+    },
+    "palette": {
+      "breakdown": "Razrada",
+      "actions": "Radnje",
+      "addToTape": "Dodaj na traku",
+      "addToPut": "čeka Dodaj",
+      "totalAfterAdd": "Ukupno nakon Dodaj · {count}"
     },
     "telemetry": {
       "linear": "Po metru",

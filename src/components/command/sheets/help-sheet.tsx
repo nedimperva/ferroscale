@@ -21,6 +21,7 @@ const SHORTCUTS: { keys: string; key: string }[] = [
   { keys: "⌘S", key: "save" },
   { keys: "⌘⏎", key: "compare" },
   { keys: "⌘K", key: "new" },
+  { keys: "⌘J", key: "actions" },
   { keys: "Esc", key: "clear" },
   { keys: "⌫", key: "backspace" },
 ];
