@@ -191,9 +191,54 @@ export function DeskCalcView({
         setMoreOpen(false);
       }
     };
+    const handleKey = (e: KeyboardEvent) => {
+      if (e.key !== "Escape") return;
+      e.preventDefault();
+      e.stopPropagation();
+      setMoreOpen(false);
+      focusInputAtEnd();
+    };
     window.addEventListener("mousedown", handleDown);
-    return () => window.removeEventListener("mousedown", handleDown);
-  }, [moreOpen]);
+    // Capture, so Esc closes the menu and never reaches the bar, where it
+    // would clear the line.
+    window.addEventListener("keydown", handleKey, true);
+    // Land on the first action, so ⌘J then ↓/↵ works without the mouse.
+    const raf = requestAnimationFrame(() => {
+      moreMenuRef.current?.querySelector<HTMLButtonElement>("[data-palette-action]")?.focus();
+    });
+    return () => {
+      cancelAnimationFrame(raf);
+      window.removeEventListener("mousedown", handleDown);
+      window.removeEventListener("keydown", handleKey, true);
+    };
+  }, [moreOpen, focusInputAtEnd]);
+
+  function runPaletteAction(id: "tape" | "compare" | "item" | "share" | "new") {
+    setMoreOpen(false);
+    if (id === "tape") onLogSession();
+    else if (id === "compare") onCompareCurrent();
+    else if (id === "share") onShareLink();
+    else if (id === "new") onNew();
+    else {
+      setQuery((q) => cmdAppendLineItem(q));
+      focusInputAtEnd();
+    }
+  }
+
+  // ⌘J (Ctrl+J) opens the actions for the finished line. ⌘K stays
+  // "new calculation", which people and the tests already rely on.
+  const lineValid = p.valid;
+  useEffect(() => {
+    const handleKey = (e: KeyboardEvent) => {
+      if (!(e.metaKey || e.ctrlKey) || e.altKey || e.shiftKey) return;
+      if (e.key.toLowerCase() !== "j") return;
+      e.preventDefault();
+      if (!lineValid) return;
+      setMoreOpen((v) => !v);
+    };
+    window.addEventListener("keydown", handleKey);
+    return () => window.removeEventListener("keydown", handleKey);
+  }, [lineValid]);
 
   useEffect(() => {
     if (!defaultsOpen) return;
@@ -474,8 +519,10 @@ export function DeskCalcView({
           className="relative flex items-center gap-2 flex-wrap cursor-text"
           style={{
             minHeight: 50,
-            border: "1.5px solid var(--foreground)",
-            background: "var(--background)",
+            border: "1px solid var(--border-strong)",
+            borderRadius: 12,
+            background: "var(--surface-raised)",
+            boxShadow: "0 1px 2px rgba(16,17,20,0.05), 0 6px 18px -12px rgba(16,17,20,0.25)",
             padding: "8px 12px",
           }}
         >
@@ -881,12 +928,11 @@ export function DeskCalcView({
               paired secondary readout swaps modes directly. */}
           {query.trim() !== "" && (
           <div
-            className="flex-shrink-0 flex flex-col fs-datum-rule"
+            data-palette-answer=""
+            className="flex-shrink-0 flex flex-col fs-pal-card"
             style={{
-              background: "var(--surface)",
-              borderLeft: "1px solid var(--border)",
-              borderRight: "1px solid var(--border)",
-              borderBottom: "1px solid var(--border)",
+              overflow: "visible",
+              boxShadow: "0 1px 2px rgba(16,17,20,0.04), 0 10px 28px -18px rgba(16,17,20,0.3)",
             }}
           >
             <div className="px-5 pt-4 pb-4">
@@ -947,7 +993,7 @@ export function DeskCalcView({
                       fontWeight: 500,
                       lineHeight: 0.88,
                       letterSpacing: "-0.045em",
-                      color: heroVal === "—" ? "var(--muted-faint)" : "var(--foreground)",
+                      color: heroVal === "—" ? "var(--muted-faint)" : "var(--accent-text)",
                     }}
                   >
                     {heroVal}
@@ -1294,7 +1340,8 @@ export function DeskCalcView({
               </div>
             )}
 
-            {/* ACTION STRIP */}
+            {/* ACTION STRIP — the two everyday actions, then every action
+                in one palette list (⌘J). */}
             <div
               className="flex items-center gap-2 flex-wrap px-4 py-2.5"
               style={{ borderTop: "1px solid var(--border-faint)" }}
@@ -1313,7 +1360,7 @@ export function DeskCalcView({
                 disabled={!p.valid}
                 title={t("common.copySummary")}
                 aria-label={t("common.copySummary")}
-                className="inline-flex items-center gap-[7px] text-[13px] font-medium whitespace-nowrap"
+                className="fs-pal-control inline-flex items-center gap-[7px] text-[13px] font-medium whitespace-nowrap"
                 style={{
                   padding: "7px 14px",
                   border: "1px solid var(--border)",
@@ -1331,63 +1378,93 @@ export function DeskCalcView({
                   type="button"
                   onClick={() => setMoreOpen((v) => !v)}
                   disabled={!p.valid}
-                  title={t("common.more")}
+                  title={`${t("common.more")} (⌘J)`}
                   aria-label={t("common.more")}
                   aria-expanded={moreOpen}
-                  className="inline-flex items-center justify-center"
+                  aria-keyshortcuts="Meta+J Control+J"
+                  className="fs-pal-control inline-flex items-center gap-2 text-[13px] font-medium"
                   style={{
-                    width: 34,
                     height: 34,
+                    padding: "0 10px 0 12px",
                     border: "1px solid var(--border)",
                     background: moreOpen ? "var(--surface-inset)" : "var(--surface-raised)",
                     color: p.valid ? "var(--foreground)" : "var(--muted)",
                     cursor: p.valid ? "pointer" : "default",
                   }}
                 >
-                  <svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
-                    <circle cx="12" cy="12" r="2" />
-                    <circle cx="19" cy="12" r="2" />
-                    <circle cx="5" cy="12" r="2" />
-                  </svg>
+                  <span aria-hidden="true">{t("palette.actions")}</span>
+                  <kbd
+                    aria-hidden="true"
+                    className="fs-pal-pill font-mono text-[10.5px] text-muted"
+                    style={{ padding: "1px 7px", background: "var(--surface-inset)" }}
+                  >
+                    ⌘J
+                  </kbd>
                 </button>
                 {moreOpen && (
                   <div
-                    className="absolute right-0 bottom-full mb-1 flex flex-col py-1 border border-[var(--border)] bg-[var(--surface)] shadow-md z-20 min-w-[170px]"
-                    style={{ borderRadius: 0 }}
+                    data-palette-actions=""
+                    className="fs-pal-card absolute right-0 bottom-full mb-2 flex flex-col p-1.5 z-20 min-w-[260px]"
+                    style={{
+                      boxShadow: "0 18px 40px -16px rgba(16,17,20,0.35), 0 2px 6px rgba(16,17,20,0.08)",
+                    }}
+                    onKeyDown={(e) => {
+                      if (e.key !== "ArrowDown" && e.key !== "ArrowUp") return;
+                      e.preventDefault();
+                      const items = Array.from(
+                        e.currentTarget.querySelectorAll<HTMLButtonElement>("[data-palette-action]"),
+                      );
+                      const at = items.indexOf(document.activeElement as HTMLButtonElement);
+                      const step = e.key === "ArrowDown" ? 1 : -1;
+                      items[(at + step + items.length) % items.length]?.focus();
+                    }}
                   >
-                    <button
-                      type="button"
-                      onClick={() => {
-                        setMoreOpen(false);
-                        onCompareCurrent();
-                      }}
-                      className="flex items-center gap-2 px-3 py-2 text-[12px] text-left hover:bg-[var(--surface-raised)] text-[var(--foreground)] border-0 bg-transparent cursor-pointer"
+                    <span
+                      className="px-2.5 pt-1.5 pb-1 font-mono text-[10px] uppercase text-muted-faint"
+                      style={{ letterSpacing: 1.2 }}
                     >
-                      <DeskIcon name="compare" />
-                      {t("common.compare")}
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => {
-                        setMoreOpen(false);
-                        setQuery((q) => cmdAppendLineItem(q));
-                      }}
-                      className="flex items-center gap-2 px-3 py-2 text-[12px] text-left hover:bg-[var(--surface-raised)] text-[var(--foreground)] border-0 bg-transparent cursor-pointer"
-                    >
-                      <span className="font-mono text-sm leading-none">+</span>
-                      {t("desktop.anotherItem")}
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => {
-                        setMoreOpen(false);
-                        onShareLink();
-                      }}
-                      className="flex items-center gap-2 px-3 py-2 text-[12px] text-left hover:bg-[var(--surface-raised)] text-[var(--foreground)] border-0 bg-transparent cursor-pointer"
-                    >
-                      <DeskIcon name="link" stroke="currentColor" />
-                      {t("common.shareLink")}
-                    </button>
+                      {t("palette.actions")}
+                    </span>
+                    {(
+                      [
+                        { id: "tape", glyph: "↵", label: t("palette.addToTape"), keys: "↵" },
+                        { id: "compare", glyph: null, label: t("common.compare"), keys: "⌘↵" },
+                        { id: "item", glyph: "+", label: t("desktop.anotherItem"), keys: null },
+                        { id: "share", glyph: null, label: t("common.shareLink"), keys: null },
+                        { id: "new", glyph: "⌫", label: t("help.shortcut.new"), keys: "⌘K" },
+                      ] as const
+                    ).map((a) => (
+                      <button
+                        key={a.id}
+                        type="button"
+                        data-palette-action={a.id}
+                        onClick={() => runPaletteAction(a.id)}
+                        className="fs-pal-row fs-pal-control flex items-center gap-2.5 px-2.5 py-2 text-[13px] text-left text-[var(--foreground)] border-0 bg-transparent cursor-pointer"
+                      >
+                        <span
+                          aria-hidden="true"
+                          className="fs-pal-tile inline-flex items-center justify-center flex-shrink-0 text-muted"
+                          style={{ width: 26, height: 26 }}
+                        >
+                          {a.id === "compare" ? (
+                            <DeskIcon name="compare" />
+                          ) : a.id === "share" ? (
+                            <DeskIcon name="link" stroke="currentColor" />
+                          ) : (
+                            <span className="font-mono text-sm leading-none">{a.glyph}</span>
+                          )}
+                        </span>
+                        <span className="flex-1">{a.label}</span>
+                        {a.keys && (
+                          <kbd
+                            aria-hidden="true"
+                            className="font-mono text-[10.5px] text-muted-faint"
+                          >
+                            {a.keys}
+                          </kbd>
+                        )}
+                      </button>
+                    ))}
                   </div>
                 )}
               </div>
@@ -1403,15 +1480,11 @@ export function DeskCalcView({
           {/* ADDING-MACHINE SESSION LEDGER — elevated paper sheet with 2px ink
               header rule and double-ruled accounting total footer. */}
           <div
-            className={`flex flex-col ${compact ? "flex-shrink-0" : "flex-1 min-h-0"}`}
-            style={{
-              background: "var(--surface)",
-              border: "1px solid var(--border)",
-            }}
+            className={`fs-pal-card flex flex-col overflow-hidden ${compact ? "flex-shrink-0" : "flex-1 min-h-0"}`}
           >
             <div
               className="flex items-baseline gap-2.5 px-4 py-2.5 flex-shrink-0"
-              style={{ borderBottom: "2px solid var(--foreground)" }}
+              style={{ borderBottom: "1px solid var(--border)" }}
             >
               <SectionLabel as="h2">{t("desktop.session")}</SectionLabel>
               <span className="font-mono text-[10px] text-muted-faint">

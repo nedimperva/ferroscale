@@ -143,6 +143,7 @@
       "pick": "pick",
       "save": "save",
       "recall": "recall",
+      "actions": "actions",
       "shortcuts": "shortcuts"
     },
     "help": {
@@ -172,6 +173,7 @@
         "save": "Save (press again to unsave)",
         "compare": "Add to compare",
         "new": "New calculation",
+        "actions": "Open the actions for this line",
         "clear": "Clear the line",
         "backspace": "On an empty line, pull the last chip back"
       }

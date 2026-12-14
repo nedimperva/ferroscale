@@ -143,6 +143,7 @@
       "pick": "izaberi",
       "save": "sačuvaj",
       "recall": "vrati",
+      "actions": "radnje",
       "shortcuts": "prečice"
     },
     "help": {
@@ -172,6 +173,7 @@
         "save": "Sačuvaj (ponovni pritisak uklanja)",
         "compare": "Dodaj za poređenje",
         "new": "Novi izračun",
+        "actions": "Otvori radnje za ovu liniju",
         "clear": "Očisti liniju",
         "backspace": "Na praznoj liniji vraća zadnji čip"
       }
