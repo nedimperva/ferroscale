@@ -133,6 +133,7 @@ export function commandKeyHints(ctx: {
   });
   if (ctx.suggestionCount > 1) hints.push({ keys: "⌥1–9", labelKey: "pick" });
   if (ctx.valid) hints.push({ keys: "⌘S", labelKey: "save" });
+  if (ctx.valid) hints.push({ keys: "⌘J", labelKey: "actions" });
   if (ctx.historyLength > 0) hints.push({ keys: "↑", labelKey: "recall" });
   hints.push({ keys: "?", labelKey: "shortcuts" });
   return hints;
