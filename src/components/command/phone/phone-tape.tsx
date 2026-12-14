@@ -4,6 +4,7 @@ import { useMemo } from "react";
 import { useTranslations } from "next-intl";
 import { cmdParse, fsLength, fsMoney, fsWeight, fsWeightUnit } from "@ferroscale/metal-core";
 import type { CommandParseResult } from "@ferroscale/metal-core";
+import { haptic } from "@/lib/haptics";
 import { historyKey } from "@/lib/command/history";
 import { formatCommandParseName } from "../command-copy";
 
@@ -56,6 +57,7 @@ export function PhoneTape({
   onLoadLine,
   flashKey,
   pending,
+  onAdd,
   onOpenAll,
 }: {
   rows: PhoneTapeRow[];
@@ -68,6 +70,8 @@ export function PhoneTape({
   flashKey?: string | null;
   /** The finished line in the bar, not on the tape yet. */
   pending?: PhoneTapePending | null;
+  /** Put the waiting line on the tape: the Add button on that line. */
+  onAdd?: () => void;
   /** Opens the whole session. */
   onOpenAll?: () => void;
 }) {
@@ -179,7 +183,7 @@ export function PhoneTape({
           {waiting && (
             <li
               data-tape-pending=""
-              className="flex items-center gap-2.5 min-h-[54px] px-3.5"
+              className="flex items-center gap-2.5 min-h-[56px] pl-3.5 pr-2"
               style={{
                 background: "var(--surface-inset)",
                 borderTop: rows.length > 0 ? "1px solid var(--border-faint)" : undefined,
@@ -190,18 +194,31 @@ export function PhoneTape({
                 <span className="block text-[14px] font-medium truncate">
                   {waiting.name}
                 </span>
-                <span className="block font-mono text-[12px] mt-0.5 truncate" style={{ color: "var(--accent-text)" }}>
-                  {waiting.detail} · {t("palette.addToPut")}
+                <span className="block font-mono text-[12px] text-muted mt-0.5 truncate">
+                  <span style={{ color: "var(--accent)" }}>{primaryOf(waiting)}</span>
+                  {" · "}
+                  {waiting.detail}
+                  {onAdd ? null : ` · ${t("palette.addToPut")}`}
                 </span>
               </span>
-              <span className="text-right flex-shrink-0">
-                <span className="block font-mono text-[14px] font-medium" style={{ color: "var(--accent)" }}>
-                  {primaryOf(waiting)}
-                </span>
-                <span className="block font-mono text-[11px] text-muted mt-0.5">
-                  {secondaryOf(waiting)}
-                </span>
-              </span>
+              {onAdd && (
+                <button
+                  type="button"
+                  data-tape-add=""
+                  onClick={() => {
+                    haptic("tap");
+                    onAdd();
+                  }}
+                  aria-label={t("aria.addToSession")}
+                  className="fs-pal-control inline-flex items-center gap-1.5 h-10 px-3.5 flex-shrink-0 font-semibold text-[15px] whitespace-nowrap cursor-pointer border-0 transition-opacity active:opacity-85"
+                  style={{ background: "var(--action)", color: "var(--action-contrast)" }}
+                >
+                  <span className="font-mono text-[17px] leading-none" aria-hidden="true">
+                    +
+                  </span>
+                  {t("phone.add")}
+                </button>
+              )}
             </li>
           )}
         </ul>

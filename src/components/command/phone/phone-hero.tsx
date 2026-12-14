@@ -95,6 +95,7 @@ export function PhoneHero({
   saved,
   onPrimarySave,
   onCopyAnswer,
+  actions,
 }: {
   p: CommandParseResult;
   line: CommandLine;
@@ -114,6 +115,8 @@ export function PhoneHero({
   saved: boolean;
   onPrimarySave: () => void;
   onCopyAnswer: () => void;
+  /** The ··· actions menu, beside Save in the card's header. */
+  actions?: React.ReactNode;
 }) {
   const t = useTranslations("command");
   const isW = mode === "weight";
@@ -376,13 +379,14 @@ export function PhoneHero({
           </span>
           {spec && <span className="block text-[12px] text-muted truncate">{spec}</span>}
         </span>
-        <span className="flex-shrink-0 -mr-2">
+        <span className="flex-shrink-0 -mr-2 flex items-center gap-1">
           <PhoneSaveButton
             projectName={projectName}
             saved={saved}
             disabled={!p.calc}
             onPrimary={onPrimarySave}
           />
+          {actions}
         </span>
       </div>
 

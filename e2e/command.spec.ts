@@ -347,16 +347,18 @@ test.describe("Phone fold (390x844)", () => {
   }) => {
     await page.goto(DEMO_LINK);
     await expect(page.locator('[data-phone-hero="full"][data-valid="true"]')).toBeVisible();
-    // Before Add, today's tape shows the line waiting and the total it would make.
+    // Before Add, today's tape shows the line waiting, with Add on it, and the total it would make.
     const tape = page.locator("[data-phone-tape]");
-    await expect(tape.locator("[data-tape-pending]")).toContainText("waits for Add");
+    await expect(
+      tape.locator("[data-tape-pending]").getByRole("button", { name: "Add this line to the session" }),
+    ).toBeVisible();
     await expect(tape.locator("[data-tape-total]")).toContainText("Total after Add · 1");
 
-    // Add and ··· sit on their own row under the input, so the line keeps the bar's width.
-    const addButton = page.getByRole("button", { name: "Add this line to the session" });
-    const lineBox = (await page.locator("[data-query-line]").boundingBox())!;
-    const addBox = (await addButton.boundingBox())!;
-    expect(addBox.y).toBeGreaterThanOrEqual(lineBox.y + lineBox.height - 1);
+    // Add sits on the waiting line in the tape, so the bar is only the input.
+    const addButton = tape.locator("[data-tape-pending]").getByRole("button", {
+      name: "Add this line to the session",
+    });
+    await expect(page.locator("[data-query-line]").getByRole("button", { name: /Add/ })).toHaveCount(0);
 
     await addButton.click();
     await expect(tape).toBeVisible();

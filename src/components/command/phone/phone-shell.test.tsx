@@ -5,8 +5,8 @@ import { renderCommandShell } from "@/test/render-command";
 
 /**
  * The phone shell as a command palette: the empty screen, the answer card with
- * today's tape under it, the actions menu and Add on the bar, and what Add
- * leaves behind.
+ * its actions menu, today's tape under it with Add on the waiting line, and
+ * what Add leaves behind.
  */
 describe("phone shell", { timeout: 15_000 }, () => {
   afterEach(() => {
@@ -26,7 +26,7 @@ describe("phone shell", { timeout: 15_000 }, () => {
     await waitFor(() => expect(phoneInput().value).toBe("shs"));
   });
 
-  it("shows the answer with today's tape under it, the line waiting for Add", async () => {
+  it("shows the answer with today's tape under it, Add on the waiting line", async () => {
     await renderCommandShell({ width: 390, query: "hea120 6m x2" });
     await waitFor(() =>
       expect(document.querySelector('[data-phone-hero="full"][data-valid="true"]')).not.toBeNull(),
@@ -34,7 +34,10 @@ describe("phone shell", { timeout: 15_000 }, () => {
     const pending = document.querySelector("[data-phone-tape] [data-tape-pending]") as HTMLElement;
     expect(pending).not.toBeNull();
     expect(pending.textContent).toContain("HEA 120");
-    expect(pending.textContent).toContain("waits for Add");
+    expect(pending.querySelector('[aria-label="Add this line to the session"]')).not.toBeNull();
+    expect(
+      document.querySelector('[data-query-line] [aria-label="Add this line to the session"]'),
+    ).toBeNull();
     expect(document.querySelector("[data-phone-tape] [data-tape-total]")?.textContent).toContain(
       "Total after Add · 1",
     );

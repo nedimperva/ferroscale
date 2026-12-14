@@ -1657,6 +1657,9 @@ export function CommandShell() {
                 saved={!!currentSavedEntry}
                 onPrimarySave={primarySave}
                 onCopyAnswer={copyAnswer}
+                actions={
+                  <RowMenu size={36} soft ariaLabel={t("common.more")} items={phoneActions} />
+                }
               />
             ) : lastAdded && !isPhoneTyping ? (
               <PhoneAddedDisplay
@@ -1722,6 +1725,7 @@ export function CommandShell() {
                       lastAdded && query.trim() === "" ? historyKey(lastAdded.query) : null
                     }
                     pending={phoneTapePending}
+                    onAdd={phoneAdd}
                     onOpenAll={() => openLibrary("session")}
                   />
                 </div>
@@ -1765,15 +1769,6 @@ export function CommandShell() {
                 focusInputAtEnd();
               }}
               onClear={newCalc}
-              onAdd={phoneAdd}
-              actions={
-                <RowMenu
-                  size={40}
-                  soft
-                  ariaLabel={t("common.more")}
-                  items={phoneActions}
-                />
-              }
             />
           </div>
         </div>
