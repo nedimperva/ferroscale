@@ -53,13 +53,14 @@ export function PhoneQueryLine({
   onSuggest: (item: CommandSuggestionItem) => void;
   onClear: () => void;
   /**
-   * Put the line on the tape. Shown while reading, beside the input, in ink:
+   * Put the line on the tape. Shown while reading, on its own row under the
+   * input so the line keeps the full width, in ink:
    * the answer above is the one terracotta thing on screen, and the button
    * that acts on it should not compete with it. Hidden while typing so the
    * input has the width.
    */
   onAdd: () => void;
-  /** The ··· actions menu, beside Add while reading. */
+  /** The ··· actions menu, beside Add on the row under the input while reading. */
   actions?: React.ReactNode;
 }) {
   const locale = useLocale();
@@ -69,6 +70,8 @@ export function PhoneQueryLine({
     placeholderExamples(locale),
     placeholderShown,
   );
+
+  const showActions = !isTyping && query.trim() !== "";
 
   useLayoutEffect(() => {
     const el = inputRef.current;
@@ -89,8 +92,8 @@ export function PhoneQueryLine({
       }}
     >
     <div
-      data-query-line=""
-      className={`fs-pal-card flex items-start gap-2 pr-1.5 ${isTyping ? "pl-3" : "pl-3.5"}`}
+      data-query-bar=""
+      className="fs-pal-card flex flex-col"
       style={{
         minHeight: 50,
         borderRadius: 16,
@@ -98,6 +101,12 @@ export function PhoneQueryLine({
         borderColor: isTyping ? "var(--accent)" : "var(--border)",
         transition: "border-color var(--motion-fast) ease",
       }}
+    >
+    {/* The input row has the whole width of the bar: Add and ··· sit on a row
+        of their own under it, so a long line never wraps around them. */}
+    <div
+      data-query-line=""
+      className={`flex items-start gap-2 pr-1.5 ${isTyping ? "pl-3" : "pl-3.5"}`}
     >
       <span
         className="flex items-center justify-center font-mono text-[17px] font-bold flex-shrink-0 mt-[14px]"
@@ -173,9 +182,15 @@ export function PhoneQueryLine({
         </button>
       )}
 
-      {!isTyping && query.trim() !== "" && actions}
+    </div>
 
-      {!isTyping && query.trim() !== "" && (
+      {showActions && (
+        <div
+          data-query-actions=""
+          className="flex items-center justify-end gap-2 px-1.5 pt-1.5 pb-1.5"
+          style={{ borderTop: "1px solid var(--border-faint)" }}
+        >
+          {actions}
         <button
           type="button"
           onMouseDown={(e) => e.preventDefault()}
@@ -185,7 +200,7 @@ export function PhoneQueryLine({
           }}
           disabled={!p.valid}
           aria-label={t("aria.addToSession")}
-          className="fs-pal-control inline-flex items-center gap-1.5 h-10 px-3.5 mt-[4px] mb-[4px] flex-shrink-0 font-semibold text-[15px] whitespace-nowrap cursor-pointer border-0 disabled:cursor-default transition-opacity active:opacity-85"
+          className="fs-pal-control inline-flex items-center gap-1.5 h-10 px-4 flex-shrink-0 font-semibold text-[15px] whitespace-nowrap cursor-pointer border-0 disabled:cursor-default transition-opacity active:opacity-85"
           style={{
             background: p.valid ? "var(--action)" : "var(--border)",
             color: p.valid ? "var(--action-contrast)" : "var(--muted)",
@@ -196,6 +211,7 @@ export function PhoneQueryLine({
           </span>
           {t("phone.add")}
         </button>
+        </div>
       )}
     </div>
     </div>

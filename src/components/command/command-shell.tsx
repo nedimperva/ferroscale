@@ -1767,13 +1767,12 @@ export function CommandShell() {
               onClear={newCalc}
               onAdd={phoneAdd}
               actions={
-                <span className="mt-[4px] flex-shrink-0">
-                  <RowMenu
-                    size={40}
-                    ariaLabel={t("common.more")}
-                    items={phoneActions}
-                  />
-                </span>
+                <RowMenu
+                  size={40}
+                  soft
+                  ariaLabel={t("common.more")}
+                  items={phoneActions}
+                />
               }
             />
           </div>

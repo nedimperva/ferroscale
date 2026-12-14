@@ -352,7 +352,13 @@ test.describe("Phone fold (390x844)", () => {
     await expect(tape.locator("[data-tape-pending]")).toContainText("waits for Add");
     await expect(tape.locator("[data-tape-total]")).toContainText("Total after Add · 1");
 
-    await page.getByRole("button", { name: "Add this line to the session" }).click();
+    // Add and ··· sit on their own row under the input, so the line keeps the bar's width.
+    const addButton = page.getByRole("button", { name: "Add this line to the session" });
+    const lineBox = (await page.locator("[data-query-line]").boundingBox())!;
+    const addBox = (await addButton.boundingBox())!;
+    expect(addBox.y).toBeGreaterThanOrEqual(lineBox.y + lineBox.height - 1);
+
+    await addButton.click();
     await expect(tape).toBeVisible();
     await expect(tape.locator("[data-tape-pending]")).toHaveCount(0);
     await expect(tape.locator("[data-tape-total]")).toContainText("Total · 1");

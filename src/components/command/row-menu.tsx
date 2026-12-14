@@ -36,11 +36,14 @@ export function RowMenu({
   ariaLabel,
   align = "end",
   size = 30,
+  soft = false,
 }: {
   items: RowMenuItem[];
   ariaLabel?: string;
   align?: "start" | "end";
   size?: number;
+  /** Rounded trigger and panel, for the command palette's soft surfaces. */
+  soft?: boolean;
 }) {
   const t = useTranslations("command");
   const [open, setOpen] = useState(false);
@@ -173,6 +176,7 @@ export function RowMenu({
         role="menu"
         className="fixed z-[60] rounded-none overflow-hidden"
         style={{
+          borderRadius: soft ? 12 : 0,
           top: position.top,
           left: position.left,
           width: MENU_WIDTH,
@@ -221,6 +225,7 @@ export function RowMenu({
         style={{
           width: size,
           height: size,
+          borderRadius: soft ? 10 : 0,
           border: size >= 40 ? "1px solid var(--border)" : "1px solid var(--border-faint)",
           background: open ? "var(--surface-inset)" : "var(--surface)",
           color: size >= 40 ? "var(--foreground-secondary)" : "var(--muted)",
