@@ -4,7 +4,6 @@ import type React from "react";
 import { useRef } from "react";
 import { useTranslations } from "next-intl";
 import {
-  cmdAppendLineItem,
   fsKgm,
   fsLength,
   fsMoney,
@@ -12,7 +11,6 @@ import {
   fsWeightUnit,
 } from "@ferroscale/metal-core";
 import type { CommandLine, CommandParseResult } from "@ferroscale/metal-core";
-import { haptic } from "@/lib/haptics";
 import {
   applyIssueSuggestion,
   formatAvailability,
@@ -27,12 +25,9 @@ import {
   StockBadge,
   TargetBadge,
 } from "../command-atoms";
-import { RowMenu } from "../row-menu";
 import type { MassBand } from "../mass-band";
 import type { TargetNote } from "../target-note";
 import { CommandGlyph } from "../command-glyph";
-import { ProfileDrawing } from "../profile-drawing";
-import { findSteppableLength, nudgeItemLength, nudgeItemQty } from "../command-nudge";
 
 // JetBrains Mono at medium 500 carries authoritative instrument weight at
 // display scale without looking heavy or reflowing during count-up.
@@ -73,15 +68,14 @@ function useLongPress(onLongPress: () => void) {
 }
 
 /**
- * The phone's answer, shown like the readout on a scale: a dark slab at the top
- * of the screen, so the number is the first thing the eye lands on and never
- * sits at the foot of an empty page.
- * - Reading (`compact === false`): name and grade with Save and ··· beside
- *   them, the drawing of the section beside the figure, the price swap, the
- *   formula, and − / + steppers for the length and the pieces.
+ * The phone's answer as the first row of the command palette: a card with
+ * what it is, the figure in the accent, the other metric and the formula.
+ * - Reading (`compact === false`): name, grade and length with Save beside
+ *   them, the figure (tap for the full breakdown, hold to copy), the swap to
+ *   the other metric and the formula. The breakdown is the list under it.
  * - Typing (`compact === true`): one row of what it is and the figure, so the
  *   OS keyboard has room.
- * Adding to the tape lives on the input bar, not here: the slab only answers.
+ * Adding to the tape and every other action live on the command bar.
  */
 export function PhoneHero({
   p,
@@ -100,10 +94,6 @@ export function PhoneHero({
   projectName,
   saved,
   onPrimarySave,
-  onOpenDestinations,
-  onCompare,
-  onShare,
-  onNew,
   onCopyAnswer,
 }: {
   p: CommandParseResult;
@@ -123,10 +113,6 @@ export function PhoneHero({
   projectName: string | null;
   saved: boolean;
   onPrimarySave: () => void;
-  onOpenDestinations: () => void;
-  onCompare: () => void;
-  onShare: () => void;
-  onNew: () => void;
   onCopyAnswer: () => void;
 }) {
   const t = useTranslations("command");
@@ -328,29 +314,29 @@ export function PhoneHero({
     </button>
   );
 
-  const drawing = (box: number) => (
+  const glyphTile = (box: number) => (
     <span
-      className="flex items-center justify-center flex-shrink-0"
-      style={{ width: box, height: box, color: "var(--accent)" }}
+      className="fs-pal-tile flex items-center justify-center flex-shrink-0"
+      style={{ width: box, height: box, color: "var(--foreground)" }}
       aria-hidden="true"
     >
-      {p.valid ? (
-        <ProfileDrawing p={p} variant="thumb" />
-      ) : p.alias ? (
-        <CommandGlyph fam={p.alias.fam} alias={p.alias.alias} size={Math.round(box * 0.55)} />
-      ) : null}
+      {p.alias ? (
+        <CommandGlyph fam={p.alias.fam} alias={p.alias.alias} size={Math.round(box * 0.56)} />
+      ) : (
+        <span className="font-mono text-[15px] text-muted">›</span>
+      )}
     </span>
   );
 
-  // TYPING MODE (keyboard open): one row of what it is and the figure.
+  // TYPING MODE (keyboard open): the answer as the first row of the list.
   if (compact) {
     return (
       <div
         data-phone-hero="compact"
         data-valid={p.valid ? "true" : "false"}
-        className="dark fs-display mx-3 px-3.5 py-2.5 flex items-center gap-3 flex-shrink-0"
+        className="fs-pal-card mx-3 px-3 py-2.5 flex items-center gap-3 flex-shrink-0"
       >
-        {drawing(36)}
+        {glyphTile(34)}
         <div className="flex-1 min-w-0">
           <div className="text-[14px] font-semibold text-foreground truncate">
             {profileTitle ?? t("status.waiting")}
@@ -368,242 +354,89 @@ export function PhoneHero({
     );
   }
 
-  const lengthStep = !line.multi ? findSteppableLength(query, line.activeIndex) : null;
+  const spec = !line.multi && p.valid
+    ? [p.gradeLabel, p.lengthRaw != null ? `${fsLength(p.lengthM ?? 0)} m × ${p.realQty}` : null]
+        .filter(Boolean)
+        .join(" · ")
+    : assemblyNames;
 
-  // READING MODE (keyboard closed): the whole readout.
+  // READING MODE (keyboard closed): the answer card. Its breakdown is the list
+  // under it, and every action on it sits behind ··· on the command bar.
   return (
     <div
       data-phone-hero="full"
       data-valid={p.valid ? "true" : "false"}
-      className="dark fs-display mx-3 px-4 pt-2.5 pb-3 flex-shrink-0"
+      className="fs-pal-card mx-3 px-4 pt-3 pb-3.5 flex-shrink-0"
     >
-      <div className="flex items-center justify-between gap-2">
-        <span className="min-w-0 flex items-baseline gap-2">
-          <span className="text-[15px] font-semibold text-foreground truncate">
+      <div className="flex items-center gap-3">
+        {glyphTile(36)}
+        <span className="flex-1 min-w-0">
+          <span className="block text-[15px] font-semibold text-foreground truncate">
             {profileTitle ?? t("status.waiting")}
           </span>
-          {p.valid && !line.multi && p.gradeLabel && (
-            <span className="font-mono text-[11px] text-muted whitespace-nowrap">
-              {p.gradeLabel}
-            </span>
-          )}
+          {spec && <span className="block text-[12px] text-muted truncate">{spec}</span>}
         </span>
-        <span className="flex items-center gap-1 flex-shrink-0 -mr-2">
+        <span className="flex-shrink-0 -mr-2">
           <PhoneSaveButton
             projectName={projectName}
             saved={saved}
             disabled={!p.calc}
             onPrimary={onPrimarySave}
           />
-          <RowMenu
-            size={40}
-            ariaLabel={t("common.more")}
-            items={[
-              {
-                id: "save-elsewhere",
-                label: t("save.elsewhere"),
-                onSelect: onOpenDestinations,
-                disabled: !p.calc,
-              },
-              {
-                id: "compare",
-                label: t("nav.compare"),
-                onSelect: onCompare,
-                disabled: !p.calc,
-              },
-              {
-                id: "share",
-                label: t("common.shareLink"),
-                onSelect: onShare,
-                disabled: !p.valid,
-              },
-              {
-                id: "add-item",
-                label: t("phone.addAnotherItem"),
-                onSelect: () => {
-                  haptic("tap");
-                  setQuery((q) => cmdAppendLineItem(q));
-                },
-                disabled: !p.valid,
-              },
-              {
-                id: "new",
-                label: t("common.newCalculation"),
-                onSelect: onNew,
-              },
-            ]}
-          />
         </span>
       </div>
 
       {p.valid ? (
         <>
-          <div className="flex items-center gap-3 mt-2">
-            {drawing(64)}
-            <div className="flex-1 min-w-0">
-              <button
-                type="button"
-                {...pressHandlers}
-                onClick={() => {
-                  if (consumeLongPress()) return;
-                  onOpenResult();
-                }}
-                aria-haspopup="dialog"
-                aria-label={`${t("aria.openBreakdown")}. ${t("aria.holdToCopy")}`}
-                className="block max-w-full text-left p-0 m-0 bg-transparent border-0 select-none cursor-pointer"
-                style={{ WebkitTouchCallout: "none" }}
-              >
-                {figure("lg")}
-              </button>
-              <div className="mt-1.5">{swap}</div>
-            </div>
-          </div>
-
-          <div
-            className="mt-2 font-mono text-[12px] truncate"
-            style={{ color: "var(--blueprint)" }}
+          <button
+            type="button"
+            {...pressHandlers}
+            onClick={() => {
+              if (consumeLongPress()) return;
+              onOpenResult();
+            }}
+            aria-haspopup="dialog"
+            aria-label={`${t("aria.openBreakdown")}. ${t("aria.holdToCopy")}`}
+            className="mt-3 block max-w-full text-left p-0 m-0 bg-transparent border-0 select-none cursor-pointer"
+            style={{ WebkitTouchCallout: "none" }}
           >
-            {formula ?? assemblyNames}
-            {band ? <span className="text-muted"> · {band.percentLabel}</span> : null}
-            {/* The rate only matters when the answer is a price. */}
-            {!isW && (
-              <span className="text-muted">
-                {` · @ ${fsMoney(p.pricing.unitPrice)}/${p.pricing.priceUnit}${
-                  !rateIsUserSupplied ? ` ${t("result.defaultRate")}` : ""
-                }`}
-              </span>
-            )}
+            {figure("lg")}
+          </button>
+          <div className="mt-2 flex items-center gap-3 min-w-0">
+            {swap}
+            <span
+              className="min-w-0 font-mono text-[12px] truncate"
+              style={{ color: "var(--blueprint)" }}
+            >
+              {formula ?? null}
+              {band ? <span className="text-muted"> · {band.percentLabel}</span> : null}
+              {/* The rate only matters when the answer is a price. */}
+              {!isW && (
+                <span className="text-muted">
+                  {` · @ ${fsMoney(p.pricing.unitPrice)}/${p.pricing.priceUnit}${
+                    !rateIsUserSupplied ? ` ${t("result.defaultRate")}` : ""
+                  }`}
+                </span>
+              )}
+            </span>
           </div>
           {hasBadges && (
-            <div className="mt-2 flex items-center gap-1.5 overflow-x-auto [scrollbar-width:none]">
+            <div className="mt-2.5 flex items-center gap-1.5 overflow-x-auto [scrollbar-width:none]">
               {statusOrBadges}
             </div>
           )}
-
-          {!line.multi && (
-            <div className="mt-3 grid grid-cols-2 gap-2">
-              <Stepper
-                label={t("phone.length")}
-                value={`${fsLength(p.lengthM ?? 0)} m`}
-                downLabel={t("desktop.nudgeLengthDown")}
-                upLabel={t("desktop.nudgeLengthUp")}
-                disabled={!lengthStep}
-                onStep={(dir) => {
-                  const next = nudgeItemLength(query, line.activeIndex, dir);
-                  if (next) setQuery(next);
-                }}
-              />
-              <Stepper
-                label={t("phone.pieces")}
-                value={`× ${p.realQty}`}
-                downLabel={t("desktop.nudgeQtyDown")}
-                upLabel={t("desktop.nudgeQtyUp")}
-                downDisabled={p.realQty <= 1}
-                onStep={(dir) => {
-                  const next = nudgeItemQty(query, line.activeIndex, p.realQty, dir);
-                  if (next) setQuery(next);
-                }}
-              />
-            </div>
-          )}
-
-          <div className="mt-2.5 flex items-center justify-between gap-2">
-            <span className="text-[11px] text-muted">{t("phone.holdHint")}</span>
-            <button
-              type="button"
-              data-phone-breakdown=""
-              aria-haspopup="dialog"
-              onClick={() => {
-                haptic("tap");
-                onOpenResult();
-              }}
-              className="inline-flex items-center gap-1 h-9 px-3 -mr-1 rounded-none cursor-pointer text-[13px] font-semibold active:opacity-70 transition-opacity bg-transparent"
-              style={{ border: "1px solid var(--border)", color: "var(--foreground)" }}
-            >
-              {t("phone.seeBreakdown")}
-              <span aria-hidden="true" className="font-mono text-muted">
-                →
-              </span>
-            </button>
-          </div>
         </>
       ) : (
-        <div className="flex items-center gap-3 mt-2 min-h-[64px]">
-          {drawing(64)}
-          <div className="flex-1 min-w-0">
-            <div
-              className="font-mono leading-none fs-display-num"
-              style={{ fontSize: 44, fontWeight: HERO_FONT_WEIGHT, color: "var(--muted-faint)" }}
-            >
-              —
-            </div>
-            <div className="mt-2 min-h-[18px]">{invalidLine}</div>
+        <div className="mt-3 min-h-[60px]">
+          <div
+            className="font-mono leading-none fs-display-num"
+            style={{ fontSize: 44, fontWeight: HERO_FONT_WEIGHT, color: "var(--muted-faint)" }}
+          >
+            —
           </div>
+          <div className="mt-2 min-h-[18px]">{invalidLine}</div>
         </div>
       )}
-    </div>
-  );
-}
-
-/**
- * One − value + stepper. 44px targets: these are what a thumb reaches for
- * when the length or the count is one off.
- */
-function Stepper({
-  label,
-  value,
-  downLabel,
-  upLabel,
-  onStep,
-  disabled,
-  downDisabled,
-}: {
-  label: string;
-  value: string;
-  downLabel: string;
-  upLabel: string;
-  onStep: (dir: 1 | -1) => void;
-  disabled?: boolean;
-  downDisabled?: boolean;
-}) {
-  const btn =
-    "w-11 h-11 flex items-center justify-center font-mono text-[20px] leading-none bg-transparent border-0 cursor-pointer text-foreground active:bg-[var(--surface-inset)] disabled:cursor-default disabled:opacity-35 transition-colors";
-  return (
-    <div
-      role="group"
-      aria-label={label}
-      className="flex items-center justify-between"
-      style={{ border: "1px solid var(--border)" }}
-    >
-      <button
-        type="button"
-        aria-label={downLabel}
-        disabled={disabled || downDisabled}
-        onMouseDown={(e) => e.preventDefault()}
-        onClick={() => {
-          haptic("tap");
-          onStep(-1);
-        }}
-        className={btn}
-      >
-        −
-      </button>
-      <span className="font-mono text-[14px] font-bold text-foreground whitespace-nowrap">
-        {value}
-      </span>
-      <button
-        type="button"
-        aria-label={upLabel}
-        disabled={disabled}
-        onMouseDown={(e) => e.preventDefault()}
-        onClick={() => {
-          haptic("tap");
-          onStep(1);
-        }}
-        className={btn}
-      >
-        +
-      </button>
     </div>
   );
 }

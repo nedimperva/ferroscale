@@ -988,3 +988,83 @@ html.app-ready .boot-splash {
 @media (prefers-reduced-motion: reduce) {
   .fs-flash { animation: none; background: var(--accent-surface); }
 }
+
+/* ── Command palette ──
+   The calculator reads like a launcher: the bar is the app and the answer is
+   the first row of a list, with its breakdown open under it. The shell that
+   carries `fs-palette` swaps the warm paper for cool neutrals (graphite in
+   dark mode), and the palette's own pieces take soft corners through
+   `fs-pal-*` classes, so the rest of the app keeps its square edges. */
+.fs-palette {
+  --screen: #f2f2f4;
+  --surface: #f4f4f6;
+  --surface-raised: #ffffff;
+  --surface-inset: #e9e9ed;
+  --foreground: #16171a;
+  --foreground-secondary: #43454c;
+  --muted: #62646c;
+  --muted-faint: #6e7078;
+  --border: #dedee3;
+  --border-strong: #a9abb2;
+  --border-faint: #ebebef;
+  --blueprint: #2f63c4;
+  --accent: #d9521a;
+  --accent-contrast: #ffffff;
+  --accent-surface: #fbe9e0;
+  --accent-border: #f0c2ab;
+  --accent-text: #b0410f;
+  --action: #16171a;
+  --action-contrast: #ffffff;
+  --focus-ring: #d9521a;
+}
+.dark .fs-palette,
+.fs-palette.dark {
+  --screen: #0b0c0e;
+  --surface: #0e0f11;
+  --surface-raised: #16171a;
+  --surface-inset: #1f2024;
+  --foreground: #ededee;
+  --foreground-secondary: #c9cbd0;
+  --muted: #a0a3aa;
+  --muted-faint: #8f929a;
+  --border: #2a2b30;
+  --border-strong: #4a4c53;
+  --border-faint: #222327;
+  --blueprint: #8ab4ff;
+  --accent: #ff6b2c;
+  --accent-contrast: #0e0f11;
+  --accent-surface: #2c1a10;
+  --accent-border: #5a2e16;
+  --accent-text: #ff9a6b;
+  --action: #ededee;
+  --action-contrast: #0e0f11;
+  --focus-ring: #ff6b2c;
+}
+.fs-pal-card {
+  background: var(--surface-raised);
+  border: 1px solid var(--border);
+  border-radius: 14px;
+}
+.fs-pal-group {
+  background: var(--surface-raised);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  overflow: hidden;
+}
+.fs-pal-tile {
+  background: var(--surface-inset);
+  border-radius: 9px;
+}
+.fs-pal-pill {
+  border-radius: 999px;
+}
+.fs-pal-control {
+  border-radius: 11px;
+}
+.fs-pal-row {
+  transition: background var(--motion-fast) ease;
+}
+.fs-pal-row:hover,
+.fs-pal-row:active {
+  background: var(--surface-inset);
+}

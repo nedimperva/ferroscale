@@ -8,10 +8,9 @@ import { formatCommandHint, formatCommandSuggestionLabel } from "../command-copy
 import { PHONE_OPERATORS, type PhoneOperator } from "./phone-operators";
 
 /**
- * While typing, the next step fills the middle of the screen as a quiet
- * two-column list: plain words on hairlines, no cards or icons, so the eye
- * lands on the options and not their frames. A size still carries its kg/m
- * so two sizes can be told apart without trying both.
+ * While typing, the next step fills the middle of the screen as a palette
+ * list: one option to a row, the first one lit because Enter picks it. A size
+ * carries its kg/m so two sizes can be told apart without trying both.
  */
 export function PhoneSuggestionGrid({
   sug,
@@ -40,18 +39,18 @@ export function PhoneSuggestionGrid({
   };
 
   return (
-    <div className="px-4 pt-2 pb-2">
-      {sug.hint && (
-        <div className="fs-track-label px-1 pb-1 text-[10px] font-bold uppercase text-muted">
-          {formatCommandHint(t, sug.hint)}
-        </div>
-      )}
+    <div className="px-3 pt-2 pb-2">
       <div
         data-suggestion-strip=""
         role="group"
         aria-label={t("aria.suggestionStrip")}
-        className="grid grid-cols-2 gap-x-4"
+        className="fs-pal-card flex flex-col p-1.5"
       >
+        {sug.hint && (
+          <div className="px-2.5 pt-1.5 pb-1 text-[12px] font-medium text-muted">
+            {formatCommandHint(t, sug.hint)}
+          </div>
+        )}
         {items.map((it, i) => {
           const mono = it.kind === "size" || it.kind === "length" || it.kind === "qty";
           return (
@@ -68,10 +67,8 @@ export function PhoneSuggestionGrid({
               }}
               onKeyDown={(e) => {
                 const steps: Record<string, number> = {
-                  ArrowRight: 1,
-                  ArrowLeft: -1,
-                  ArrowDown: 2,
-                  ArrowUp: -2,
+                  ArrowDown: 1,
+                  ArrowUp: -1,
                 };
                 if (e.key in steps) {
                   e.preventDefault();
@@ -83,9 +80,9 @@ export function PhoneSuggestionGrid({
                   onExit();
                 }
               }}
-              className="flex items-baseline justify-between gap-2 min-h-[48px] px-1 py-2 text-left rounded-none cursor-pointer bg-transparent border-0 active:bg-[var(--surface-inset)] transition-colors"
+              className="fs-pal-row fs-pal-control flex items-center justify-between gap-3 min-h-[48px] px-2.5 py-2 text-left cursor-pointer border-0"
               style={{
-                borderBottom: "1px solid var(--border-faint)",
+                background: i === 0 ? "var(--surface-inset)" : "transparent",
                 color: "var(--foreground)",
               }}
             >
@@ -95,7 +92,7 @@ export function PhoneSuggestionGrid({
                 {formatCommandSuggestionLabel(t, it)}
               </span>
               {it.sub && (
-                <span className="flex-shrink-0 font-mono text-[11px] text-muted">{it.sub}</span>
+                <span className="flex-shrink-0 font-mono text-[12px] text-muted">{it.sub}</span>
               )}
             </button>
           );
@@ -125,10 +122,9 @@ export function PhoneOperatorRow({ onOperator }: { onOperator: (op: PhoneOperato
       role="group"
       aria-label={t("phone.operatorsLabel")}
       data-phone-operators=""
-      className="flex items-stretch h-[40px] flex-shrink-0"
-      style={{ background: "var(--surface-raised)" }}
+      className="flex items-stretch gap-1.5 h-[40px] px-3 pt-1.5 flex-shrink-0"
     >
-      {PHONE_OPERATORS.map((op, idx) => (
+      {PHONE_OPERATORS.map((op) => (
         <button
           key={op}
           type="button"
@@ -139,8 +135,8 @@ export function PhoneOperatorRow({ onOperator }: { onOperator: (op: PhoneOperato
             haptic("tap");
             onOperator(op);
           }}
-          className="flex-1 inline-flex items-center justify-center gap-1.5 rounded-none cursor-pointer active:opacity-70 transition-opacity border-0 bg-transparent text-foreground"
-          style={{ borderLeft: idx === 0 ? undefined : "1px solid var(--border-faint)" }}
+          className="fs-pal-control flex-1 inline-flex items-center justify-center gap-1.5 cursor-pointer active:opacity-70 transition-opacity text-foreground"
+          style={{ background: "var(--surface-raised)", border: "1px solid var(--border)" }}
         >
           <span className="font-mono text-[16px] font-bold" aria-hidden="true">
             {OPERATOR_GLYPH[op]}

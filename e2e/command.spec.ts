@@ -187,12 +187,12 @@ test.describe("Phone fold (390x844)", () => {
     expect(Math.abs(box!.y + box!.height - viewportHeight)).toBeLessThanOrEqual(1);
   });
 
-  test("suggestions show only while typing, as a two-column grid above 3 named operators", async ({
+  test("suggestions show only while typing, as a one-column list above 3 named operators", async ({
     page,
   }) => {
     await page.goto("/en?q=shs");
     await expect(page.locator('[data-phone-hero="full"]')).toBeVisible();
-    // Reading mode is the readout, the line and the tape — no suggestions.
+    // Reading mode is the answer and its breakdown — no suggestions.
     await expect(page.locator("[data-suggestion-strip]")).toHaveCount(0);
 
     await page.getByLabel("FerroScale Command query").click();
@@ -201,8 +201,8 @@ test.describe("Phone fold (390x844)", () => {
     const cells = grid.getByRole("button");
     const first = (await cells.nth(0).boundingBox())!;
     const second = (await cells.nth(1).boundingBox())!;
-    // Two to a row, each a full thumb target.
-    expect(Math.round(first.y)).toBe(Math.round(second.y));
+    // One to a row, each a full thumb target.
+    expect(second.y).toBeGreaterThanOrEqual(first.y + first.height - 1);
     expect(first.height).toBeGreaterThanOrEqual(44);
     // A size carries its kg/m.
     await expect(grid).toContainText("kg/m");

@@ -34,10 +34,10 @@ export function PhoneTopBar({
     sessionSummary.count > 0 ? `${fsWeight(sessionSummary.kg)} ${fsWeightUnit()}` : null;
 
   return (
-    <div className="flex items-center justify-between gap-2 pl-5 pr-2 pt-1 pb-1 flex-shrink-0">
+    <div className="flex items-center justify-between gap-2 pl-4 pr-2 pt-1 pb-1.5 flex-shrink-0">
       <span
-        className="fs-title block truncate leading-none text-foreground min-w-0"
-        style={{ fontSize: compact ? 22 : 30 }}
+        className="block truncate leading-none font-semibold text-foreground min-w-0"
+        style={{ fontSize: compact ? 17 : 20, letterSpacing: "-0.01em" }}
       >
         {t("phone.today")}
       </span>
@@ -53,18 +53,17 @@ export function PhoneTopBar({
             ? `${t("aria.openSession")} · ${t("phone.tapeTotal", { count: sessionSummary.count })} · ${total}`
             : t("aria.openSession")
         }
-        className="ml-auto inline-flex items-center gap-2 h-9 px-2.5 flex-shrink-0 cursor-pointer bg-transparent text-foreground active:bg-[var(--surface-inset)] transition-colors"
-        style={{ border: "1px solid var(--border)" }}
+        className="fs-pal-pill ml-auto inline-flex items-center gap-2 h-9 px-3 flex-shrink-0 cursor-pointer text-foreground active:bg-[var(--surface-inset)] transition-colors"
+        style={{ border: "1px solid var(--border)", background: "var(--surface-raised)" }}
       >
-        <span className="fs-track-label font-mono text-[10px] font-bold uppercase text-muted">
-          {t("phone.tape")}
+        <span className="text-[12px] text-muted">
+          {t("phone.tape")} {sessionSummary.count}
         </span>
-        <span className="font-mono text-[12px] font-bold">{sessionSummary.count}</span>
         {total && (
           <span
             key={total}
-            className="fs-pop font-mono text-[12px] font-bold whitespace-nowrap"
-            style={{ color: "var(--accent-text)" }}
+            className="fs-pop font-mono text-[13px] font-medium whitespace-nowrap"
+            style={{ color: "var(--foreground)" }}
           >
             {total}
           </span>
