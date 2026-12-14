@@ -148,6 +148,6 @@ describe("commandKeyHints", () => {
       suggestionCount: 6,
       historyLength: 3,
     });
-    expect(rich.map((h) => h.keys)).toEqual(["Tab", "↵", "⌥1–9", "⌘S", "↑", "?"]);
+    expect(rich.map((h) => h.keys)).toEqual(["Tab", "↵", "⌥1–9", "⌘S", "⌘J", "↑", "?"]);
   });
 });

@@ -23,8 +23,8 @@ const MAX_TEXTAREA_HEIGHT = 114;
  * - Auto-growing `<textarea rows={1}>` so short commands stay a crisp 1 row,
  *   while long or multi-item lines wrap naturally onto 2–4 visible rows instead
  *   of scrolling out of sight horizontally.
- * - Zero box-inside-box borders and zero inner focus ring (a crisp 3px
- *   terracotta left edge marks active focus).
+ * - One rounded bar, like a launcher's input; its edge takes the accent while
+ *   typing, and there is no inner focus ring.
  * - Pressing Enter commits/dismisses rather than inserting a raw newline.
  */
 export function PhoneQueryLine({
@@ -38,7 +38,6 @@ export function PhoneQueryLine({
   onFocusChange,
   onSuggest,
   onClear,
-  onAdd,
 }: {
   inputRef: React.RefObject<HTMLTextAreaElement | null>;
   query: string;
@@ -51,13 +50,6 @@ export function PhoneQueryLine({
   onFocusChange: (focused: boolean) => void;
   onSuggest: (item: CommandSuggestionItem) => void;
   onClear: () => void;
-  /**
-   * Put the line on the tape. Shown while reading, beside the input, in ink:
-   * the answer above is the one terracotta thing on screen, and the button
-   * that acts on it should not compete with it. Hidden while typing so the
-   * input has the width.
-   */
-  onAdd: () => void;
 }) {
   const locale = useLocale();
   const t = useTranslations("command");
@@ -78,19 +70,25 @@ export function PhoneQueryLine({
 
   return (
     <div
+      // Tighter sides while typing, so the field keeps its width for the line.
+      // The bar holds only the input: Add is on the waiting line in today's
+      // tape and ··· is on the answer card, so a long line never wraps around
+      // buttons.
+      className={`flex-shrink-0 pt-2 ${isTyping ? "px-2" : "px-3"}`}
+      style={{
+        // Sit flush above the OS keyboard when open; clear the home indicator when closed.
+        paddingBottom: keyboardOpen ? 6 : "calc(10px + env(safe-area-inset-bottom, 0px))",
+      }}
+    >
+    <div
       data-query-line=""
-      className="flex-shrink-0 flex items-start gap-2.5 pl-3.5 pr-2"
+      className={`fs-pal-card flex items-start gap-2 pr-1.5 ${isTyping ? "pl-3" : "pl-3.5"}`}
       style={{
         minHeight: 50,
-        background: "var(--surface)",
-        borderTop: isTyping
-          ? "1.5px solid var(--foreground)"
-          : "1px solid var(--border-faint)",
-        borderLeft: isTyping
-          ? "3px solid var(--accent)"
-          : "3px solid transparent",
-        // Sit flush above the OS keyboard when open; clear the home indicator when closed.
-        paddingBottom: keyboardOpen ? 0 : "env(safe-area-inset-bottom, 0px)",
+        borderRadius: 16,
+        background: "var(--surface-raised)",
+        borderColor: isTyping ? "var(--accent)" : "var(--border)",
+        transition: "border-color var(--motion-fast) ease",
       }}
     >
       <span
@@ -161,34 +159,13 @@ export function PhoneQueryLine({
             onClear();
           }}
           aria-label={t("common.clear")}
-          className="w-9 h-9 mt-[6px] flex items-center justify-center font-mono text-[18px] leading-none flex-shrink-0 cursor-pointer text-muted hover:text-foreground active:bg-[var(--surface-inset)] transition-colors"
+          className="fs-pal-control w-9 h-9 mt-[6px] flex items-center justify-center font-mono text-[18px] leading-none flex-shrink-0 cursor-pointer text-muted hover:text-foreground active:bg-[var(--surface-inset)] transition-colors"
         >
           ×
         </button>
       )}
 
-      {!isTyping && query.trim() !== "" && (
-        <button
-          type="button"
-          onMouseDown={(e) => e.preventDefault()}
-          onClick={() => {
-            haptic("tap");
-            onAdd();
-          }}
-          disabled={!p.valid}
-          aria-label={t("aria.addToSession")}
-          className="inline-flex items-center gap-1.5 h-11 px-4 mt-[3px] mb-[3px] flex-shrink-0 font-semibold text-[15px] whitespace-nowrap cursor-pointer border-0 disabled:cursor-default transition-opacity active:opacity-85"
-          style={{
-            background: p.valid ? "var(--action)" : "var(--border)",
-            color: p.valid ? "var(--action-contrast)" : "var(--muted)",
-          }}
-        >
-          <span className="font-mono text-[17px] leading-none" aria-hidden="true">
-            +
-          </span>
-          {t("phone.add")}
-        </button>
-      )}
+    </div>
     </div>
   );
 }

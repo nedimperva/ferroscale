@@ -187,12 +187,12 @@ test.describe("Phone fold (390x844)", () => {
     expect(Math.abs(box!.y + box!.height - viewportHeight)).toBeLessThanOrEqual(1);
   });
 
-  test("suggestions show only while typing, as a two-column grid above 3 named operators", async ({
+  test("suggestions show only while typing, as a one-column list above 3 named operators", async ({
     page,
   }) => {
     await page.goto("/en?q=shs");
     await expect(page.locator('[data-phone-hero="full"]')).toBeVisible();
-    // Reading mode is the readout, the line and the tape — no suggestions.
+    // Reading mode is the answer and today's tape — no suggestions.
     await expect(page.locator("[data-suggestion-strip]")).toHaveCount(0);
 
     await page.getByLabel("FerroScale Command query").click();
@@ -201,8 +201,8 @@ test.describe("Phone fold (390x844)", () => {
     const cells = grid.getByRole("button");
     const first = (await cells.nth(0).boundingBox())!;
     const second = (await cells.nth(1).boundingBox())!;
-    // Two to a row, each a full thumb target.
-    expect(Math.round(first.y)).toBe(Math.round(second.y));
+    // One to a row, each a full thumb target.
+    expect(second.y).toBeGreaterThanOrEqual(first.y + first.height - 1);
     expect(first.height).toBeGreaterThanOrEqual(44);
     // A size carries its kg/m.
     await expect(grid).toContainText("kg/m");
@@ -347,11 +347,22 @@ test.describe("Phone fold (390x844)", () => {
   }) => {
     await page.goto(DEMO_LINK);
     await expect(page.locator('[data-phone-hero="full"][data-valid="true"]')).toBeVisible();
-    await expect(page.locator("[data-phone-tape]")).toHaveCount(0);
-
-    await page.getByRole("button", { name: "Add this line to the session" }).click();
+    // Before Add, today's tape shows the line waiting, with Add on it, and the total it would make.
     const tape = page.locator("[data-phone-tape]");
+    await expect(
+      tape.locator("[data-tape-pending]").getByRole("button", { name: "Add this line to the session" }),
+    ).toBeVisible();
+    await expect(tape.locator("[data-tape-total]")).toContainText("Total after Add · 1");
+
+    // Add sits on the waiting line in the tape, so the bar is only the input.
+    const addButton = tape.locator("[data-tape-pending]").getByRole("button", {
+      name: "Add this line to the session",
+    });
+    await expect(page.locator("[data-query-line]").getByRole("button", { name: /Add/ })).toHaveCount(0);
+
+    await addButton.click();
     await expect(tape).toBeVisible();
+    await expect(tape.locator("[data-tape-pending]")).toHaveCount(0);
     await expect(tape.locator("[data-tape-total]")).toContainText("Total · 1");
     await expect(page.getByLabel("FerroScale Command query")).toHaveValue("");
 

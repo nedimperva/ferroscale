@@ -57,7 +57,7 @@ import { buildShareCardModel } from "./line-summary";
 import { CommandHelpSheet } from "./sheets/help-sheet";
 import { commandTargetNote } from "./target-note";
 import { massBand } from "./mass-band";
-import { activeItemText, applyToActiveItem, editLineToken } from "./line-edit";
+import { activeItemText, applyToActiveItem } from "./line-edit";
 import { CommandToast, ResultAnnouncer } from "./command-atoms";
 import { useCommandToast } from "./use-command-toast";
 import { useShellViewport } from "./use-shell-viewport";
@@ -72,9 +72,14 @@ import {
   PhoneShapeGrid,
   type LastAdded,
 } from "./phone/phone-empty";
-import { PhoneLineChips } from "./phone/line-chips";
+import { RowMenu, type RowMenuItem } from "./row-menu";
 import { PhoneQueryLine } from "./phone/query-line";
-import { PhoneTape, usePhoneTapeRows } from "./phone/phone-tape";
+import {
+  PhoneTape,
+  usePhoneTapeRows,
+  lineFormula as phoneLineFormula,
+  type PhoneTapePending,
+} from "./phone/phone-tape";
 import { insertPhoneOperator, type PhoneOperator } from "./phone/phone-operators";
 import { useVisualViewport } from "./phone/use-visual-viewport";
 import { CommandLibrarySheet } from "./sheets/library-sheet";
@@ -1214,20 +1219,43 @@ export function CommandShell() {
     };
   }, [sessionToday, parserSettings]);
   const phoneTapeRows = usePhoneTapeRows(sessionToday, parserSettings);
-  // What the tape will read once the live line is added. Hidden when the tape
-  // is empty (it would just repeat the figure) or the line is already on it.
-  const tapeAfterText = useMemo(() => {
-    if (sessionSummary.count === 0 || !line.valid) return null;
-    const onTape = new Set(sessionToday.map(historyKey));
-    if (line.items.every((item) => onTape.has(historyKey(item.text)))) return null;
-    const kg = line.multi ? line.totalKg : p.totalKg;
-    const amount = line.multi ? line.totalAmount : p.totalAmount;
-    if (kg == null || amount == null) return null;
-    return mode === "weight"
-      ? `${fsWeight(sessionSummary.kg + kg)} ${fsWeightUnit()}`
-      : `${sym}${fsMoney(sessionSummary.amount + amount)}`;
-  }, [sessionSummary, sessionToday, line, p.totalKg, p.totalAmount, mode, sym]);
+  // The finished line in the bar waits at the foot of the tape until Add.
+  const phoneTapePending = useMemo<PhoneTapePending | null>(() => {
+    if (query.trim() === "" || !line.valid || line.totalKg == null) return null;
+    return {
+      name: line.multi
+        ? t("result.assembly", { count: line.items.length })
+        : (formatCommandParseName(t, p) ?? p.name ?? query.trim()),
+      detail: line.multi
+        ? line.items
+            .map((it) => formatCommandParseName(t, it.parse) ?? it.parse.name)
+            .join(" + ")
+        : phoneLineFormula(p),
+      totalKg: line.totalKg,
+      totalAmount: line.totalAmount ?? 0,
+    };
+  }, [query, line, p, t]);
   const phoneTapeScrollRef = useRef<HTMLDivElement | null>(null);
+
+  // The phone's one actions menu, behind ··· on the command bar.
+  const phoneActions: RowMenuItem[] = [
+    { id: "copy-value", label: t("common.copyValue"), onSelect: copyValue, disabled: !p.valid },
+    { id: "copy-summary", label: t("common.copySummary"), onSelect: copySummary, disabled: !p.valid },
+    { id: "save-elsewhere", label: t("save.elsewhere"), onSelect: openDestinations, disabled: !p.calc },
+    { id: "compare", label: t("nav.compare"), onSelect: doCompare, disabled: !p.calc },
+    { id: "share", label: t("common.shareLink"), onSelect: shareLink, disabled: !p.valid },
+    {
+      id: "add-item",
+      label: t("phone.addAnotherItem"),
+      onSelect: () => {
+        haptic("tap");
+        setQuery((q) => cmdAppendLineItem(q));
+        focusInputAtEnd();
+      },
+      disabled: !p.valid,
+    },
+    { id: "new", label: t("common.newCalculation"), onSelect: newCalc },
+  ];
 
   // Focus with the caret at the end (after chip edit/remove or tile tap) —
   // select-all would make the next keystroke wipe the whole query.
@@ -1496,7 +1524,7 @@ export function CommandShell() {
         // A column, so the PWA banner (offline / update / ready) stacks above
         // the workspace. As a row it became a flex sibling and squeezed the
         // whole app into what was left beside it.
-        className="fixed inset-0 flex flex-col overflow-hidden text-foreground"
+        className="fs-palette fixed inset-0 flex flex-col overflow-hidden text-foreground"
         style={{ background: screenBg, transition: "background 220ms ease" }}
       >
         <PwaRegister />
@@ -1572,7 +1600,7 @@ export function CommandShell() {
       // A column: the PWA banner stacks above the shell. When the OS keyboard
       // opens, visualViewport height + offsetTop keep the bottom command bar
       // docked flush above the keyboard in the thumb zone.
-      className="fixed inset-0 flex flex-col overflow-hidden"
+      className="fs-palette fixed inset-0 flex flex-col overflow-hidden"
       style={{
         background: "var(--surface)",
         transition: "background 220ms ease",
@@ -1628,11 +1656,10 @@ export function CommandShell() {
                 projectName={currentProject?.name ?? null}
                 saved={!!currentSavedEntry}
                 onPrimarySave={primarySave}
-                onOpenDestinations={openDestinations}
-                onCompare={doCompare}
-                onShare={shareLink}
-                onNew={newCalc}
                 onCopyAnswer={copyAnswer}
+                actions={
+                  <RowMenu size={36} soft ariaLabel={t("common.more")} items={phoneActions} />
+                }
               />
             ) : lastAdded && !isPhoneTyping ? (
               <PhoneAddedDisplay
@@ -1678,24 +1705,13 @@ export function CommandShell() {
               />
             ) : (
               <>
-                {query.trim() !== "" && (
-                  <PhoneLineChips
-                    query={query}
-                    complete={p.valid}
-                    onEdit={(item, token) => {
-                      setQuery(editLineToken(query, item, token));
-                      focusInputAtEnd();
-                    }}
-                    onOperator={onPhoneOperator}
-                  />
-                )}
                 {queryHydrated && query.trim() === "" && !lastAdded && (
                   <PhoneShapeGrid
                     onPick={(alias) => startPhoneLine(alias, true)}
                     onAll={() => startPhoneLine("", true)}
                   />
                 )}
-                <div className="pt-4">
+                <div className="pt-4 pb-4">
                   <PhoneTape
                     rows={phoneTapeRows}
                     isWeight={isW}
@@ -1708,7 +1724,8 @@ export function CommandShell() {
                     flashKey={
                       lastAdded && query.trim() === "" ? historyKey(lastAdded.query) : null
                     }
-                    afterText={query.trim() !== "" ? tapeAfterText : null}
+                    pending={phoneTapePending}
+                    onAdd={phoneAdd}
                     onOpenAll={() => openLibrary("session")}
                   />
                 </div>
@@ -1731,10 +1748,7 @@ export function CommandShell() {
           <div
             data-command-deck=""
             className="flex-shrink-0"
-            style={{
-              background: "var(--surface)",
-              borderTop: "1px solid var(--border)",
-            }}
+            style={{ background: "var(--surface)" }}
           >
             {isPhoneTyping && <PhoneOperatorRow onOperator={onPhoneOperator} />}
 
@@ -1755,7 +1769,6 @@ export function CommandShell() {
                 focusInputAtEnd();
               }}
               onClear={newCalc}
-              onAdd={phoneAdd}
             />
           </div>
         </div>
