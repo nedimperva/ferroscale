@@ -81,7 +81,8 @@ export function PhoneQueryLine({
 
   return (
     <div
-      className="flex-shrink-0 px-3 pt-2"
+      // Tighter sides while typing, so the field keeps its width for the line.
+      className={`flex-shrink-0 pt-2 ${isTyping ? "px-2" : "px-3"}`}
       style={{
         // Sit flush above the OS keyboard when open; clear the home indicator when closed.
         paddingBottom: keyboardOpen ? 6 : "calc(10px + env(safe-area-inset-bottom, 0px))",
@@ -89,7 +90,7 @@ export function PhoneQueryLine({
     >
     <div
       data-query-line=""
-      className="fs-pal-card flex items-start gap-2 pl-3.5 pr-1.5"
+      className={`fs-pal-card flex items-start gap-2 pr-1.5 ${isTyping ? "pl-3" : "pl-3.5"}`}
       style={{
         minHeight: 50,
         borderRadius: 16,
