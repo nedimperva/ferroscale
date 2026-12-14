@@ -5,7 +5,7 @@ import { renderCommandShell } from "@/test/render-command";
 
 /**
  * The phone shell as a command palette: the empty screen, the answer card with
- * its breakdown under it, the actions menu and Add on the bar, and what Add
+ * today's tape under it, the actions menu and Add on the bar, and what Add
  * leaves behind.
  */
 describe("phone shell", { timeout: 15_000 }, () => {
@@ -26,26 +26,24 @@ describe("phone shell", { timeout: 15_000 }, () => {
     await waitFor(() => expect(phoneInput().value).toBe("shs"));
   });
 
-  it("shows the answer with its breakdown open under it, and a row copies", async () => {
-    const h = await renderCommandShell({ width: 390, query: "hea120 6m x2" });
-    const writeText = vi.spyOn(navigator.clipboard, "writeText");
+  it("shows the answer with today's tape under it, the line waiting for Add", async () => {
+    await renderCommandShell({ width: 390, query: "hea120 6m x2" });
     await waitFor(() =>
       expect(document.querySelector('[data-phone-hero="full"][data-valid="true"]')).not.toBeNull(),
     );
-    const list = document.querySelector("[data-palette-breakdown]") as HTMLElement;
-    expect(list).not.toBeNull();
-    expect(list.textContent).toContain("Mass per metre");
-    expect(list.textContent).toContain("Total weight");
-
-    const total = list.querySelector('[data-palette-row="totalWeight"]') as HTMLButtonElement;
-    await h.user.click(total);
-    expect(writeText).toHaveBeenCalledWith(expect.stringContaining("kg"));
-    await waitFor(() => expect(screen.getByText("Total weight copied")).toBeDefined());
+    const pending = document.querySelector("[data-phone-tape] [data-tape-pending]") as HTMLElement;
+    expect(pending).not.toBeNull();
+    expect(pending.textContent).toContain("HEA 120");
+    expect(pending.textContent).toContain("waits for Add");
+    expect(document.querySelector("[data-phone-tape] [data-tape-total]")?.textContent).toContain(
+      "Total after Add · 1",
+    );
   });
 
-  it("opens the full breakdown from the list and starts another item from the actions menu", async () => {
+  it("opens the breakdown from the answer card and starts another item from the actions menu", async () => {
     const h = await renderCommandShell({ width: 390, query: "hea120 6m x2" });
-    await h.user.click(await screen.findByRole("button", { name: /^Full breakdown/ }));
+    await waitFor(() => expect(document.querySelector("[data-phone-breakdown]")).not.toBeNull());
+    await h.user.click(document.querySelector("[data-phone-breakdown]") as HTMLButtonElement);
     await waitFor(() => expect(screen.getByRole("dialog")).toBeDefined());
     await h.user.keyboard("{Escape}");
     await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
@@ -68,7 +66,9 @@ describe("phone shell", { timeout: 15_000 }, () => {
 
     await h.user.click(screen.getByRole("button", { name: "Undo" }));
     await waitFor(() => expect(phoneInput().value.trim()).toBe("hea120 6m x2"));
-    expect(document.querySelector("[data-phone-tape]")).toBeNull();
+    expect(document.querySelector("[data-phone-tape] [data-tape-total]")?.textContent ?? "").not.toContain(
+      "Total · 1",
+    );
   });
 
   it("Same again after Add loads the line back", async () => {

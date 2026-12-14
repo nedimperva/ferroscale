@@ -192,7 +192,7 @@ test.describe("Phone fold (390x844)", () => {
   }) => {
     await page.goto("/en?q=shs");
     await expect(page.locator('[data-phone-hero="full"]')).toBeVisible();
-    // Reading mode is the answer and its breakdown — no suggestions.
+    // Reading mode is the answer and today's tape — no suggestions.
     await expect(page.locator("[data-suggestion-strip]")).toHaveCount(0);
 
     await page.getByLabel("FerroScale Command query").click();
@@ -347,11 +347,14 @@ test.describe("Phone fold (390x844)", () => {
   }) => {
     await page.goto(DEMO_LINK);
     await expect(page.locator('[data-phone-hero="full"][data-valid="true"]')).toBeVisible();
-    await expect(page.locator("[data-phone-tape]")).toHaveCount(0);
+    // Before Add, today's tape shows the line waiting and the total it would make.
+    const tape = page.locator("[data-phone-tape]");
+    await expect(tape.locator("[data-tape-pending]")).toContainText("waits for Add");
+    await expect(tape.locator("[data-tape-total]")).toContainText("Total after Add · 1");
 
     await page.getByRole("button", { name: "Add this line to the session" }).click();
-    const tape = page.locator("[data-phone-tape]");
     await expect(tape).toBeVisible();
+    await expect(tape.locator("[data-tape-pending]")).toHaveCount(0);
     await expect(tape.locator("[data-tape-total]")).toContainText("Total · 1");
     await expect(page.getByLabel("FerroScale Command query")).toHaveValue("");
 

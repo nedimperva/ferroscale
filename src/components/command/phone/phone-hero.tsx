@@ -360,8 +360,8 @@ export function PhoneHero({
         .join(" · ")
     : assemblyNames;
 
-  // READING MODE (keyboard closed): the answer card. Its breakdown is the list
-  // under it, and every action on it sits behind ··· on the command bar.
+  // READING MODE (keyboard closed): the answer card. The breakdown is one tap
+  // away (the figure or Breakdown); the screen under it is today's tape.
   return (
     <div
       data-phone-hero="full"
@@ -419,6 +419,15 @@ export function PhoneHero({
                 </span>
               )}
             </span>
+            <button
+              type="button"
+              data-phone-breakdown=""
+              onClick={onOpenResult}
+              aria-haspopup="dialog"
+              className="fs-pal-control ml-auto flex-shrink-0 min-h-[32px] px-2 -mr-2 bg-transparent border-0 cursor-pointer text-[12px] font-medium text-muted hover:text-foreground"
+            >
+              {t("palette.breakdown")} →
+            </button>
           </div>
           {hasBadges && (
             <div className="mt-2.5 flex items-center gap-1.5 overflow-x-auto [scrollbar-width:none]">

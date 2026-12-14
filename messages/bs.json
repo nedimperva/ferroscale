@@ -317,15 +317,10 @@
     },
     "palette": {
       "breakdown": "Razrada",
-      "section": "Presjek",
-      "copyRow": "Kopiraj {label}: {value}",
-      "copied": "{label} kopirano",
-      "fullBreakdown": "Cijela razrada",
       "actions": "Radnje",
       "addToTape": "Dodaj na traku",
-      "searchActions": "Traži radnje",
-      "clickToCopy": "Kliknite red da ga kopirate",
-      "today": "Danas"
+      "addToPut": "čeka Dodaj",
+      "totalAfterAdd": "Ukupno nakon Dodaj · {count}"
     },
     "telemetry": {
       "linear": "Po metru",

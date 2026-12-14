@@ -317,15 +317,10 @@
     },
     "palette": {
       "breakdown": "Breakdown",
-      "section": "Section",
-      "copyRow": "Copy {label}: {value}",
-      "copied": "{label} copied",
-      "fullBreakdown": "Full breakdown",
       "actions": "Actions",
       "addToTape": "Add to tape",
-      "searchActions": "Search actions",
-      "clickToCopy": "Click any row to copy it",
-      "today": "Today"
+      "addToPut": "waits for Add",
+      "totalAfterAdd": "Total after Add · {count}"
     },
     "telemetry": {
       "linear": "Linear",

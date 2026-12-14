@@ -72,10 +72,14 @@ import {
   PhoneShapeGrid,
   type LastAdded,
 } from "./phone/phone-empty";
-import { PaletteBreakdown } from "./palette-breakdown";
 import { RowMenu, type RowMenuItem } from "./row-menu";
 import { PhoneQueryLine } from "./phone/query-line";
-import { PhoneTape, usePhoneTapeRows } from "./phone/phone-tape";
+import {
+  PhoneTape,
+  usePhoneTapeRows,
+  lineFormula as phoneLineFormula,
+  type PhoneTapePending,
+} from "./phone/phone-tape";
 import { insertPhoneOperator, type PhoneOperator } from "./phone/phone-operators";
 import { useVisualViewport } from "./phone/use-visual-viewport";
 import { CommandLibrarySheet } from "./sheets/library-sheet";
@@ -1215,16 +1219,23 @@ export function CommandShell() {
     };
   }, [sessionToday, parserSettings]);
   const phoneTapeRows = usePhoneTapeRows(sessionToday, parserSettings);
+  // The finished line in the bar waits at the foot of the tape until Add.
+  const phoneTapePending = useMemo<PhoneTapePending | null>(() => {
+    if (query.trim() === "" || !line.valid || line.totalKg == null) return null;
+    return {
+      name: line.multi
+        ? t("result.assembly", { count: line.items.length })
+        : (formatCommandParseName(t, p) ?? p.name ?? query.trim()),
+      detail: line.multi
+        ? line.items
+            .map((it) => formatCommandParseName(t, it.parse) ?? it.parse.name)
+            .join(" + ")
+        : phoneLineFormula(p),
+      totalKg: line.totalKg,
+      totalAmount: line.totalAmount ?? 0,
+    };
+  }, [query, line, p, t]);
   const phoneTapeScrollRef = useRef<HTMLDivElement | null>(null);
-
-  // One figure from the palette's breakdown, as it reads on screen.
-  const copyFigure = useCallback(
-    (value: string, label: string) => {
-      navigator.clipboard?.writeText(value).catch(() => {});
-      showToast(t("palette.copied", { label }));
-    },
-    [showToast, t],
-  );
 
   // The phone's one actions menu, behind ··· on the command bar.
   const phoneActions: RowMenuItem[] = [
@@ -1691,25 +1702,13 @@ export function CommandShell() {
               />
             ) : (
               <>
-                {query.trim() !== "" && (
-                  <div className="px-3 pb-4">
-                    <PaletteBreakdown
-                      p={p}
-                      line={line}
-                      metric={mode}
-                      onCopy={copyFigure}
-                      onOpenFull={() => setSheet("result")}
-                    />
-                  </div>
-                )}
                 {queryHydrated && query.trim() === "" && !lastAdded && (
                   <PhoneShapeGrid
                     onPick={(alias) => startPhoneLine(alias, true)}
                     onAll={() => startPhoneLine("", true)}
                   />
                 )}
-                {query.trim() === "" && (
-                <div className="pt-4">
+                <div className="pt-4 pb-4">
                   <PhoneTape
                     rows={phoneTapeRows}
                     isWeight={isW}
@@ -1722,11 +1721,10 @@ export function CommandShell() {
                     flashKey={
                       lastAdded && query.trim() === "" ? historyKey(lastAdded.query) : null
                     }
-                    afterText={null}
+                    pending={phoneTapePending}
                     onOpenAll={() => openLibrary("session")}
                   />
                 </div>
-                )}
                 {query.trim() === "" && !lastAdded && phoneTapeRows.length === 0 && (
                   <PhoneRecentLines
                     rows={phoneRecentRows}
