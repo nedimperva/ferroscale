@@ -26,6 +26,8 @@ export interface Customer {
   notes?: string;
   /** Default margin for this customer's new quotes. Absent → the shop default. */
   marginPercent?: number;
+  /** The job preset this customer's new jobs open with. Absent → the shop default. */
+  presetId?: string;
   /** Archived customers keep their jobs but drop out of new-project search. */
   archivedAt?: string;
   createdAt: string;
@@ -36,6 +38,8 @@ export interface Customer {
 export type CustomerPatch = Partial<Pick<Customer, "name" | "contact" | "phone" | "email" | "notes">> & {
   /** null clears it back to the shop default. */
   marginPercent?: number | null;
+  /** null clears it back to the shop default preset. */
+  presetId?: string | null;
 };
 
 export interface CustomerDraft extends CustomerPatch {
@@ -80,15 +84,18 @@ function cleanPatch(patch: CustomerPatch): CustomerPatch {
     const m = patch.marginPercent === null ? NaN : Number(patch.marginPercent);
     out.marginPercent = Number.isFinite(m) ? Math.max(0, Math.min(500, m)) : null;
   }
+  if (patch.presetId !== undefined) out.presetId = patch.presetId?.trim() || null;
   return out;
 }
 
 /** Apply a cleaned patch; a null margin removes the key rather than storing null. */
 function applyPatch(customer: Customer, clean: CustomerPatch): Customer {
-  const { marginPercent, ...rest } = clean;
+  const { marginPercent, presetId, ...rest } = clean;
   const next: Customer = { ...customer, ...rest, name: rest.name || customer.name };
   if (marginPercent === null) delete next.marginPercent;
   else if (marginPercent !== undefined) next.marginPercent = marginPercent;
+  if (presetId === null) delete next.presetId;
+  else if (presetId !== undefined) next.presetId = presetId;
   return next;
 }
 

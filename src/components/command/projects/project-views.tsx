@@ -7,6 +7,7 @@ import type { Project, ProjectStatus } from "@/hooks/useProjects";
 import { isClosedProject } from "@/hooks/useProjects";
 import { getDueDateUrgency, type ProjectAttention } from "@/lib/projects/query";
 import { computeProjectProcurementSummary } from "@/lib/projects/cutting";
+import { quoteLineName } from "@/lib/projects/rate-card";
 import { RowMenu } from "../row-menu";
 import { EmptyState } from "../empty-state";
 import { formatRelativeTime, projectMix, projectSummary, type ProjectSummary } from "./project-model";
@@ -165,8 +166,15 @@ function StatusTag({ status }: { status: ProjectStatus }) {
   );
 }
 
+/**
+ * Red only when nothing is left once the steel and the work sent out are
+ * paid; a job with no markup on the steel but paid services is grey, not
+ * an alarm.
+ */
 function marginColor(s: ProjectSummary): string {
-  return !s.isEmpty && s.marginPercent <= 0 ? "var(--red-text)" : "var(--foreground)";
+  if (s.isEmpty) return "var(--foreground)";
+  if (s.price.kept <= 0) return "var(--red-text)";
+  return s.marginPercent <= 0 ? "var(--muted)" : "var(--foreground)";
 }
 
 const selectBox = "accent-[var(--accent)] cursor-pointer";
@@ -276,9 +284,15 @@ function ProjectCard({
           {s.hasLabor && (
             <CostLine label={t("projects.peek.labour", { hours: s.laborHours })} value={money(s, s.laborCost)} />
           )}
-          {s.additionalCosts.map((cost) => (
-            <CostLine key={cost.id} label={cost.label} value={money(s, cost.amount)} />
-          ))}
+          {s.price.lines
+            .filter((row) => row.line.unit !== "h" && row.amount !== 0)
+            .map((row) => (
+              <CostLine
+                key={row.line.id}
+                label={quoteLineName(row.line, t)}
+                value={money(s, row.amount)}
+              />
+            ))}
           {s.hasPainting && <CostLine label={t("projects.peek.paint")} value={money(s, s.paintingCost)} />}
           {belowDefault && (
             <CostLine

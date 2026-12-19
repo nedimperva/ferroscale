@@ -687,15 +687,22 @@ export function ProjectDetail({
   const hasMultipleAssemblies =
     assemblyGroups.length > 1 || (assemblyGroups.length === 1 && assemblyGroups[0][0] !== "");
 
-  const tabs: { id: DetailTab; label: string }[] = [
-    { id: "bom", label: t("projects.tabs.bom") },
-    { id: "assemblies", label: t("projects.tabs.assemblies") },
-    { id: "cutting", label: t("projects.tabs.cutting") },
-    { id: "order", label: t("projects.tabs.order") },
-    ...(compact
-      ? ([{ id: "details" as const, label: t("projects.tabs.details") }])
-      : []),
-  ];
+  // On the phone the quote can't sit beside the table, so it is the second
+  // tab — where it is seen without scrolling the strip.
+  const tabs: { id: DetailTab; label: string }[] = compact
+    ? [
+        { id: "bom", label: t("projects.tabs.items") },
+        { id: "details", label: t("projects.tabs.quote") },
+        { id: "cutting", label: t("projects.tabs.cutting") },
+        { id: "order", label: t("projects.tabs.order") },
+        { id: "assemblies", label: t("projects.tabs.assemblies") },
+      ]
+    : [
+        { id: "bom", label: t("projects.tabs.bom") },
+        { id: "assemblies", label: t("projects.tabs.assemblies") },
+        { id: "cutting", label: t("projects.tabs.cutting") },
+        { id: "order", label: t("projects.tabs.order") },
+      ];
 
   const menuItems = [
     {

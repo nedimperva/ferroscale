@@ -124,7 +124,14 @@
       "print": "Print or save as PDF",
       "short": "Quote",
       "material": "Material",
-      "paintCoat": "Paint · {name} ×{layers} · {kg} kg"
+      "paintCoat": "Paint · {name} ×{layers} · {kg} kg",
+      "client": "Client",
+      "category": "Category",
+      "due": "Due",
+      "amount": "Amount",
+      "net": "Net",
+      "vat": "VAT {percent}%",
+      "options": "Options"
     },
     "priceBook": {
       "title": "Price book",
@@ -496,7 +503,8 @@
         "appearance": "Appearance",
         "priceBook": "Price book",
         "sync": "Backup & sync",
-        "help": "Help & about"
+        "help": "Help & about",
+        "rates": "Rates & presets"
       },
       "groupHints": {
         "pricing": "what turns kilograms into money",
@@ -505,7 +513,8 @@
         "appearance": "language, theme and feedback",
         "priceBook": "rates you keep per grade",
         "sync": "keeping this device's data safe",
-        "help": "everything the bar understands"
+        "help": "everything the bar understands",
+        "rates": "What you charge on top of the steel, and what a new job starts with."
       },
       "sheetGroupUnitsApp": "Units & app",
       "defaultRate": "Default rate",
@@ -750,7 +759,8 @@
         "details": "Details",
         "order": "Order",
         "bom": "Bill of material",
-        "assemblies": "By assembly"
+        "assemblies": "By assembly",
+        "quote": "Quote"
       },
       "pipeline": {
         "active": "Active jobs",
@@ -1276,7 +1286,9 @@
       "toastArchived": "Customer archived",
       "toastRestored": "Customer restored",
       "toastDeleted": "Customer deleted",
-      "switchAria": "Projects or customers"
+      "switchAria": "Projects or customers",
+      "preset": "New jobs are priced with",
+      "presetShop": "Shop default ({name})"
     },
     "newProject": {
       "title": "New project",
@@ -1354,7 +1366,8 @@
       "footAssembly": "Pick an assembly to continue.",
       "footCopy": "Pick a job to copy.",
       "footImport": "Paste at least one line the calculator can read.",
-      "toastCreated": "Created “{name}”"
+      "toastCreated": "Created “{name}”",
+      "pricing": "Priced with"
     },
     "history": {
       "title": "Your lines",
@@ -1375,6 +1388,134 @@
       "whenYesterday": "yesterday",
       "timesUsed": "×{count}",
       "nothingToday": "Nothing logged today — press + on a finished line."
+    },
+    "pricing": {
+      "units": {
+        "kg": "per kg",
+        "m2": "per m²",
+        "h": "per hour",
+        "m": "per metre",
+        "pc": "per piece",
+        "fixed": "fixed",
+        "pctSteel": "% of steel",
+        "pctAll": "% of all"
+      },
+      "unitShort": {
+        "kg": "/kg",
+        "m2": "/m²",
+        "h": "/h",
+        "m": "/m",
+        "pc": "/pc",
+        "fixed": "",
+        "pctSteel": "%",
+        "pctAll": "%"
+      },
+      "unitDefault": {
+        "kg": "Work per kg",
+        "m2": "Work per m²",
+        "h": "Labour",
+        "m": "Work per metre",
+        "pc": "Work per piece",
+        "fixed": "Extra",
+        "pctSteel": "Share of steel",
+        "pctAll": "Share of total"
+      },
+      "services": {
+        "fabrication": "Fabrication",
+        "fabricationHourly": "Fabrication, hourly",
+        "installation": "Installation",
+        "galvanizing": "Hot-dip galvanizing",
+        "painting": "Painting",
+        "paintOverZinc": "Paint over zinc",
+        "blasting": "Sandblasting",
+        "cutting": "Cutting",
+        "welding": "Welding",
+        "transport": "Transport",
+        "consumables": "Consumables"
+      },
+      "presets": {
+        "supply": "Supply only",
+        "painted": "Fabricated + painted",
+        "galvanized": "Fabricated + galvanized",
+        "duplex": "Duplex: zinc + paint"
+      },
+      "material": "Steel",
+      "lines": "Work and services",
+      "preset": "Start from",
+      "presetPick": "Pick a preset",
+      "addLine": "Add a line",
+      "customLine": "Custom line…",
+      "noRate": "no rate yet",
+      "minApplied": "minimum {amount}",
+      "youPayLine": "you pay {amount}",
+      "paintTitle": "Paint you buy, by coat",
+      "net": "Net",
+      "vat": "VAT",
+      "addVat": "+ VAT",
+      "total": "Total",
+      "perKgNet": "{value}/kg before VAT",
+      "paidOut": "Paid out",
+      "paidOutHint": "steel, paint, work sent out",
+      "kept": "You keep",
+      "edit": {
+        "name": "Name",
+        "unit": "Charged",
+        "rate": "Customer pays",
+        "percent": "Percent",
+        "cost": "You pay",
+        "costHint": "Fill “You pay” for work you send out; the quote then shows what you keep.",
+        "qty": "Quantity",
+        "qtyHours": "Hours",
+        "qtyCount": "Times",
+        "qtyFromJob": "From the job: {value}",
+        "minCharge": "Minimum charge",
+        "addedPct": "Weight added",
+        "addedPctHint": "Some galvanizers bill the weight after dipping.",
+        "scope": "Counts",
+        "scopeAll": "Whole job",
+        "scopeNone": "No assembly",
+        "remove": "Remove line",
+        "saveRate": "Save as my rate",
+        "savedRate": "Saved to your rates",
+        "done": "Done"
+      },
+      "options": {
+        "title": "Quote options",
+        "save": "Save as option",
+        "namePlaceholder": "Option name, e.g. Galvanized",
+        "defaultName": "Option {n}",
+        "empty": "Save the lines as an option, change them, save again: the options sit side by side here and on the printed quote.",
+        "current": "Now",
+        "inUse": "in the job",
+        "use": "Use",
+        "remove": "Remove option {name}"
+      }
+    },
+    "rates": {
+      "title": "Rates & services",
+      "hint": "What you charge on top of the steel. A job copies these when it starts, so changing a rate here never rewrites a quote you already sent.",
+      "service": "Service",
+      "per": "Charged",
+      "customerPays": "Customer pays",
+      "youPay": "You pay",
+      "minimum": "Minimum",
+      "youPayHint": "“You pay” is optional: fill it for work you send out (zinc, paint, transport) and each quote shows what you keep.",
+      "add": "Add service",
+      "newService": "New service",
+      "remove": "Remove {name}",
+      "presetsTitle": "Job presets",
+      "presetsHint": "A preset is a set of services a new job opens with. A customer can have their own (on the customer page).",
+      "addPreset": "New preset",
+      "newPreset": "New preset",
+      "presetName": "Preset name",
+      "presetMarkup": "Markup",
+      "presetMarkupShop": "shop",
+      "removePreset": "Remove {name}",
+      "defaultPreset": "New jobs start with",
+      "defaultPresetNone": "No lines",
+      "vatTitle": "VAT on quotes",
+      "vatLabel": "New quotes add VAT of",
+      "vatHint": "0 leaves the VAT line off. Each job can change it."
     }
   },
   "contact": {

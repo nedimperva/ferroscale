@@ -1,4 +1,5 @@
 import { computeAggregates, isArchivedProject, isClosedProject, type Project } from "@/hooks/useProjects";
+import { priceProject } from "@/lib/projects/pricing";
 
 /**
  * Search, client-filter and sort for the Projects surface. Pure and UI-free,
@@ -64,22 +65,9 @@ export interface PipelineAggregates {
   avgMarginPercent: number | null;
 }
 
-function quotedValueOf(
-  project: Project,
-  agg: ReturnType<typeof computeAggregates>,
-  margin: number,
-): number {
-  const materialQuoted = margin > 0 ? agg.totalCost * (1 + margin / 100) : agg.totalCost;
-  const paint = agg.paintCoatTotals.length > 0 ? agg.totalPaintingCost : 0;
-  const labor = (project.laborHours ?? 0) * (project.laborRatePerHour ?? 0);
-  const extras = (project.additionalCosts ?? []).reduce((s, c) => s + c.amount, 0);
-  return materialQuoted + paint + labor + extras;
-}
-
-/** What the job quotes at: material with its margin, plus paint, labour and extras. */
+/** What the job quotes at before VAT: material with its margin, paint and every cost line. */
 export function projectQuotedValue(project: Project, globalMarginPercent: number = 0): number {
-  const margin = project.marginPercent ?? globalMarginPercent;
-  return Math.round(quotedValueOf(project, computeAggregates(project), margin) * 100) / 100;
+  return priceProject(project, globalMarginPercent).netTotal;
 }
 
 export function calculatePipelineAggregates(
@@ -98,15 +86,14 @@ export function calculatePipelineAggregates(
     activeCount += 1;
     if (project.client?.trim()) clients.add(project.client.trim());
 
-    const agg = computeAggregates(project);
-    totalWeightKg += agg.totalWeightKg;
+    const price = priceProject(project, globalMarginPercent);
+    totalWeightKg += price.quantities.kg;
 
-    const margin = project.marginPercent ?? globalMarginPercent;
-    if (agg.count > 0) {
-      marginSum += margin;
+    if (!price.isEmpty) {
+      marginSum += price.marginPercent;
       marginCount += 1;
     }
-    totalQuotedValue += quotedValueOf(project, agg, margin);
+    totalQuotedValue += price.netTotal;
   }
 
   return {
@@ -245,7 +232,9 @@ export function calculateAttention(projects: Project[], globalMarginPercent: num
     else if (status === "today" || status === "soon") out.dueSoon += 1;
     if (project.calculations.length === 0) {
       out.emptyDrafts += 1;
-    } else if ((project.marginPercent ?? globalMarginPercent) <= 0) {
+    } else if (priceProject(project, globalMarginPercent).kept <= 0) {
+      // Nothing left once the steel and the work sent out are paid: no margin,
+      // whether it sits on the steel or on the services.
       out.noMargin += 1;
     }
   }

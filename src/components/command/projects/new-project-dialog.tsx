@@ -10,6 +10,9 @@ import type { SavedEntry } from "@/hooks/useSaved";
 import { customerJobs, filterCustomers, findCustomerByName } from "@/lib/customers/query";
 import { barListQueries } from "@/lib/projects/import-list";
 import { projectQuotedValue } from "@/lib/projects/query";
+import { seedFromPreset } from "@/lib/projects/pricing";
+import { pricingLabel } from "@/lib/projects/rate-card";
+import { useRateCard } from "./use-rate-card";
 import { SheetShell } from "../sheets/sheet-shell";
 import { SectionLabel } from "../desktop/desk-atoms";
 import { MixBar } from "./project-views";
@@ -106,7 +109,15 @@ export function NewProjectDialog({
     null;
   const assembly = assemblies.find((a) => a.id === assemblyId) ?? null;
   const copySource = projects.find((p) => p.id === copyId) ?? null;
-  const margin = customer?.marginPercent ?? marginPercent;
+  // Which preset prices the new job: picked here, else the customer's, else the shop's.
+  const { rateCard, presets, defaultPresetId } = useRateCard();
+  const [pickedPreset, setPickedPreset] = useState<string | null>(null);
+  const presetId = pickedPreset ?? customer?.presetId ?? defaultPresetId;
+  const seed = useMemo(
+    () => seedFromPreset(presetId || undefined, presets, rateCard, () => "draft"),
+    [presetId, presets, rateCard],
+  );
+  const margin = customer?.marginPercent ?? seed?.markupPercent ?? marginPercent;
 
   const imported = useMemo(() => {
     const queries = barListQueries(list);
@@ -128,6 +139,7 @@ export function NewProjectDialog({
       updatedAt: "",
       calculations: [],
       marginPercent: margin,
+      quoteLines: seed?.lines,
     };
     if (start === "assembly" && assembly) {
       const scaled = assembly.parts.map((part) => ({
@@ -151,7 +163,7 @@ export function NewProjectDialog({
     }
     if (start === "import") return { ...base, calculations: asCalcs(imported.items) };
     return base;
-  }, [start, assembly, multiplier, copySource, imported.items, name, margin, customer, marginPercent]);
+  }, [start, assembly, multiplier, copySource, imported.items, name, margin, customer, marginPercent, seed?.lines]);
 
   const itemCount = draft.calculations.length;
   const quoted = projectQuotedValue(draft, marginPercent);
@@ -172,7 +184,12 @@ export function NewProjectDialog({
   const create = () => {
     if (blocker || !start) return;
     const dueDate = due === null ? undefined : dueDateFromToday(due);
-    const base = { name: name.trim(), customerId: customer?.id, dueDate };
+    const base = {
+      name: name.trim(),
+      customerId: customer?.id,
+      dueDate,
+      presetId: start === "copy" || pickedPreset === null ? undefined : pickedPreset,
+    };
     if (start === "assembly" && assembly) onCreate({ ...base, start: { kind: "assembly", entry: assembly, multiplier } });
     else if (start === "copy" && copySource) onCreate({ ...base, start: { kind: "copy", projectId: copySource.id } });
     else if (start === "import") onCreate({ ...base, start: { kind: "import", items: imported.items } });
@@ -490,6 +507,27 @@ export function NewProjectDialog({
           ))}
         </div>
       </div>
+      {start !== "copy" && presets.length > 0 && (
+        <div style={{ marginTop: 20 }} data-new-project-preset="">
+          <SectionLabel className="block mb-1.5">{t("newProject.pricing")}</SectionLabel>
+          <div className="flex flex-wrap" style={{ gap: 6 }}>
+            {[{ id: "", label: t("rates.defaultPresetNone") }, ...presets.map((p) => ({ id: p.id, label: pricingLabel(p.name, t, "presets") }))].map(
+              (option) => (
+                <button
+                  key={option.id || "none"}
+                  type="button"
+                  aria-pressed={presetId === option.id}
+                  onClick={() => setPickedPreset(option.id)}
+                  className="text-[13px]"
+                  style={chipStyle(presetId === option.id)}
+                >
+                  {option.label}
+                </button>
+              ),
+            )}
+          </div>
+        </div>
+      )}
     </>
   );
 

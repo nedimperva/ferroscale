@@ -1469,6 +1469,11 @@ export function CommandShell() {
       customerId: customer?.id,
       dueDate: request.dueDate ?? "",
       ...(customer?.marginPercent !== undefined ? { marginPercent: customer.marginPercent } : {}),
+      ...(request.presetId !== undefined
+        ? { presetId: request.presetId }
+        : customer?.presetId
+          ? { presetId: customer.presetId }
+          : {}),
     };
     const { start } = request;
     if (start.kind === "assembly") {
