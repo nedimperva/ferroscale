@@ -50,6 +50,7 @@ export const CHANGELOG: ChangelogEntry[] = [
       "The separate From assembly button on Projects is now a starting point inside New project, and + New project on a customer's page opens the same dialog with them filled in",
     ],
     fixed: [
+      "Only Add puts a line on today's tape — ↵ or the Add button on the desk, Add on the phone. Clearing the line (Esc, ⌘K, ×, New calculation), saving it to the library or adding it to an assembly used to log it too, so a line you were only checking ended up in the day's total. Adding a line that is already on today's tape again now says so instead of counting it twice",
       "Compare reads every column against the first one on the phone and on the desk. The phone read them against the heaviest, so the same board showed different percentages",
       "On the phone, a line loaded back from today's tape is no longer counted twice in the total after Add, and it opens with the caret at its end",
       "The jobs count on Projects says \"1 job\" and is translated",
@@ -104,6 +105,7 @@ export const CHANGELOG: ChangelogEntry[] = [
       "Posebno dugme Iz sklopa na Projektima sada je početak unutar Novog projekta, a + Novi projekat na stranici kupca otvara isti dijalog s već upisanim kupcem",
     ],
     fixed_bs: [
+      "Samo Dodaj stavlja red na današnju traku — ↵ ili dugme Dodaj na desktopu, Dodaj na telefonu. Brisanje reda (Esc, ⌘K, ×, Novi izračun), spremanje u biblioteku ili dodavanje u sklop ranije su ga također bilježili, pa je red koji ste samo provjeravali završavao u dnevnom zbiru. Ponovno dodavanje reda koji je već na današnjoj traci sada to kaže umjesto da ga broji dvaput",
       "Poređenje čita svaku kolonu prema prvoj i na telefonu i na desktopu. Telefon ih je čitao prema najtežoj, pa je ista tabla pokazivala različite procente",
       "Na telefonu se red vraćen iz današnje trake više ne broji dvaput u ukupnom iznosu nakon Dodaj, i otvara se s kursorom na kraju",
       "Broj poslova na Projektima kaže \"1 posao\" i preveden je",

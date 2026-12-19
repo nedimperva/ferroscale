@@ -41,6 +41,7 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ### Fixed
 
+- Only Add puts a line on today's tape — ↵ or the Add button on the desk, Add on the phone. Clearing the line (Esc, ⌘K, ×, New calculation), saving it to the library or adding it to an assembly used to log it too, so a line you were only checking ended up in the day's total. Adding a line that is already on today's tape again now says so instead of counting it twice
 - Compare reads every column against the first one on the phone and on the desk. The phone read them against the heaviest, so the same board showed different percentages
 - On the phone, a line loaded back from today's tape is no longer counted twice in the total after Add, and it opens with the caret at its end
 - The jobs count on Projects says "1 job" and is translated

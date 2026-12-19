@@ -228,6 +228,7 @@
       "addLength": "Add length to save",
       "saved": "Saved",
       "addedToSession": "Added to session",
+      "alreadyOnTape": "Already on today's tape",
       "addedToProject": "Added to {project}",
       "projectFull": "Project is full",
       "alreadyInCompare": "Already in compare",

@@ -109,6 +109,47 @@ describe("command bar", { timeout: 15_000 }, () => {
     await waitFor(() => expect(currentQuery(h)).toContain("ipe200"));
   });
 
+  it("only Add puts a line on today's tape: clearing and saving leave it alone", async () => {
+    const h = await renderCommandShell();
+    await waitFor(() => expect(h.getByRole("button", { name: "Edit x2" })).toBeDefined());
+    const tape = () => JSON.parse(localStorage.getItem("ferroscale-quick-history") ?? "[]");
+
+    // ⌘S bookmarks the demo line; it does not log it.
+    h.input().focus();
+    await h.user.keyboard("{Meta>}s{/Meta}");
+    await waitFor(() => expect(screen.getByRole("button", { name: "Name it" })).toBeDefined());
+    expect(tape()).toEqual([]);
+
+    // Esc (and ⌘K) wipe the line without logging it.
+    await h.user.click(h.input());
+    await h.user.keyboard("{Escape}");
+    await waitFor(() => expect(currentQuery(h)).toBe(""));
+    await h.user.type(h.input(), "ipe200 4m x3 ");
+    await h.user.keyboard("{Control>}k{/Control}");
+    await waitFor(() => expect(currentQuery(h)).toBe(""));
+    expect(tape()).toEqual([]);
+  });
+
+  it("a second Enter on a line already on the tape says so and adds nothing", async () => {
+    const h = await renderCommandShell();
+    await h.user.click(h.input());
+    await h.user.keyboard("{Control>}k{/Control}");
+    await h.user.type(h.input(), "ipe200 4m x3 ");
+    await h.user.keyboard("{Enter}");
+    await waitFor(() =>
+      expect(JSON.parse(localStorage.getItem("ferroscale-quick-history") ?? "[]")).toEqual([
+        "ipe200 4m x3",
+      ]),
+    );
+    const counts = () =>
+      JSON.parse(localStorage.getItem("ferroscale-quick-history-counts-v1") ?? "{}");
+    const before = counts();
+
+    await h.user.keyboard("{Enter}");
+    await waitFor(() => expect(screen.getByText("Already on today's tape")).toBeDefined());
+    expect(counts()).toEqual(before);
+  });
+
   it("Enter mid-query inserts the first suggestion instead of logging", async () => {
     const h = await renderCommandShell();
     await h.user.click(h.input());
