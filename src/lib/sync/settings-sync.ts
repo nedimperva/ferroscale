@@ -8,15 +8,25 @@ import {
   DEFAULT_SHARED_SETTINGS,
   defaultPaintCoverageStore,
   defaultPaintPriceStore,
+  defaultPresetIdStore,
   defaultUnitStore,
+  jobPresetsStore,
   marginPercentStore,
   massTolerancePercentStore,
+  quoteVatPercentStore,
+  rateCardStore,
   sharedCalcSettingsStore,
   showSectionPropertiesStore,
   weightAsMainStore,
   type SharedCalcSettings,
 } from "@/lib/settings-stores";
 import type { LengthUnit } from "@/lib/calculator/types";
+import {
+  normalizeJobPresets,
+  normalizeRateCard,
+  type JobPreset,
+  type RateCardEntry,
+} from "@/lib/projects/pricing";
 import {
   SETTINGS_EPOCH,
   readSettingsUpdatedAt,
@@ -34,6 +44,10 @@ export interface SyncedSettings {
   defaultUnit: LengthUnit;
   defaultPaintPrice: number;
   defaultPaintCoverage: number;
+  rateCard: RateCardEntry[];
+  jobPresets: JobPreset[];
+  defaultPresetId: string;
+  quoteVatPercent: number;
 }
 
 const LENGTH_UNITS: LengthUnit[] = ["mm", "cm", "m", "in", "ft"];
@@ -48,6 +62,10 @@ export function loadSyncedSettings(): SyncedSettings {
     defaultUnit: defaultUnitStore.getSnapshot(),
     defaultPaintPrice: defaultPaintPriceStore.getSnapshot(),
     defaultPaintCoverage: defaultPaintCoverageStore.getSnapshot(),
+    rateCard: rateCardStore.getSnapshot(),
+    jobPresets: jobPresetsStore.getSnapshot(),
+    defaultPresetId: defaultPresetIdStore.getSnapshot(),
+    quoteVatPercent: quoteVatPercentStore.getSnapshot(),
   };
 }
 
@@ -61,6 +79,10 @@ function defaultSyncedSettings(): SyncedSettings {
     defaultUnit: defaultUnitStore.getServerSnapshot(),
     defaultPaintPrice: defaultPaintPriceStore.getServerSnapshot(),
     defaultPaintCoverage: defaultPaintCoverageStore.getServerSnapshot(),
+    rateCard: rateCardStore.getServerSnapshot(),
+    jobPresets: jobPresetsStore.getServerSnapshot(),
+    defaultPresetId: defaultPresetIdStore.getServerSnapshot(),
+    quoteVatPercent: quoteVatPercentStore.getServerSnapshot(),
   };
 }
 
@@ -128,6 +150,13 @@ export function applySyncedSettings(payload: SyncSettingsPayload): boolean {
     if (paintPrice !== undefined) defaultPaintPriceStore.set(paintPrice);
     const paintCoverage = num(values.defaultPaintCoverage);
     if (paintCoverage !== undefined) defaultPaintCoverageStore.set(paintCoverage);
+    const rateCard = normalizeRateCard(values.rateCard);
+    if (rateCard) rateCardStore.set(rateCard);
+    const presets = normalizeJobPresets(values.jobPresets);
+    if (presets) jobPresetsStore.set(presets);
+    if (typeof values.defaultPresetId === "string") defaultPresetIdStore.set(values.defaultPresetId);
+    const quoteVat = num(values.quoteVatPercent);
+    if (quoteVat !== undefined) quoteVatPercentStore.set(quoteVat);
   });
 
   writeSettingsUpdatedAt(payload.updatedAt);

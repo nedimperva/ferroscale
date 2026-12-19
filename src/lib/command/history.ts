@@ -147,6 +147,18 @@ export function oftenLines(items: string[], counts: HistoryCounts, max = 6): str
     .map((row) => row.item);
 }
 
+/**
+ * Every item of the line is already on today's tape. Adding it again would
+ * change nothing a total shows (the tape keeps one copy of a line), so a
+ * second ↵ or a double tap on Add is told so rather than logged.
+ */
+export function isAlreadyOnTape(today: string[], texts: string[]): boolean {
+  const keys = texts.map(historyKey).filter(Boolean);
+  if (keys.length === 0) return false;
+  const onTape = new Set(today.map(historyKey));
+  return keys.every((key) => onTape.has(key));
+}
+
 /** Today's lines — the session the running total and Save as project cover. */
 export function todaysHistory(items: string[], times: HistoryTimes, now: number): string[] {
   return items.filter((item) => historyDay(times[item], now) === "today");

@@ -3,6 +3,7 @@ import {
   filterHistory,
   groupHistoryByDay,
   historyDay,
+  isAlreadyOnTape,
   oftenLines,
   pushHistoryEntry,
   REFINE_WINDOW_MS,
@@ -134,5 +135,20 @@ describe("filterHistory", () => {
 
   it("returns everything for an empty search", () => {
     expect(filterHistory(items, "  ")).toEqual(items);
+  });
+});
+
+describe("isAlreadyOnTape", () => {
+  it("is true only when every item of the line is already on today's tape", () => {
+    const today = ["hea120 6m x2", "upn100 3m"];
+    expect(isAlreadyOnTape(today, ["HEA120  6m x2"])).toBe(true);
+    expect(isAlreadyOnTape(today, ["hea120 6m x2", "upn100 3m"])).toBe(true);
+    expect(isAlreadyOnTape(today, ["hea120 6m x2", "shs40x40x3 6m"])).toBe(false);
+    expect(isAlreadyOnTape(today, ["hea120 6m"])).toBe(false);
+  });
+
+  it("never blocks an empty line or an empty tape", () => {
+    expect(isAlreadyOnTape([], ["hea120 6m"])).toBe(false);
+    expect(isAlreadyOnTape(["hea120 6m"], ["  "])).toBe(false);
   });
 });

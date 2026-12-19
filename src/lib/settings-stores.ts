@@ -4,7 +4,12 @@
  * updates are read-modify-write so geometry fields survive untouched.
  */
 
-import { createBoolStore, createNumberStore, createStringStore } from "@/lib/external-stores";
+import {
+  createBoolStore,
+  createJsonStore,
+  createNumberStore,
+  createStringStore,
+} from "@/lib/external-stores";
 import {
   INPUT_STORAGE_KEY,
   getDefaultInput,
@@ -15,6 +20,13 @@ import type { CalculationInput, LengthUnit } from "@/lib/calculator/types";
 import type { CommandPricing } from "@ferroscale/metal-core";
 import { markSettingsDirty } from "@/lib/sync/settings-dirty";
 import { DEFAULT_PAINT_COVERAGE_M2_PER_KG, DEFAULT_PAINT_PRICE_PER_KG } from "@/lib/projects/paint";
+import {
+  normalizeJobPresets,
+  normalizeRateCard,
+  type JobPreset,
+  type RateCardEntry,
+} from "@/lib/projects/pricing";
+import { STARTER_PRESETS, STARTER_RATE_CARD } from "@/lib/projects/rate-card";
 
 /**
  * Stores passing `synced` travel to every device through Drive sync (see
@@ -85,6 +97,34 @@ export const defaultPaintCoverageStore = createNumberStore(
   "ferroscale-paint-coverage",
   DEFAULT_PAINT_COVERAGE_M2_PER_KG,
   (value) => Math.min(200, Math.max(0.1, value)),
+  synced,
+);
+
+/**
+ * The shop's price list for work on top of the steel (Settings › Rates). A
+ * job copies the services it uses when it starts, so a rate changed here
+ * never rewrites a quote already sent.
+ */
+export const rateCardStore = createJsonStore<RateCardEntry[]>(
+  "ferroscale-rate-card-v1",
+  STARTER_RATE_CARD,
+  normalizeRateCard,
+  synced,
+);
+/** Named sets of services a new job opens with. */
+export const jobPresetsStore = createJsonStore<JobPreset[]>(
+  "ferroscale-job-presets-v1",
+  STARTER_PRESETS,
+  normalizeJobPresets,
+  synced,
+);
+/** The preset a new job takes when its customer names none. "" = no lines. */
+export const defaultPresetIdStore = createStringStore<string>("ferroscale-default-preset", "", synced);
+/** VAT a new job's quote adds on the net. 0 = none. Each job can change it. */
+export const quoteVatPercentStore = createNumberStore(
+  "ferroscale-quote-vat-percent",
+  0,
+  (value) => Math.min(100, Math.max(0, value)),
   synced,
 );
 

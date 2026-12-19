@@ -65,6 +65,7 @@ export function useProjectActions({
     updateCalculationQuantity,
     updateCalculationNote,
     updateProjectPaintCoats,
+    updateProjectQuote,
   } = projectsApi;
 
   return useMemo<ProjectActions>(
@@ -103,6 +104,7 @@ export function useProjectActions({
       onSetItemQuantity: updateCalculationQuantity,
       onSetItemNote: updateCalculationNote,
       onSetPaintCoats: updateProjectPaintCoats,
+      onUpdateQuote: updateProjectQuote,
       onUpdateLabor: updateProjectLabor,
       onUpdateAdditionalCosts: updateProjectAdditionalCosts,
       onSetItemAssembly: updateItemAssembly,
@@ -203,6 +205,7 @@ export function useProjectActions({
       updateCalculationQuantity,
       updateCalculationNote,
       updateProjectPaintCoats,
+      updateProjectQuote,
       onOpenItem,
       addCalculation,
       libraryAssemblies,

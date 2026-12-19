@@ -222,9 +222,12 @@ export function CommandDesktop(props: CommandDesktopProps) {
       {view === "compare" && (
         <DeskCompareView
           compareItems={props.compareItems}
+          canAdd={props.canAddCompare}
           currentValid={props.p.valid}
           onAddCurrent={props.onCompareCurrent}
           onRemove={props.onRemoveCompare}
+          onMakeBase={props.onMakeBaseCompare}
+          onAddSize={props.onAddCompareSize}
           onClearAll={props.onClearCompare}
           gotoCalc={gotoCalc}
           onPick={pickInput}

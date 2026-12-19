@@ -124,7 +124,14 @@
       "print": "Štampaj ili sačuvaj kao PDF",
       "short": "Ponuda",
       "material": "Materijal",
-      "paintCoat": "Boja · {name} ×{layers} · {kg} kg"
+      "paintCoat": "Boja · {name} ×{layers} · {kg} kg",
+      "client": "Kupac",
+      "category": "Kategorija",
+      "due": "Rok",
+      "amount": "Iznos",
+      "net": "Neto",
+      "vat": "PDV {percent}%",
+      "options": "Varijante"
     },
     "priceBook": {
       "title": "Cjenovnik",
@@ -221,6 +228,7 @@
       "addLength": "Dodajte dužinu za čuvanje",
       "saved": "Sačuvano",
       "addedToSession": "Dodano u sesiju",
+      "alreadyOnTape": "Već je na današnjoj traci",
       "addedToProject": "Dodano u {project}",
       "projectFull": "Projekat je pun",
       "alreadyInCompare": "Već je u poređenju",
@@ -321,12 +329,6 @@
       "addToTape": "Dodaj na traku",
       "addToPut": "čeka Dodaj",
       "totalAfterAdd": "Ukupno nakon Dodaj · {count}"
-    },
-    "telemetry": {
-      "linear": "Po metru",
-      "perPiece": "Po kom.",
-      "totalRun": "Ukupno m",
-      "parts": "Stavki"
     },
     "railShort": {
       "calc": "Kalk",
@@ -496,7 +498,8 @@
         "appearance": "Izgled",
         "priceBook": "Cjenovnik",
         "sync": "Kopija i sinhronizacija",
-        "help": "Pomoć i o aplikaciji"
+        "help": "Pomoć i o aplikaciji",
+        "rates": "Cijene i predlošci"
       },
       "groupHints": {
         "pricing": "ono što kilograme pretvara u novac",
@@ -505,7 +508,8 @@
         "appearance": "jezik, tema i odziv",
         "priceBook": "cijene koje čuvaš po kvalitetu",
         "sync": "sigurnost podataka ovog uređaja",
-        "help": "sve što traka razumije"
+        "help": "sve što traka razumije",
+        "rates": "Šta naplaćujete pored čelika i s čim novi posao počinje."
       },
       "sheetGroupUnitsApp": "Jedinice i aplikacija",
       "defaultRate": "Zadana cijena",
@@ -620,7 +624,7 @@
       "justNow": "upravo"
     },
     "library": {
-      "emptyCompare": "Poredite izračune jedan pored drugog. Dodirnite Poredi na rezultatu.",
+      "emptyCompare": "Otvorite ··· na traci za unos i dodirnite Poređenje. Profili se poredaju ovdje, vagani na istoj dužini.",
       "newProjectName": "Naziv novog projekta...",
       "newProject": "Novi projekat",
       "total": "Ukupno"
@@ -645,17 +649,14 @@
       "defaultsCurrency": "Valuta",
       "defaultsUnit": "Zadana jedinica",
       "defaultsGrade": "Zadani kvalitet",
-      "nudgeLengthDown": "Smanji dužinu",
-      "nudgeLengthUp": "Povećaj dužinu",
-      "nudgeQtyDown": "Smanji količinu",
-      "nudgeQtyUp": "Povećaj količinu",
       "syntaxTitle": "SINTAKSA KOMANDE",
       "syntaxHeadline": "Upišite onako kako biste rekli",
       "syntaxBeam": "EN nosač · dužina · komadi · kvalitet",
       "syntaxTube": "Šuplji profil s cijenom u redu",
       "syntaxPlate": "Inox lim · dimenzije u mm",
       "syntaxAssembly": "Višedijelni sklop sa sastavnicom",
-      "syntaxTarget": "Rješavanje po ciljnoj masi"
+      "syntaxTarget": "Rješavanje po ciljnoj masi",
+      "paneAria": "Pored rezultata"
     },
     "suggest": {
       "standardSize": "standardna dimenzija",
@@ -675,20 +676,40 @@
       "addItem": "+ stavka"
     },
     "compare": {
-      "approxBase": "≈ osnova",
       "subtitleCount": "{count, plural, one {# za poređenje · razlike prema osnovnom} few {# za poređenje · razlike prema osnovnom} other {# za poređenje · razlike prema osnovnom}}",
       "subtitleEmpty": "profili jedan pored drugog",
       "addFromCalculator": "Dodaj iz kalkulatora",
       "emptyTitle": "Još nema stavki za poređenje",
-      "emptyBody": "Pokrenite izračun, zatim kliknite Poredi u desnom panelu. Profili će se ovdje prikazati jedan pored drugog.",
-      "profile": "PROFIL",
+      "emptyBody": "Upišite red u kalkulator, zatim ovdje pritisnite Dodaj trenutni red ili izaberite Poređenje u meniju reda (⌘J). Profili se poredaju jedan pored drugog, vagani na istoj dužini.",
       "removeAria": "Ukloni {name} iz poređenja",
       "base": "OSNOVA",
-      "vsBase": "prema {name}",
-      "weightPerPiece": "Masa / komad",
-      "costPerMetre": "Cijena / metar",
       "surfaceArea": "Površina",
-      "openInCalculator": "Otvori u kalkulatoru"
+      "openInCalculator": "Otvori u kalkulatoru",
+      "addCurrent": "Dodaj trenutni red",
+      "material": "Materijal",
+      "depth": "Visina h",
+      "welZ": "Wel,z · slaba osa",
+      "weighedAt": "Vagano na",
+      "sameRun": "Ista dužina",
+      "asTyped": "Kako je upisano",
+      "sameRunHint": "Svaka kolona vagana na {run}, kao {name}.",
+      "asTypedHint": "Svaka kolona onako kako je upisana.",
+      "typed": "upisano {run}",
+      "typedTitle": "Vagano na dužini i broju komada osnove, ne kako je upisano",
+      "makeBase": "POSTAVI KAO OSNOVU",
+      "verdict": "{name} je {lighter}% lakši od {base} i drži oko jake ose: Iy +{iy}%, Wel,y +{welY}%.",
+      "verdictDepth": "{dir, select, deeper {Viši} other {Niži}} je za {mm} mm.",
+      "verdictSameDepth": "Ista visina.",
+      "verdictWeakAxis": "Slaba osa je slabija za {welZ}% (Wel,z), pa provjerite bočno ukrućenje.",
+      "verdictNote": "Samo kataloške vrijednosti, nije statički proračun.",
+      "verdictNone": "Nijedan od ovih nije lakši od {base} a da je barem jednako krut i jak oko jake ose.",
+      "tryTitle": "Probajte pored {name}",
+      "try": {
+        "down": "jedna veličina manje",
+        "up": "jedna veličina više",
+        "lighter": "najlakši koji drži"
+      },
+      "full": "Poređenje je puno. Uklonite kolonu da dodate drugu."
     },
     "saved": {
       "addToCompare": "Dodaj za poređenje",
@@ -750,7 +771,8 @@
         "details": "Detalji",
         "order": "Narudžba",
         "bom": "Specifikacija",
-        "assemblies": "Po sklopovima"
+        "assemblies": "Po sklopovima",
+        "quote": "Ponuda"
       },
       "pipeline": {
         "active": "Aktivni poslovi",
@@ -1276,7 +1298,9 @@
       "toastArchived": "Kupac arhiviran",
       "toastRestored": "Kupac vraćen",
       "toastDeleted": "Kupac obrisan",
-      "switchAria": "Projekti ili kupci"
+      "switchAria": "Projekti ili kupci",
+      "preset": "Novi poslovi se računaju po",
+      "presetShop": "Zadano u radnji ({name})"
     },
     "newProject": {
       "title": "Novi projekat",
@@ -1354,7 +1378,8 @@
       "footAssembly": "Odaberite sklop za nastavak.",
       "footCopy": "Odaberite posao za kopiranje.",
       "footImport": "Zalijepite barem jedan red koji kalkulator može pročitati.",
-      "toastCreated": "Napravljen „{name}”"
+      "toastCreated": "Napravljen „{name}”",
+      "pricing": "Cijene po"
     },
     "history": {
       "title": "Vaše linije",
@@ -1375,6 +1400,134 @@
       "whenYesterday": "jučer",
       "timesUsed": "×{count}",
       "nothingToday": "Danas još ništa nije upisano — pritisnite + na gotovoj liniji."
+    },
+    "pricing": {
+      "units": {
+        "kg": "po kg",
+        "m2": "po m²",
+        "h": "po satu",
+        "m": "po metru",
+        "pc": "po komadu",
+        "fixed": "paušalno",
+        "pctSteel": "% čelika",
+        "pctAll": "% ukupno"
+      },
+      "unitShort": {
+        "kg": "/kg",
+        "m2": "/m²",
+        "h": "/h",
+        "m": "/m",
+        "pc": "/kom",
+        "fixed": "",
+        "pctSteel": "%",
+        "pctAll": "%"
+      },
+      "unitDefault": {
+        "kg": "Rad po kg",
+        "m2": "Rad po m²",
+        "h": "Rad",
+        "m": "Rad po metru",
+        "pc": "Rad po komadu",
+        "fixed": "Dodatak",
+        "pctSteel": "Udio čelika",
+        "pctAll": "Udio ukupnog"
+      },
+      "services": {
+        "fabrication": "Izrada",
+        "fabricationHourly": "Izrada, po satu",
+        "installation": "Montaža",
+        "galvanizing": "Toplo cinčanje",
+        "painting": "Farbanje",
+        "paintOverZinc": "Farbanje preko cinka",
+        "blasting": "Pjeskarenje",
+        "cutting": "Rezanje",
+        "welding": "Zavarivanje",
+        "transport": "Transport",
+        "consumables": "Potrošni materijal"
+      },
+      "presets": {
+        "supply": "Samo materijal",
+        "painted": "Izrada + farbanje",
+        "galvanized": "Izrada + cinčanje",
+        "duplex": "Dupleks: cink + farba"
+      },
+      "material": "Čelik",
+      "lines": "Rad i usluge",
+      "preset": "Kreni od",
+      "presetPick": "Izaberi predložak",
+      "addLine": "Dodaj stavku",
+      "customLine": "Vlastita stavka…",
+      "noRate": "cijena još nije unesena",
+      "minApplied": "minimum {amount}",
+      "youPayLine": "vi plaćate {amount}",
+      "paintTitle": "Boja koju kupujete, po sloju",
+      "net": "Neto",
+      "vat": "PDV",
+      "addVat": "+ PDV",
+      "total": "Ukupno",
+      "perKgNet": "{value}/kg bez PDV-a",
+      "paidOut": "Isplaćeno",
+      "paidOutHint": "čelik, boja, vanjski radovi",
+      "kept": "Vama ostaje",
+      "edit": {
+        "name": "Naziv",
+        "unit": "Naplata",
+        "rate": "Kupac plaća",
+        "percent": "Postotak",
+        "cost": "Vi plaćate",
+        "costHint": "Unesite „Vi plaćate” za posao koji dajete drugima; ponuda tada pokazuje šta vama ostaje.",
+        "qty": "Količina",
+        "qtyHours": "Sati",
+        "qtyCount": "Puta",
+        "qtyFromJob": "Iz posla: {value}",
+        "minCharge": "Minimalna naplata",
+        "addedPct": "Dodatna težina",
+        "addedPctHint": "Neke cinčaonice naplaćuju težinu nakon cinčanja.",
+        "scope": "Odnosi se na",
+        "scopeAll": "Cijeli posao",
+        "scopeNone": "Bez sklopa",
+        "remove": "Ukloni stavku",
+        "saveRate": "Sačuvaj kao moju cijenu",
+        "savedRate": "Sačuvano u cijene",
+        "done": "Gotovo"
+      },
+      "options": {
+        "title": "Varijante ponude",
+        "save": "Sačuvaj kao varijantu",
+        "namePlaceholder": "Naziv varijante, npr. Cinčano",
+        "defaultName": "Varijanta {n}",
+        "empty": "Sačuvajte stavke kao varijantu, promijenite ih, sačuvajte opet: varijante stoje jedna pored druge ovdje i na štampanoj ponudi.",
+        "current": "Sada",
+        "inUse": "u poslu",
+        "use": "Koristi",
+        "remove": "Ukloni varijantu {name}"
+      }
+    },
+    "rates": {
+      "title": "Cijene i usluge",
+      "hint": "Šta naplaćujete pored čelika. Posao kopira ove cijene kada počne, pa promjena ovdje nikad ne mijenja već poslanu ponudu.",
+      "service": "Usluga",
+      "per": "Naplata",
+      "customerPays": "Kupac plaća",
+      "youPay": "Vi plaćate",
+      "minimum": "Minimum",
+      "youPayHint": "„Vi plaćate” nije obavezno: unesite ga za posao koji dajete drugima (cink, farba, transport) i svaka ponuda pokazuje šta vama ostaje.",
+      "add": "Dodaj uslugu",
+      "newService": "Nova usluga",
+      "remove": "Ukloni {name}",
+      "presetsTitle": "Predlošci posla",
+      "presetsHint": "Predložak je skup usluga s kojima novi posao počinje. Kupac može imati svoj (na stranici kupca).",
+      "addPreset": "Novi predložak",
+      "newPreset": "Novi predložak",
+      "presetName": "Naziv predloška",
+      "presetMarkup": "Marža",
+      "presetMarkupShop": "radnja",
+      "removePreset": "Ukloni {name}",
+      "defaultPreset": "Novi poslovi počinju sa",
+      "defaultPresetNone": "Bez stavki",
+      "vatTitle": "PDV na ponudama",
+      "vatLabel": "Nove ponude dodaju PDV od",
+      "vatHint": "0 izostavlja red za PDV. Svaki posao ga može promijeniti."
     }
   },
   "contact": {

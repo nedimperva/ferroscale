@@ -3,6 +3,7 @@ import type {
   Project,
   ProjectAdditionalCost,
   ProjectCategory,
+  ProjectQuotePatch,
   ProjectStatus,
 } from "@/hooks/useProjects";
 import type { SavedEntry, SavedPart } from "@/hooks/useSaved";
@@ -67,6 +68,8 @@ export interface ProjectActions {
   onSetItemQuantity: (projectId: string, calcId: string, quantity: number) => void;
   onSetItemNote: (projectId: string, calcId: string, note: string) => void;
   onSetPaintCoats: (id: string, coats: ProjectPaintCoat[]) => void;
+  /** The job's cost lines, quote options, VAT and markup. */
+  onUpdateQuote?: (id: string, patch: ProjectQuotePatch) => void;
   /** Load an item back into the command bar. */
   onOpenItem: (input: CalculationInput) => void;
   /**
