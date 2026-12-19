@@ -5,7 +5,8 @@ import type { ProfileId, StandardProfileDefinition } from "@ferroscale/metal-cor
 
 /**
  * Compare: the first item is the base, and every other column reads against
- * it — the same rule on the phone and the desk. A column can be weighed at
+ * it — the same rule on the phone and the desk. On the calc screen the base is
+ * the line in the bar, so the pinned sizes read against what you are typing. A column can be weighed at
  * the base's length × pieces, so a 6 m × 4 HEA 200 and an IPE 270 typed at
  * some other length still compare like for like, and standard sections bring
  * their catalogue strength (Iy, Wel.y, Wel.z) so the question "can I use a
@@ -48,6 +49,12 @@ export function compareName(item: CompareItem): string {
 
 export interface CompareSection {
   depthMm: number;
+  /** Flange width, web and flange thickness, mm: enough to draw it to scale. */
+  widthMm: number;
+  webMm: number;
+  flangeMm: number;
+  /** I/H beams and U channels get a silhouette; anything else a glyph. */
+  shape: "I" | "U" | null;
   iyCm4: number;
   welYCm3: number;
   welZCm3: number;
@@ -84,7 +91,17 @@ function sectionOf(item: CompareItem): CompareSection | null {
   if (profile?.mode !== "standard") return null;
   const s = getSectionProperties(item.input.selectedSizeId);
   if (!s) return null;
-  return { depthMm: s.hMm, iyCm4: s.iyCm4, welYCm3: s.welYCm3, welZCm3: s.welZCm3 };
+  const family = String(item.input.profileId).split("_")[0];
+  return {
+    depthMm: s.hMm,
+    widthMm: s.bMm,
+    webMm: s.twMm,
+    flangeMm: s.tfMm,
+    shape: family === "beam" ? "I" : family === "channel" ? "U" : null,
+    iyCm4: s.iyCm4,
+    welYCm3: s.welYCm3,
+    welZCm3: s.welZCm3,
+  };
 }
 
 const frac = (value: number | undefined, base: number | undefined) =>
@@ -201,6 +218,15 @@ export function compareVerdict(columns: CompareColumn[]): CompareVerdict | null 
     welZPct,
     weakAxisWarning: welZPct <= -20,
   };
+}
+
+/**
+ * Whether a column is at least as stiff and as strong about y-y as the base,
+ * by the catalogue; null where either side has no catalogue section.
+ */
+export function holdsUp(column: CompareColumn): boolean | null {
+  if (column.isBase || column.delta.iy == null || column.delta.welY == null) return null;
+  return column.delta.iy >= 0 && column.delta.welY >= 0;
 }
 
 /** Index of the best value in a row: the least for weight and money, the most for strength. */

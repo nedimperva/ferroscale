@@ -5,12 +5,10 @@ import { usePathname } from "@/i18n/navigation";
 import { APP_TAB_SUFFIXES, getAppTabFromPathname } from "@/lib/app-shell";
 import { marginPercentStore } from "@/lib/settings-stores";
 import { isArchivedProject } from "@/hooks/useProjects";
-import type { CalculationInput } from "@/lib/calculator/types";
 import type { CommandDesktopProps, DeskView } from "./desktop-props";
 import type { ProjectActions } from "../projects/project-actions";
 import { DeskRail } from "./desk-rail";
 import { DeskCalcView } from "./desk-calc-view";
-import { DeskCompareView } from "./desk-compare-view";
 import { PartsView, type PartsActions } from "../parts/parts-view";
 import { DeskProjectsView } from "./desk-projects-view";
 import { DeskSettingsView } from "./desk-settings-view";
@@ -60,8 +58,7 @@ export function CommandDesktop(props: CommandDesktopProps) {
 
   // Workspace tab ↔ URL: switching tabs rewrites the path (replaceState — no
   // navigation, nothing remounts) so a refresh or a pasted link lands on the
-  // tab you were on. Compare has no route of its own; it shares the base path
-  // with the calculator, like every route does in this single-shell app.
+  // tab you were on.
   useEffect(() => {
     let base = window.location.pathname;
     for (const suffix of APP_TAB_SUFFIXES) {
@@ -96,14 +93,6 @@ export function CommandDesktop(props: CommandDesktopProps) {
     onNew();
     requestAnimationFrame(() => inputRef.current?.focus());
   }, [onNew]);
-
-  const pickInput = useCallback(
-    (input: CalculationInput) => {
-      props.onLoadInput(input);
-      gotoCalc();
-    },
-    [props, gotoCalc],
-  );
 
   // ⌘K from anywhere → new calculation: clear the line, focus it.
   // A printable key outside any field routes into the command line
@@ -195,7 +184,6 @@ export function CommandDesktop(props: CommandDesktopProps) {
     // in the badge would promise rows that are not there.
     projects: props.projects.filter((project) => !isArchivedProject(project)).length,
     customers: (props.projectActions.customers ?? []).filter((customer) => !customer.archivedAt).length,
-    compare: props.compareItems.length,
   };
 
   return (
@@ -213,25 +201,7 @@ export function CommandDesktop(props: CommandDesktopProps) {
       {/* Keyed by view so switching tabs cross-fades instead of snapping. */}
       <div key={view} className="fs-fade flex flex-1 min-w-0 min-h-0 flex-col">
       {view === "calc" && (
-        <DeskCalcView
-          {...props}
-          inputRef={inputRef}
-          gotoCompare={() => setView("compare")}
-        />
-      )}
-      {view === "compare" && (
-        <DeskCompareView
-          compareItems={props.compareItems}
-          canAdd={props.canAddCompare}
-          currentValid={props.p.valid}
-          onAddCurrent={props.onCompareCurrent}
-          onRemove={props.onRemoveCompare}
-          onMakeBase={props.onMakeBaseCompare}
-          onAddSize={props.onAddCompareSize}
-          onClearAll={props.onClearCompare}
-          gotoCalc={gotoCalc}
-          onPick={pickInput}
-        />
+        <DeskCalcView {...props} inputRef={inputRef} />
       )}
       {view === "saved" && (
         <PartsView

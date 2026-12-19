@@ -58,14 +58,13 @@ import {
 } from "../line-edit";
 import { commandStageProgress } from "../command-nudge";
 import { InlineTokenEditor } from "../inline-token-editor";
-import { CompareBoard } from "../compare-board";
+import { CompareDock } from "../compare-dock";
 import { YourLines } from "../your-lines";
 import { massTolerancePercentStore } from "@/lib/settings-stores";
 import { useExpandedItem } from "../use-expanded-item";
 
 type DeskCalcViewProps = CommandDesktopProps & {
   inputRef: React.RefObject<HTMLInputElement | null>;
-  gotoCompare: () => void;
 };
 
 const QUICK_GRADE_IDS = [
@@ -114,12 +113,7 @@ export function DeskCalcView({
   onNew,
   onSuggest,
   onCompareCurrent,
-  compareItems,
-  canAddCompare,
-  onRemoveCompare,
-  onMakeBaseCompare,
-  onAddCompareSize,
-  onLoadInput,
+  compare,
   inputRef,
 }: DeskCalcViewProps) {
   const locale = useLocale();
@@ -159,8 +153,14 @@ export function DeskCalcView({
     setPickedSeed(line.raw);
     setPicked(line.activeIndex);
   }
-  const focusParse: CommandParseResult =
-    line.multi && line.items[picked]?.parse.valid ? line.items[picked].parse : p;
+  const pickedValid = line.multi && !!line.items[picked]?.parse.valid;
+  const focusParse: CommandParseResult = pickedValid ? line.items[picked].parse : p;
+  const focusIndex = pickedValid ? picked : line.activeIndex;
+  // ⌘↵ pins what the breakdown shows: on an assembly, the item picked.
+  const pinFocus = () => {
+    if (focusParse.calc) compare.onPin(focusParse.calc);
+    else onCompareCurrent();
+  };
   const leadAlias =
     focusParse.alias ?? (partial ? findAliasByPrefix(partial.toLowerCase()) : null);
 
@@ -218,10 +218,7 @@ export function DeskCalcView({
   function runPaletteAction(id: "tape" | "compare" | "item" | "share" | "new") {
     setMoreOpen(false);
     if (id === "tape") onLogSession();
-    else if (id === "compare") {
-      onCompareCurrent();
-      setPane("compare");
-    }
+    else if (id === "compare") pinFocus();
     else if (id === "share") onShareLink();
     else if (id === "new") onNew();
     else {
@@ -336,10 +333,6 @@ export function DeskCalcView({
   }, [isW, line.multi, line.totalAmount, line.totalKg, p.totalAmount, p.totalKg, sym]);
 
   const stageProgress = commandStageProgress(p);
-  // The sheet beside the answer: the breakdown, or Compare once something is
-  // in it — the same board as the Compare view, without leaving the line.
-  const [pane, setPane] = useState<"breakdown" | "compare">("breakdown");
-  const showCompare = pane === "compare" && compareItems.length > 0;
   const quickGrades = useMemo(
     () =>
       QUICK_GRADE_IDS.map((id) => COMMAND_GRADES.find((g) => g.id === id)).filter(
@@ -710,8 +703,7 @@ export function DeskCalcView({
                   onSave();
                   return;
                 case "compare":
-                  onCompareCurrent();
-                  setPane("compare");
+                  pinFocus();
                   return;
                 case "help":
                   onOpenHelp();
@@ -1524,43 +1516,6 @@ export function DeskCalcView({
             borderTop: compact ? "1px solid var(--border-faint)" : undefined,
           }}
         >
-          {compareItems.length > 0 && (
-            <div className="flex mb-3 flex-shrink-0" role="tablist" aria-label={t("desktop.paneAria")}>
-              {(["breakdown", "compare"] as const).map((id) => {
-                const on = (id === "compare") === showCompare;
-                return (
-                  <button
-                    key={id}
-                    type="button"
-                    role="tab"
-                    aria-selected={on}
-                    onClick={() => setPane(id)}
-                    className="text-[12.5px] font-semibold cursor-pointer bg-transparent border-0"
-                    style={{
-                      padding: "6px 2px",
-                      marginRight: 18,
-                      color: on ? "var(--foreground)" : "var(--muted)",
-                      borderBottom: `2px solid ${on ? "var(--foreground)" : "transparent"}`,
-                    }}
-                  >
-                    {id === "breakdown"
-                      ? t("palette.breakdown")
-                      : `${t("nav.compare")} ${compareItems.length}`}
-                  </button>
-                );
-              })}
-            </div>
-          )}
-          {showCompare ? (
-            <CompareBoard
-              items={compareItems}
-              canAdd={canAddCompare}
-              onRemove={onRemoveCompare}
-              onMakeBase={onMakeBaseCompare}
-              onOpen={(item) => onLoadInput(item.input)}
-              onAddSize={onAddCompareSize}
-            />
-          ) : (
           <DeskBreakdown
             p={focusParse}
             line={line}
@@ -1575,7 +1530,15 @@ export function DeskCalcView({
               focusInputAtEnd();
             }}
           />
-          )}
+          {/* Compare lives at the foot of the breakdown: the line above is
+              the base, the pins read against it. No tab, no page. */}
+          <CompareDock
+            live={focusParse.calc}
+            itemIndex={focusIndex}
+            assembly={line.multi}
+            actions={compare}
+            variant="rail"
+          />
         </div>
       </div>
     </div>

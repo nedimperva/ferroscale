@@ -62,7 +62,8 @@ import { buildShareCardModel } from "./line-summary";
 import { CommandHelpSheet } from "./sheets/help-sheet";
 import { commandTargetNote } from "./target-note";
 import { massBand } from "./mass-band";
-import { activeItemText, applyToActiveItem } from "./line-edit";
+import { activeItemText, applyToActiveItem, replaceLineItem } from "./line-edit";
+import { LIVE_COMPARE_ID, type CompareActions, type CompareUse } from "./compare-dock";
 import { CommandToast, ResultAnnouncer } from "./command-atoms";
 import { useCommandToast } from "./use-command-toast";
 import { useShellViewport } from "./use-shell-viewport";
@@ -172,7 +173,7 @@ export function CommandShell() {
     addItem: addCompareItem,
     removeItem: removeCompareItem,
     clearAll: clearCompare,
-    makeBase: makeCompareBase,
+    swapItem: swapCompareItem,
     canAdd: canAddCompare,
     isDuplicate: isInCompare,
   } = useCompare();
@@ -219,7 +220,7 @@ export function CommandShell() {
   const [sheet, setSheet] = useState<null | "result" | "settings" | "library" | "help">(null);
   /** Which Library tab the next open lands on — the palette navigates here. */
   const [libraryTab, setLibraryTab] = useState<
-    "session" | "saved" | "compare" | "projects" | "customers" | null
+    "session" | "saved" | "projects" | "customers" | null
   >(null);
   const { toast, showToast, showActionToast } = useCommandToast();
   // Sync runs by itself; this is only set when it needs the user.
@@ -854,12 +855,12 @@ export function CommandShell() {
    * silent loss — same contract as deletes.
    */
   const replaceQuery = useCallback(
-    (next: string) => {
+    (next: string, options?: { keepSheet?: boolean }) => {
       const prevTrim = query.trim();
       const nextTrim = next.trim();
       setQuery(next);
       markExternalValueChange();
-      setSheet(null);
+      if (!options?.keepSheet) setSheet(null);
       if (prevTrim && prevTrim !== nextTrim) {
         showActionToast(t("toast.lineReplaced"), {
           label: t("common.undo"),
@@ -1082,6 +1083,51 @@ export function CommandShell() {
       addCompareEntry(input, calc.result);
     },
     [addCompareEntry],
+  );
+
+  /**
+   * "Use in bar" on a compare card. The card's size goes into the bar (on an
+   * assembly, in place of the item it was read against) and the line it
+   * replaced is pinned where the card stood, so the comparison survives the
+   * swap. A card weighed at the bar's run arrives at that run.
+   */
+  const putCompareInBar = useCallback(
+    (candidate: CompareItem, use: CompareUse, itemIndex: number, keepSheet = false) => {
+      const input = use.atBaseRun
+        ? { ...candidate.input, length: use.base.input.length, quantity: use.base.input.quantity }
+        : candidate.input;
+      const q = inputToQuery(input, defaultUnit, {
+        defaultGradeId: shared.defaultGradeId,
+        defaultPricing: shared,
+      });
+      if (!q) return;
+      if (use.base.id === LIVE_COMPARE_ID) {
+        swapCompareItem(candidate.id, use.base.input, use.base.result);
+      }
+      replaceQuery(line.multi ? replaceLineItem(query, itemIndex, q) : `${q.trim()} `, { keepSheet });
+    },
+    [defaultUnit, shared, swapCompareItem, replaceQuery, line.multi, query],
+  );
+
+  const compareActions = useMemo<CompareActions>(
+    () => ({
+      items: compareItems,
+      canAdd: canAddCompare,
+      onPin: (calc) => addCompareEntry(calc.input, calc.result),
+      onRemove: removeCompareItem,
+      onClear: clearCompare,
+      onUse: putCompareInBar,
+      onAddSize: addCompareSize,
+    }),
+    [compareItems, canAddCompare, addCompareEntry, removeCompareItem, clearCompare, putCompareInBar, addCompareSize],
+  );
+  /** The phone keeps its breakdown open through a swap: the pin is right there. */
+  const sheetCompareActions = useMemo<CompareActions>(
+    () => ({
+      ...compareActions,
+      onUse: (candidate, use, itemIndex) => putCompareInBar(candidate, use, itemIndex, true),
+    }),
+    [compareActions, putCompareInBar],
   );
 
   /** The New project dialog, while open: who it is for and what happens after. */
@@ -1593,7 +1639,6 @@ export function CommandShell() {
           onClearTape={clearSession}
           onClearHistory={clearHistory}
           saved={savedEntries}
-          compareItems={compareItems}
           projects={projects}
           onSave={doSave}
           onLogSession={logToSession}
@@ -1604,12 +1649,7 @@ export function CommandShell() {
           onNew={newCalc}
           onSuggest={onSuggest}
           onCompareCurrent={doCompare}
-          onAddCompare={addCompareEntry}
-          onRemoveCompare={removeCompareItem}
-          onClearCompare={clearCompare}
-          onMakeBaseCompare={makeCompareBase}
-          onAddCompareSize={addCompareSize}
-          canAddCompare={canAddCompare}
+          compare={compareActions}
           onPrimarySave={primarySave}
           onOpenDestinations={openDestinations}
           currentProjectName={currentProject?.name ?? null}
@@ -1841,10 +1881,8 @@ export function CommandShell() {
                 setSheet(null);
                 newCalc();
               }}
-              onCompare={() => {
-                setSheet(null);
-                doCompare();
-              }}
+              onCompare={doCompare}
+              compare={sheetCompareActions}
             />
           )}
           {effectiveSheet === "settings" && (
@@ -1870,7 +1908,6 @@ export function CommandShell() {
               defaultUnit={defaultUnit}
               mode={mode}
               saved={savedEntries}
-              compareItems={compareItems}
               projects={projects}
               onClose={() => {
                 closeSheet();
@@ -1887,13 +1924,7 @@ export function CommandShell() {
               onClearHistory={clearHistory}
               onClearSession={clearSession}
               onSaveSessionAsProject={saveSessionAsProject}
-              onLoadInput={loadInput}
               {...savedHandlers}
-              onRemoveCompare={removeCompareItem}
-              onClearCompare={clearCompare}
-              onMakeBaseCompare={makeCompareBase}
-              onAddCompareSize={addCompareSize}
-              canAddCompare={canAddCompare}
               projectActions={projectActions}
             />
           )}

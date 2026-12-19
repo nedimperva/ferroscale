@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import { buildCompare, compareName, compareSuggestions, compareVerdict, computeCompareDeltas, bestIndex } from "./compare";
+import { buildCompare, compareName, compareSuggestions, compareVerdict, computeCompareDeltas, bestIndex, holdsUp } from "./compare";
 import { libraryPart } from "@/test/library-fixtures";
 import type { CompareItem } from "@/hooks/useCompare";
 import type { CalculationResult } from "@/lib/calculator/types";
@@ -99,6 +99,29 @@ describe("buildCompare", () => {
 
   it("names a column without its length", () => {
     expect(compareName(hea)).toBe("HEA 200");
+  });
+
+  it("carries enough of the section to draw it to scale", () => {
+    const cols = buildCompare([hea, ipe, item("upn200 6m", "upn")], true);
+    expect(cols[0].section).toMatchObject({ shape: "I", depthMm: 190, widthMm: 200 });
+    expect(cols[1].section?.shape).toBe("I");
+    expect(cols[2].section?.shape).toBe("U");
+    expect(cols[0].section?.webMm).toBeGreaterThan(0);
+    expect(cols[0].section?.flangeMm).toBeGreaterThan(0);
+  });
+});
+
+describe("holdsUp", () => {
+  it("holds when at least as stiff and strong about y-y, not otherwise", () => {
+    const cols = buildCompare([item("hea200 6m", "hea"), item("ipe270 6m", "ipe"), item("ipe200 6m", "ipe2")], true);
+    expect(holdsUp(cols[0])).toBeNull();
+    expect(holdsUp(cols[1])).toBe(true);
+    expect(holdsUp(cols[2])).toBe(false);
+  });
+
+  it("has no verdict without a catalogue section on both sides", () => {
+    const cols = buildCompare([item("hea200 6m", "hea"), item("flat 100x10 6m", "flat")], true);
+    expect(holdsUp(cols[1])).toBeNull();
   });
 });
 

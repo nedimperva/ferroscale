@@ -6,12 +6,9 @@ import { useTranslations } from "next-intl";
 import type { CommandParserSettings } from "@ferroscale/metal-core";
 import { todaysHistory, type HistoryCounts, type HistoryTimes } from "@/lib/command/history";
 import { useDayClock } from "@/hooks/useDayClock";
-import type { CalculationInput, LengthUnit } from "@/lib/calculator/types";
+import type { LengthUnit } from "@/lib/calculator/types";
 import type { SavedEntry } from "@/hooks/useSaved";
-import type { CompareItem } from "@/hooks/useCompare";
 import type { Project } from "@/hooks/useProjects";
-import { EmptyState } from "../empty-state";
-import { CompareBoard } from "../compare-board";
 import { YourLines } from "../your-lines";
 import { SessionToday } from "../session-today";
 import { SheetShell } from "./sheet-shell";
@@ -26,11 +23,11 @@ import type { CustomerActions } from "../customers/customer-actions";
 import { marginPercentStore } from "@/lib/settings-stores";
 
 /* ──────────────────────────────────────────────────────────────
- *  Library sheet: Saved · Compare · Projects
+ *  Library sheet: Today · Parts · Projects
  * ────────────────────────────────────────────────────────────── */
 
 /** "customers" is the Projects tab opened on its Customers side. */
-type LibraryTab = "session" | "saved" | "compare" | "projects" | "customers";
+type LibraryTab = "session" | "saved" | "projects" | "customers";
 
 interface CommandLibrarySheetProps {
   settings: CommandParserSettings;
@@ -38,10 +35,8 @@ interface CommandLibrarySheetProps {
   /** Which metric leads on saved cards — follows the app-wide result mode. */
   mode: "weight" | "price";
   saved: SavedEntry[];
-  compareItems: CompareItem[];
   projects: Project[];
   onClose: () => void;
-  onLoadInput: (input: CalculationInput) => void;
   onLoadSaved: (entry: SavedEntry) => void;
   onRemoveSaved: (entry: SavedEntry) => void;
   onAddCompareSaved: (entry: SavedEntry) => void;
@@ -53,11 +48,6 @@ interface CommandLibrarySheetProps {
   onAddPartsByCommand?: (entry: SavedEntry, command: string) => boolean;
   onRemovePartSaved: (entry: SavedEntry, partId: string) => void;
   onAddSavedToProject: (entry: SavedEntry) => void;
-  onRemoveCompare: (id: string) => void;
-  onClearCompare: () => void;
-  onMakeBaseCompare: (id: string) => void;
-  onAddCompareSize: (base: CompareItem, profileId: string, sizeId: string) => void;
-  canAddCompare: boolean;
   projectActions: ProjectActions;
   /** The session tape, newest first — the phone's only view of it. */
   /** Every logged line, newest first. */
@@ -85,9 +75,7 @@ export function CommandLibrarySheet(props: CommandLibrarySheetProps) {
   const title =
     tab === "session"
       ? t("history.title")
-      : tab === "compare"
-        ? t("nav.compare")
-        : tab === "projects" || tab === "customers"
+      : tab === "projects" || tab === "customers"
           ? t("nav.projects")
           : t("sheets.library");
   return (
@@ -108,9 +96,7 @@ export function CommandLibraryWorkspace({
   defaultUnit,
   mode,
   saved,
-  compareItems,
   projects,
-  onLoadInput,
   onLoadSaved,
   onRemoveSaved,
   onAddCompareSaved,
@@ -122,11 +108,6 @@ export function CommandLibraryWorkspace({
   onAddPartsByCommand,
   onRemovePartSaved,
   onAddSavedToProject,
-  onRemoveCompare,
-  onClearCompare,
-  onMakeBaseCompare,
-  onAddCompareSize,
-  canAddCompare,
   projectActions,
   history,
   historyTimes,
@@ -150,9 +131,7 @@ export function CommandLibraryWorkspace({
     initialTab ??
     (saved.length > 0
       ? "saved"
-      : compareItems.length > 0
-        ? "compare"
-        : projects.length > 0
+      : projects.length > 0
           ? "projects"
           : "saved");
   const [tab, setTab] = useState<LibraryTab>(openOn);
@@ -181,13 +160,6 @@ export function CommandLibraryWorkspace({
           onClick={() => setTab("saved")}
           icon={<TabIconSaved />}
           label={t("nav.parts")}
-        />
-        <LibraryTabPill
-          active={tab === "compare"}
-          count={compareItems.length}
-          onClick={() => setTab("compare")}
-          icon={<TabIconCompare />}
-          label={t("nav.compare")}
         />
         <LibraryTabPill
           active={tab === "projects" || tab === "customers"}
@@ -245,17 +217,6 @@ export function CommandLibraryWorkspace({
           }}
         />
       )}
-      {tab === "compare" && (
-        <CompareTabContent
-          items={compareItems}
-          canAdd={canAddCompare}
-          onLoad={(item) => onLoadInput(item.input)}
-          onRemove={onRemoveCompare}
-          onMakeBase={onMakeBaseCompare}
-          onAddSize={onAddCompareSize}
-          onClearAll={onClearCompare}
-        />
-      )}
       {(tab === "projects" || tab === "customers") && (
         <ProjectsTabContent
           projects={projects}
@@ -300,25 +261,6 @@ function TabIconSaved() {
       aria-hidden="true"
     >
       <path d="M19 21l-7-5-7 5V5a2 2 0 012-2h10a2 2 0 012 2z" />
-    </svg>
-  );
-}
-
-function TabIconCompare() {
-  return (
-    <svg
-      width="13"
-      height="13"
-      viewBox="0 0 24 24"
-      fill="none"
-      stroke="currentColor"
-      strokeWidth={2}
-      strokeLinecap="round"
-      strokeLinejoin="round"
-      aria-hidden="true"
-    >
-      <rect x="3" y="4" width="7" height="16" rx="1" />
-      <rect x="14" y="4" width="7" height="16" rx="1" />
     </svg>
   );
 }
@@ -458,58 +400,6 @@ export function RowsCard({ children }: { children: React.ReactNode }) {
     <div className="rounded-2xl border border-border-faint bg-[var(--surface-raised)] overflow-hidden divide-y divide-border-faint">
       {children}
     </div>
-  );
-}
-
-/* ─────────────────── Compare tab ─────────────────── */
-
-function CompareTabContent({
-  items,
-  canAdd,
-  onLoad,
-  onRemove,
-  onMakeBase,
-  onAddSize,
-  onClearAll,
-}: {
-  items: CompareItem[];
-  canAdd: boolean;
-  onLoad: (item: CompareItem) => void;
-  onRemove: (id: string) => void;
-  onMakeBase: (id: string) => void;
-  onAddSize: (base: CompareItem, profileId: string, sizeId: string) => void;
-  onClearAll: () => void;
-}) {
-  const t = useTranslations("command");
-  if (items.length === 0) {
-    return (
-      <EmptyState
-        compact
-        icon={<TabIconCompare />}
-        title={t("compare.emptyTitle")}
-        body={t("library.emptyCompare")}
-      />
-    );
-  }
-  return (
-    <>
-      <CompareBoard
-        compact
-        items={items}
-        canAdd={canAdd}
-        onRemove={onRemove}
-        onMakeBase={onMakeBase}
-        onOpen={onLoad}
-        onAddSize={onAddSize}
-      />
-      <button
-        type="button"
-        onClick={onClearAll}
-        className="mt-4 w-full h-10 rounded-button border border-border-faint bg-transparent text-xs font-bold uppercase tracking-wider text-muted hover:text-foreground hover:bg-[var(--surface-raised)]"
-      >
-        {t("common.clearAll")}
-      </button>
-    </>
   );
 }
 

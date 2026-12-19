@@ -6,13 +6,13 @@ import type {
   CommandSuggestionItem,
 } from "@ferroscale/metal-core";
 import type { SharedCalcSettings } from "@/lib/settings-stores";
-import type { CalculationInput, CalculationResult, LengthUnit } from "@/lib/calculator/types";
+import type { CalculationInput, LengthUnit } from "@/lib/calculator/types";
 import type { SavedEntry } from "@/hooks/useSaved";
-import type { CompareItem } from "@/hooks/useCompare";
+import type { CompareActions } from "../compare-dock";
 import type { Project } from "@/hooks/useProjects";
 import type { ProjectActions } from "../projects/project-actions";
 
-export type DeskView = "calc" | "saved" | "projects" | "customers" | "compare" | "settings";
+export type DeskView = "calc" | "saved" | "projects" | "customers" | "settings";
 
 export interface CommandDesktopProps {
   /** Below 1024: one column, no side rail, tighter chrome. */
@@ -53,7 +53,6 @@ export interface CommandDesktopProps {
   /** Turn everything on the tape into a project, in one action. */
   onSaveSessionAsProject: () => void;
   saved: SavedEntry[];
-  compareItems: CompareItem[];
   projects: Project[];
   /** Bookmark the line into the library — the ⌘S / Ctrl-S shortcut. */
   onSave: () => void;
@@ -77,15 +76,10 @@ export interface CommandDesktopProps {
   onShareLink: () => void;
   onNew: () => void;
   onSuggest: (item: CommandSuggestionItem) => void;
+  /** Pin the line in the bar to compare (⌘↵). */
   onCompareCurrent: () => void;
-  onAddCompare: (input: CalculationInput, result: CalculationResult) => void;
-  onRemoveCompare: (id: string) => void;
-  onClearCompare: () => void;
-  onMakeBaseCompare: (id: string) => void;
-  /** Room for another column (the phone holds three). */
-  canAddCompare: boolean;
-  /** Weigh another catalogue size next to the base, at the base's line. */
-  onAddCompareSize: (base: CompareItem, profileId: string, sizeId: string) => void;
+  /** Compare, docked under the breakdown: the pins and what they do. */
+  compare: CompareActions;
   onLoadInput: (input: CalculationInput) => void;
   /** Everything the Projects surface can do to a project. */
   projectActions: ProjectActions;

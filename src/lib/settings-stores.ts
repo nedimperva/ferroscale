@@ -46,6 +46,8 @@ export const showSectionPropertiesStore = createBoolStore(
   false,
   synced,
 );
+/** Compare folded down to its header under the breakdown (per device). */
+export const compareDockHiddenStore = createBoolStore("ferroscale-compare-dock-hidden", false);
 /** Keypad/action vibration on phones that support it. */
 export const hapticsStore = createBoolStore("ferroscale-haptics", true);
 /**

@@ -335,7 +335,6 @@
       "parts": "Parts",
       "projects": "Jobs",
       "customers": "Clients",
-      "compare": "Cmp",
       "theme": "Theme",
       "settings": "Prefs"
     },
@@ -624,7 +623,6 @@
       "justNow": "just now"
     },
     "library": {
-      "emptyCompare": "Open ··· on the command bar and tap Compare. Sections line up here, weighed at the same length.",
       "newProjectName": "New project name...",
       "newProject": "New project",
       "total": "Total"
@@ -655,8 +653,7 @@
       "syntaxTube": "Hollow section with inline rate",
       "syntaxPlate": "Stainless plate · dimensions in mm",
       "syntaxAssembly": "Multi-part assembly with BOM",
-      "syntaxTarget": "Target-weight solver",
-      "paneAria": "Beside the answer"
+      "syntaxTarget": "Target-weight solver"
     },
     "suggest": {
       "standardSize": "standard size",
@@ -676,31 +673,11 @@
       "addItem": "+ item"
     },
     "compare": {
-      "subtitleCount": "{count, plural, one {# side by side · deltas vs base} other {# side by side · deltas vs base}}",
-      "subtitleEmpty": "side-by-side profiles",
-      "addFromCalculator": "Add from calculator",
-      "emptyTitle": "Nothing to compare yet",
-      "emptyBody": "Type a line in the calculator, then press Add current line here, or pick Compare from the line's menu (⌘J). Sections line up side by side, weighed at the same length.",
       "removeAria": "Remove {name} from compare",
-      "base": "BASE",
-      "surfaceArea": "Surface area",
-      "openInCalculator": "Open in calculator",
-      "addCurrent": "Add current line",
-      "material": "Material",
-      "depth": "Depth h",
-      "welZ": "Wel,z · weak axis",
       "weighedAt": "Weighed at",
       "sameRun": "Same run",
       "asTyped": "As typed",
-      "sameRunHint": "Every column weighed at {run}, like {name}.",
-      "asTypedHint": "Each column as it was typed.",
       "typed": "typed {run}",
-      "typedTitle": "Weighed at the base's length and count, not as it was typed",
-      "makeBase": "MAKE BASE",
-      "verdict": "{name} is {lighter}% lighter than {base} and holds up about the strong axis: Iy +{iy}%, Wel,y +{welY}%.",
-      "verdictDepth": "It is {mm} mm {dir, select, deeper {deeper} other {shallower}}.",
-      "verdictSameDepth": "Same depth.",
-      "verdictWeakAxis": "The weak axis is {welZ}% weaker (Wel,z), so check lateral bracing.",
       "verdictNote": "Catalogue values only, not a design check.",
       "verdictNone": "None of these is lighter than {base} and at least as stiff and strong about the strong axis.",
       "tryTitle": "Try next to {name}",
@@ -709,7 +686,32 @@
         "up": "one size up",
         "lighter": "lightest that holds"
       },
-      "full": "Compare is full. Remove a column to add another."
+      "full": "Compare is full. Remove a column to add another.",
+      "dock": {
+        "pin": "Pin {name}",
+        "pinHint": "A pin stays here while you change the line, and reads against whatever you type next.",
+        "pinKeyHint": "⌘↵ pins the line in the bar",
+        "pinnedOnly": "{name} is pinned. Change the line or try a size, and it stays here to weigh against.",
+        "againstLive": "against your line, weighed at {run}",
+        "against": "against {name}, weighed at {run}",
+        "againstTypedLive": "against your line, each as typed",
+        "againstTyped": "against {name}, each as typed",
+        "hide": "Hide",
+        "show": "Show",
+        "clear": "Clear",
+        "verdict": "{name} is {lighter}% lighter and holds about the strong axis.",
+        "weakAxis": "Weak axis {welZ}, check the bracing.",
+        "weightVsLine": "weight vs your line",
+        "weightVs": "weight vs {name}",
+        "welZ": "Wel,z · weak axis",
+        "holds": "HOLDS",
+        "weak": "TOO WEAK",
+        "holdsTitle": "At least as stiff and as strong about the strong axis as the base, by the catalogue",
+        "weakTitle": "Less stiff or weaker about the strong axis than the base",
+        "use": "Use in bar",
+        "useAria": "Put {name} in the bar",
+        "addAria": "Pin {name} to compare"
+      }
     },
     "saved": {
       "addToCompare": "Add to compare",
