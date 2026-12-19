@@ -1490,7 +1490,9 @@ export function ProjectDetail({
                       className="truncate font-mono fs-display-num"
                       style={{ fontSize: 30, letterSpacing: -0.9, lineHeight: 1.15, color: "var(--accent-text)" }}
                     >
-                      {sym} {fsMoney(summary.quotedTotal)}
+                      {/* The same figure the Quote tab leads with: with VAT
+                          when the job charges it. */}
+                      {sym} {fsMoney(summary.grossTotal)}
                     </span>
                   </div>
                   <div className="flex-shrink-0 text-right font-mono text-[12px] leading-relaxed text-foreground-secondary fs-display-num">

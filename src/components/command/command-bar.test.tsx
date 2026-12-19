@@ -382,16 +382,19 @@ describe("multi-item lines", { timeout: 15_000 }, () => {
     });
   });
 
-  it("nudges length and quantity inline without leaving the command bar", async () => {
+  it("keeps the answer card to the answer: no steppers, + adds another item", async () => {
     const h = await renderCommandShell();
-    await h.user.click(h.getByRole("button", { name: "Increase length" }));
-    await waitFor(() => expect(currentQuery(h)).toContain("7m"));
+    // Length and count edit in place as chips; the card no longer repeats them.
+    expect(h.queryByRole("button", { name: "Increase length" })).toBeNull();
+    expect(h.queryByRole("button", { name: "Increase quantity" })).toBeNull();
 
-    await h.user.click(h.getByRole("button", { name: "Increase quantity" }));
-    await waitFor(() => expect(currentQuery(h)).toContain("x3"));
-
-    await h.user.click(h.getByRole("button", { name: "Decrease quantity" }));
-    await waitFor(() => expect(currentQuery(h)).toContain("x2"));
+    await h.user.click(h.getByRole("button", { name: "Add another item" }));
+    // What follows the + parses as a second item.
+    await h.user.type(h.input(), "ipe200 4m ");
+    await waitFor(() => {
+      expect(h.getByRole("button", { name: /Item 1, HEA/ })).toBeDefined();
+    });
+    expect(h.getByRole("button", { name: "Edit ipe200" })).toBeDefined();
   });
 
   it("shows the Command Grammar sheet on an empty bar and loads a clickable example", async () => {

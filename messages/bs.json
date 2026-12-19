@@ -329,12 +329,6 @@
       "addToPut": "čeka Dodaj",
       "totalAfterAdd": "Ukupno nakon Dodaj · {count}"
     },
-    "telemetry": {
-      "linear": "Po metru",
-      "perPiece": "Po kom.",
-      "totalRun": "Ukupno m",
-      "parts": "Stavki"
-    },
     "railShort": {
       "calc": "Kalk",
       "parts": "Dijel.",
@@ -654,17 +648,14 @@
       "defaultsCurrency": "Valuta",
       "defaultsUnit": "Zadana jedinica",
       "defaultsGrade": "Zadani kvalitet",
-      "nudgeLengthDown": "Smanji dužinu",
-      "nudgeLengthUp": "Povećaj dužinu",
-      "nudgeQtyDown": "Smanji količinu",
-      "nudgeQtyUp": "Povećaj količinu",
       "syntaxTitle": "SINTAKSA KOMANDE",
       "syntaxHeadline": "Upišite onako kako biste rekli",
       "syntaxBeam": "EN nosač · dužina · komadi · kvalitet",
       "syntaxTube": "Šuplji profil s cijenom u redu",
       "syntaxPlate": "Inox lim · dimenzije u mm",
       "syntaxAssembly": "Višedijelni sklop sa sastavnicom",
-      "syntaxTarget": "Rješavanje po ciljnoj masi"
+      "syntaxTarget": "Rješavanje po ciljnoj masi",
+      "paneAria": "Pored rezultata"
     },
     "suggest": {
       "standardSize": "standardna dimenzija",

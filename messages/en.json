@@ -329,12 +329,6 @@
       "addToPut": "waits for Add",
       "totalAfterAdd": "Total after Add · {count}"
     },
-    "telemetry": {
-      "linear": "Linear",
-      "perPiece": "Per pc",
-      "totalRun": "Total run",
-      "parts": "Parts"
-    },
     "railShort": {
       "calc": "Calc",
       "parts": "Parts",
@@ -654,17 +648,14 @@
       "defaultsCurrency": "Currency",
       "defaultsUnit": "Default unit",
       "defaultsGrade": "Default grade",
-      "nudgeLengthDown": "Decrease length",
-      "nudgeLengthUp": "Increase length",
-      "nudgeQtyDown": "Decrease quantity",
-      "nudgeQtyUp": "Increase quantity",
       "syntaxTitle": "COMMAND GRAMMAR",
       "syntaxHeadline": "Type it the way you'd say it",
       "syntaxBeam": "EN beam · length · pieces · grade",
       "syntaxTube": "Hollow section with inline rate",
       "syntaxPlate": "Stainless plate · dimensions in mm",
       "syntaxAssembly": "Multi-part assembly with BOM",
-      "syntaxTarget": "Target-weight solver"
+      "syntaxTarget": "Target-weight solver",
+      "paneAria": "Beside the answer"
     },
     "suggest": {
       "standardSize": "standard size",
