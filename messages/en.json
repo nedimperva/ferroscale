@@ -629,7 +629,7 @@
       "justNow": "just now"
     },
     "library": {
-      "emptyCompare": "Compare calculations side by side. Tap Compare on a result.",
+      "emptyCompare": "Open ··· on the command bar and tap Compare. Sections line up here, weighed at the same length.",
       "newProjectName": "New project name...",
       "newProject": "New project",
       "total": "Total"
@@ -684,20 +684,40 @@
       "addItem": "+ item"
     },
     "compare": {
-      "approxBase": "≈ base",
       "subtitleCount": "{count, plural, one {# side by side · deltas vs base} other {# side by side · deltas vs base}}",
       "subtitleEmpty": "side-by-side profiles",
       "addFromCalculator": "Add from calculator",
       "emptyTitle": "Nothing to compare yet",
-      "emptyBody": "Run a calculation, then hit Compare in the right rail. Profiles line up side by side here.",
-      "profile": "PROFILE",
+      "emptyBody": "Type a line in the calculator, then press Add current line here, or pick Compare from the line's menu (⌘J). Sections line up side by side, weighed at the same length.",
       "removeAria": "Remove {name} from compare",
       "base": "BASE",
-      "vsBase": "vs {name}",
-      "weightPerPiece": "Weight / piece",
-      "costPerMetre": "Cost / metre",
       "surfaceArea": "Surface area",
-      "openInCalculator": "Open in calculator"
+      "openInCalculator": "Open in calculator",
+      "addCurrent": "Add current line",
+      "material": "Material",
+      "depth": "Depth h",
+      "welZ": "Wel,z · weak axis",
+      "weighedAt": "Weighed at",
+      "sameRun": "Same run",
+      "asTyped": "As typed",
+      "sameRunHint": "Every column weighed at {run}, like {name}.",
+      "asTypedHint": "Each column as it was typed.",
+      "typed": "typed {run}",
+      "typedTitle": "Weighed at the base's length and count, not as it was typed",
+      "makeBase": "MAKE BASE",
+      "verdict": "{name} is {lighter}% lighter than {base} and holds up about the strong axis: Iy +{iy}%, Wel,y +{welY}%.",
+      "verdictDepth": "It is {mm} mm {dir, select, deeper {deeper} other {shallower}}.",
+      "verdictSameDepth": "Same depth.",
+      "verdictWeakAxis": "The weak axis is {welZ}% weaker (Wel,z), so check lateral bracing.",
+      "verdictNote": "Catalogue values only, not a design check.",
+      "verdictNone": "None of these is lighter than {base} and at least as stiff and strong about the strong axis.",
+      "tryTitle": "Try next to {name}",
+      "try": {
+        "down": "one size down",
+        "up": "one size up",
+        "lighter": "lightest that holds"
+      },
+      "full": "Compare is full. Remove a column to add another."
     },
     "saved": {
       "addToCompare": "Add to compare",

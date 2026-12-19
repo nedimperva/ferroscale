@@ -17,7 +17,7 @@ import { useCountUp, markExternalValueChange } from "@/hooks/useCountUp";
 import { isAssemblyEntry, useSaved } from "@/hooks/useSaved";
 import { libraryAssemblies } from "./projects/insert-assembly-modal";
 import type { SavedEntry, SavedPartDraft } from "@/hooks/useSaved";
-import { useCompare } from "@/hooks/useCompare";
+import { useCompare, type CompareItem } from "@/hooks/useCompare";
 import { MAX_PROJECTS, isArchivedProject, useProjects, type Project } from "@/hooks/useProjects";
 import { usePriceBook } from "@/hooks/usePriceBook";
 import { useCustomers } from "@/hooks/useCustomers";
@@ -167,6 +167,8 @@ export function CommandShell() {
     addItem: addCompareItem,
     removeItem: removeCompareItem,
     clearAll: clearCompare,
+    makeBase: makeCompareBase,
+    canAdd: canAddCompare,
     isDuplicate: isInCompare,
   } = useCompare();
   const projectsApi = useProjects();
@@ -1060,6 +1062,17 @@ export function CommandShell() {
     addCompareEntry(p.calc.input, p.calc.result);
   }, [p.calc, addCompareEntry]);
 
+  /** Another catalogue size, on the base's grade, length, count and price. */
+  const addCompareSize = useCallback(
+    (base: CompareItem, profileId: string, sizeId: string) => {
+      const input = { ...base.input, profileId, selectedSizeId: sizeId } as CalculationInput;
+      const calc = calculateMetal(input);
+      if (!calc.ok) return;
+      addCompareEntry(input, calc.result);
+    },
+    [addCompareEntry],
+  );
+
   /** The New project dialog, while open: who it is for and what happens after. */
   const [newProjectFor, setNewProjectFor] = useState<{
     customerId?: string;
@@ -1220,8 +1233,12 @@ export function CommandShell() {
   }, [sessionToday, parserSettings]);
   const phoneTapeRows = usePhoneTapeRows(sessionToday, parserSettings);
   // The finished line in the bar waits at the foot of the tape until Add.
+  const sessionKeys = useMemo(() => new Set(sessionToday.map(historyKey)), [sessionToday]);
   const phoneTapePending = useMemo<PhoneTapePending | null>(() => {
     if (query.trim() === "" || !line.valid || line.totalKg == null) return null;
+    // A line loaded back from the tape is already on it: waiting at the foot
+    // as well, it was counted twice in "Total after Add".
+    if (sessionKeys.has(historyKey(query))) return null;
     return {
       name: line.multi
         ? t("result.assembly", { count: line.items.length })
@@ -1234,7 +1251,7 @@ export function CommandShell() {
       totalKg: line.totalKg,
       totalAmount: line.totalAmount ?? 0,
     };
-  }, [query, line, p, t]);
+  }, [query, line, p, t, sessionKeys]);
   const phoneTapeScrollRef = useRef<HTMLDivElement | null>(null);
 
   // The phone's one actions menu, behind ··· on the command bar.
@@ -1579,6 +1596,9 @@ export function CommandShell() {
           onAddCompare={addCompareEntry}
           onRemoveCompare={removeCompareItem}
           onClearCompare={clearCompare}
+          onMakeBaseCompare={makeCompareBase}
+          onAddCompareSize={addCompareSize}
+          canAddCompare={canAddCompare}
           onPrimarySave={primarySave}
           onOpenDestinations={openDestinations}
           currentProjectName={currentProject?.name ?? null}
@@ -1860,6 +1880,9 @@ export function CommandShell() {
               {...savedHandlers}
               onRemoveCompare={removeCompareItem}
               onClearCompare={clearCompare}
+              onMakeBaseCompare={makeCompareBase}
+              onAddCompareSize={addCompareSize}
+              canAddCompare={canAddCompare}
               projectActions={projectActions}
             />
           )}

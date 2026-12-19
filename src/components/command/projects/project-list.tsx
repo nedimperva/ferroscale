@@ -745,7 +745,7 @@ export function ProjectList({
                 <PipelineStatTile
                   first
                   label={t("projects.pipeline.active")}
-                  value={`${pipeline.activeCount} jobs`}
+                  value={t("customers.jobsCount", { count: pipeline.activeCount })}
                 />
                 <PipelineStatTile
                   label={t("projects.pipeline.steel")}

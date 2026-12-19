@@ -81,6 +81,11 @@ export interface CommandDesktopProps {
   onAddCompare: (input: CalculationInput, result: CalculationResult) => void;
   onRemoveCompare: (id: string) => void;
   onClearCompare: () => void;
+  onMakeBaseCompare: (id: string) => void;
+  /** Room for another column (the phone holds three). */
+  canAddCompare: boolean;
+  /** Weigh another catalogue size next to the base, at the base's line. */
+  onAddCompareSize: (base: CompareItem, profileId: string, sizeId: string) => void;
   onLoadInput: (input: CalculationInput) => void;
   /** Everything the Projects surface can do to a project. */
   projectActions: ProjectActions;

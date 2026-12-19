@@ -629,7 +629,7 @@
       "justNow": "upravo"
     },
     "library": {
-      "emptyCompare": "Poredite izračune jedan pored drugog. Dodirnite Poredi na rezultatu.",
+      "emptyCompare": "Otvorite ··· na traci za unos i dodirnite Poređenje. Profili se poredaju ovdje, vagani na istoj dužini.",
       "newProjectName": "Naziv novog projekta...",
       "newProject": "Novi projekat",
       "total": "Ukupno"
@@ -684,20 +684,40 @@
       "addItem": "+ stavka"
     },
     "compare": {
-      "approxBase": "≈ osnova",
       "subtitleCount": "{count, plural, one {# za poređenje · razlike prema osnovnom} few {# za poređenje · razlike prema osnovnom} other {# za poređenje · razlike prema osnovnom}}",
       "subtitleEmpty": "profili jedan pored drugog",
       "addFromCalculator": "Dodaj iz kalkulatora",
       "emptyTitle": "Još nema stavki za poređenje",
-      "emptyBody": "Pokrenite izračun, zatim kliknite Poredi u desnom panelu. Profili će se ovdje prikazati jedan pored drugog.",
-      "profile": "PROFIL",
+      "emptyBody": "Upišite red u kalkulator, zatim ovdje pritisnite Dodaj trenutni red ili izaberite Poređenje u meniju reda (⌘J). Profili se poredaju jedan pored drugog, vagani na istoj dužini.",
       "removeAria": "Ukloni {name} iz poređenja",
       "base": "OSNOVA",
-      "vsBase": "prema {name}",
-      "weightPerPiece": "Masa / komad",
-      "costPerMetre": "Cijena / metar",
       "surfaceArea": "Površina",
-      "openInCalculator": "Otvori u kalkulatoru"
+      "openInCalculator": "Otvori u kalkulatoru",
+      "addCurrent": "Dodaj trenutni red",
+      "material": "Materijal",
+      "depth": "Visina h",
+      "welZ": "Wel,z · slaba osa",
+      "weighedAt": "Vagano na",
+      "sameRun": "Ista dužina",
+      "asTyped": "Kako je upisano",
+      "sameRunHint": "Svaka kolona vagana na {run}, kao {name}.",
+      "asTypedHint": "Svaka kolona onako kako je upisana.",
+      "typed": "upisano {run}",
+      "typedTitle": "Vagano na dužini i broju komada osnove, ne kako je upisano",
+      "makeBase": "POSTAVI KAO OSNOVU",
+      "verdict": "{name} je {lighter}% lakši od {base} i drži oko jake ose: Iy +{iy}%, Wel,y +{welY}%.",
+      "verdictDepth": "{dir, select, deeper {Viši} other {Niži}} je za {mm} mm.",
+      "verdictSameDepth": "Ista visina.",
+      "verdictWeakAxis": "Slaba osa je slabija za {welZ}% (Wel,z), pa provjerite bočno ukrućenje.",
+      "verdictNote": "Samo kataloške vrijednosti, nije statički proračun.",
+      "verdictNone": "Nijedan od ovih nije lakši od {base} a da je barem jednako krut i jak oko jake ose.",
+      "tryTitle": "Probajte pored {name}",
+      "try": {
+        "down": "jedna veličina manje",
+        "up": "jedna veličina više",
+        "lighter": "najlakši koji drži"
+      },
+      "full": "Poređenje je puno. Uklonite kolonu da dodate drugu."
     },
     "saved": {
       "addToCompare": "Dodaj za poređenje",

@@ -47,6 +47,8 @@ export interface UseCompareReturn {
   toggle: () => void;
   addItem: (input: CalculationInput, result: CalculationResult) => void;
   removeItem: (id: string) => void;
+  /** Move an item to the front: the base every other column reads against. */
+  makeBase: (id: string) => void;
   clearAll: () => void;
   isDuplicate: (result: CalculationResult) => boolean;
 }
@@ -172,6 +174,14 @@ export function useCompare(): UseCompareReturn {
     });
   }, [setItemsWithPersist]);
 
+  const makeBase = useCallback((id: string) => {
+    setItemsWithPersist((prev) => {
+      const index = prev.findIndex((item) => item.id === id);
+      if (index <= 0) return prev;
+      return [prev[index], ...prev.slice(0, index), ...prev.slice(index + 1)];
+    });
+  }, [setItemsWithPersist]);
+
   const clearAll = useCallback(() => {
     setItemsWithPersist([]);
     setIsOpen(false);
@@ -194,6 +204,7 @@ export function useCompare(): UseCompareReturn {
     toggle,
     addItem,
     removeItem,
+    makeBase,
     clearAll,
     isDuplicate,
   };

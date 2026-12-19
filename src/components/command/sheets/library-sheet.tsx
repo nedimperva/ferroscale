@@ -1,19 +1,17 @@
 "use client";
 
-import { useMemo, useState, useSyncExternalStore } from "react";
+import { useEffect, useMemo, useState, useSyncExternalStore } from "react";
 import { createPortal } from "react-dom";
 import { useTranslations } from "next-intl";
 import type { CommandParserSettings } from "@ferroscale/metal-core";
-import { computeCompareDeltas } from "@/lib/command/compare";
 import { todaysHistory, type HistoryCounts, type HistoryTimes } from "@/lib/command/history";
 import { useDayClock } from "@/hooks/useDayClock";
 import type { CalculationInput, LengthUnit } from "@/lib/calculator/types";
 import type { SavedEntry } from "@/hooks/useSaved";
 import type { CompareItem } from "@/hooks/useCompare";
 import type { Project } from "@/hooks/useProjects";
-import { CommandGlyph } from "../command-glyph";
-import { familyForInput, formatWeightPriceSubtitle } from "../command-copy";
 import { EmptyState } from "../empty-state";
+import { CompareBoard } from "../compare-board";
 import { YourLines } from "../your-lines";
 import { SessionToday } from "../session-today";
 import { SheetShell } from "./sheet-shell";
@@ -57,6 +55,9 @@ interface CommandLibrarySheetProps {
   onAddSavedToProject: (entry: SavedEntry) => void;
   onRemoveCompare: (id: string) => void;
   onClearCompare: () => void;
+  onMakeBaseCompare: (id: string) => void;
+  onAddCompareSize: (base: CompareItem, profileId: string, sizeId: string) => void;
+  canAddCompare: boolean;
   projectActions: ProjectActions;
   /** The session tape, newest first — the phone's only view of it. */
   /** Every logged line, newest first. */
@@ -78,14 +79,27 @@ interface CommandLibrarySheetProps {
 
 export function CommandLibrarySheet(props: CommandLibrarySheetProps) {
   const t = useTranslations("command");
+  // The title names the tab that is open; it said "Parts" over the tape,
+  // Compare and Projects alike.
+  const [tab, setTab] = useState<LibraryTab | null>(props.initialTab ?? null);
+  const title =
+    tab === "session"
+      ? t("history.title")
+      : tab === "compare"
+        ? t("nav.compare")
+        : tab === "projects" || tab === "customers"
+          ? t("nav.projects")
+          : t("sheets.library");
   return (
-    <SheetShell size="full" title={t("sheets.library")} onClose={props.onClose}>
-      <CommandLibraryWorkspace {...props} />
+    <SheetShell size="full" title={title} onClose={props.onClose}>
+      <CommandLibraryWorkspace {...props} onTabChange={setTab} />
     </SheetShell>
   );
 }
 
-type CommandLibraryWorkspaceProps = Omit<CommandLibrarySheetProps, "onClose">;
+type CommandLibraryWorkspaceProps = Omit<CommandLibrarySheetProps, "onClose"> & {
+  onTabChange?: (tab: LibraryTab) => void;
+};
 
 /** The tabbed Library body — used inside the mobile/medium sheet AND as the
  *  always-visible right pane on wide-desktop. */
@@ -110,6 +124,9 @@ export function CommandLibraryWorkspace({
   onAddSavedToProject,
   onRemoveCompare,
   onClearCompare,
+  onMakeBaseCompare,
+  onAddCompareSize,
+  canAddCompare,
   projectActions,
   history,
   historyTimes,
@@ -120,6 +137,7 @@ export function CommandLibraryWorkspace({
   onClearSession,
   onSaveSessionAsProject,
   initialTab,
+  onTabChange,
 }: CommandLibraryWorkspaceProps) {
   const t = useTranslations("command");
   const marginPercent = useSyncExternalStore(
@@ -138,6 +156,9 @@ export function CommandLibraryWorkspace({
           ? "projects"
           : "saved");
   const [tab, setTab] = useState<LibraryTab>(openOn);
+  useEffect(() => {
+    onTabChange?.(tab);
+  }, [tab, onTabChange]);
   const now = useDayClock();
   const sessionToday = useMemo(
     () => todaysHistory(history, historyTimes, now),
@@ -227,10 +248,11 @@ export function CommandLibraryWorkspace({
       {tab === "compare" && (
         <CompareTabContent
           items={compareItems}
-          defaultUnit={defaultUnit}
-          defaultGradeId={settings.defaultGradeId}
+          canAdd={canAddCompare}
           onLoad={(item) => onLoadInput(item.input)}
           onRemove={onRemoveCompare}
+          onMakeBase={onMakeBaseCompare}
+          onAddSize={onAddCompareSize}
           onClearAll={onClearCompare}
         />
       )}
@@ -443,17 +465,19 @@ export function RowsCard({ children }: { children: React.ReactNode }) {
 
 function CompareTabContent({
   items,
-  defaultUnit,
-  defaultGradeId,
+  canAdd,
   onLoad,
   onRemove,
+  onMakeBase,
+  onAddSize,
   onClearAll,
 }: {
   items: CompareItem[];
-  defaultUnit: LengthUnit;
-  defaultGradeId: string;
+  canAdd: boolean;
   onLoad: (item: CompareItem) => void;
   onRemove: (id: string) => void;
+  onMakeBase: (id: string) => void;
+  onAddSize: (base: CompareItem, profileId: string, sizeId: string) => void;
   onClearAll: () => void;
 }) {
   const t = useTranslations("command");
@@ -467,59 +491,24 @@ function CompareTabContent({
       />
     );
   }
-  const deltas = computeCompareDeltas(items);
-  const deltaById = new Map(deltas.map((d) => [d.id, d]));
   return (
     <>
-      <RowsCard>
-        {items.map((item) => {
-          const fam = familyForInput(item.input);
-          const subtitle = formatWeightPriceSubtitle(item.result);
-          const grade = item.result.gradeLabel;
-          const delta = deltaById.get(item.id);
-          const isMax = delta?.label === "—";
-          return (
-            <LibraryRow
-              key={item.id}
-              glyph={fam ? <CommandGlyph fam={fam} alias={item.input.profileId} size={19} /> : null}
-              title={
-                item.normalizedProfile?.shortLabel ?? item.result.profileLabel
-              }
-              subtitle={
-                <>
-                  {subtitle}
-                  {grade ? ` · ${grade}` : ""}
-                </>
-              }
-              onClick={() => onLoad(item)}
-              onRemove={() => onRemove(item.id)}
-              trailing={
-                delta && (
-                  <span
-                    className={`font-mono text-[11px] font-bold px-1.5 py-0.5 rounded ${
-                      isMax
-                        ? "bg-[var(--accent-surface)] text-[var(--accent-text)]"
-                        : "bg-[var(--blue-surface)] text-[var(--blue-text)]"
-                    }`}
-                  >
-                    {delta.label}
-                  </span>
-                )
-              }
-            />
-          );
-        })}
-      </RowsCard>
+      <CompareBoard
+        compact
+        items={items}
+        canAdd={canAdd}
+        onRemove={onRemove}
+        onMakeBase={onMakeBase}
+        onOpen={onLoad}
+        onAddSize={onAddSize}
+      />
       <button
         type="button"
         onClick={onClearAll}
-        className="mt-3 w-full h-10 rounded-button border border-border-faint bg-transparent text-xs font-bold uppercase tracking-wider text-muted hover:text-foreground hover:bg-[var(--surface-raised)]"
+        className="mt-4 w-full h-10 rounded-button border border-border-faint bg-transparent text-xs font-bold uppercase tracking-wider text-muted hover:text-foreground hover:bg-[var(--surface-raised)]"
       >
         {t("common.clearAll")}
       </button>
-      <span className="hidden" aria-hidden="true">
-        {defaultUnit}/{defaultGradeId}
-      </span>
     </>
   );
 }
