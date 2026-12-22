@@ -14,6 +14,7 @@ import {
   type ProjectStatus,
 } from "@/hooks/useProjects";
 import { normalizePaintCoats } from "@/lib/projects/paint";
+import { normalizeQuoteLines, normalizeQuoteOptions } from "@/lib/projects/pricing";
 import type { SavedEntry, SavedPart } from "@/hooks/useSaved";
 import type { Customer } from "@/hooks/useCustomers";
 import { invalidatePriceBookCache, type PriceBookEntry } from "@/hooks/usePriceBook";
@@ -221,6 +222,13 @@ export function normalizeProject(raw: unknown): Project | null {
         .paintingCoverageM2PerKg,
       paintingCoats: (candidate as { paintingCoats?: number }).paintingCoats,
     }),
+    quoteLines: normalizeQuoteLines(candidate.quoteLines),
+    quoteOptions: normalizeQuoteOptions(candidate.quoteOptions),
+    vatPercent:
+      typeof candidate.vatPercent === "number" && Number.isFinite(candidate.vatPercent)
+        ? Math.max(0, Math.min(100, candidate.vatPercent))
+        : undefined,
+    presetId: optionalText(candidate.presetId),
   };
 }
 
@@ -244,6 +252,7 @@ export function normalizeCustomer(raw: unknown): Customer | null {
       typeof candidate.marginPercent === "number" && Number.isFinite(candidate.marginPercent)
         ? Math.max(0, Math.min(500, candidate.marginPercent))
         : undefined,
+    presetId: optionalText(candidate.presetId),
     archivedAt: optionalText(candidate.archivedAt),
     createdAt: candidate.createdAt,
     updatedAt: candidate.updatedAt,

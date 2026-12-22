@@ -346,7 +346,7 @@ export function PhoneHero({
           </div>
           <div className="mt-0.5 font-mono text-[11px] truncate">
             {p.valid ? (
-              <span style={{ color: "var(--blueprint)" }}>{formula ?? assemblyNames}</span>
+              <span className="text-foreground-secondary">{formula ?? assemblyNames}</span>
             ) : (
               invalidLine
             )}
@@ -406,23 +406,27 @@ export function PhoneHero({
           >
             {figure("lg")}
           </button>
-          <div className="mt-2 flex items-center gap-3 min-w-0">
+          {/* The formula gets its own line and wraps: squeezed beside the
+              swap and Breakdown it was cut off mid-number on a phone. Ink,
+              not blueprint blue — that colour is for the drawing's
+              dimensions. */}
+          <div
+            className="mt-2 font-mono text-[12px] text-foreground-secondary"
+            style={{ lineHeight: 1.45, overflowWrap: "anywhere" }}
+          >
+            {formula ?? null}
+            {band ? <span className="text-muted"> · {band.percentLabel}</span> : null}
+            {/* The rate only matters when the answer is a price. */}
+            {!isW && (
+              <span className="text-muted">
+                {` · @ ${fsMoney(p.pricing.unitPrice)}/${p.pricing.priceUnit}${
+                  !rateIsUserSupplied ? ` ${t("result.defaultRate")}` : ""
+                }`}
+              </span>
+            )}
+          </div>
+          <div className="mt-1 flex items-center gap-3 min-w-0">
             {swap}
-            <span
-              className="min-w-0 font-mono text-[12px] truncate"
-              style={{ color: "var(--blueprint)" }}
-            >
-              {formula ?? null}
-              {band ? <span className="text-muted"> · {band.percentLabel}</span> : null}
-              {/* The rate only matters when the answer is a price. */}
-              {!isW && (
-                <span className="text-muted">
-                  {` · @ ${fsMoney(p.pricing.unitPrice)}/${p.pricing.priceUnit}${
-                    !rateIsUserSupplied ? ` ${t("result.defaultRate")}` : ""
-                  }`}
-                </span>
-              )}
-            </span>
             <button
               type="button"
               data-phone-breakdown=""

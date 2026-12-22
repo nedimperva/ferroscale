@@ -10,6 +10,8 @@ import { projectQuotedValue } from "@/lib/projects/query";
 import { DeskIcon, SectionLabel } from "../desktop/desk-atoms";
 import { STATUS_DOT } from "../projects/project-views";
 import type { CustomerActions } from "./customer-actions";
+import { useRateCard } from "../projects/use-rate-card";
+import { pricingLabel } from "@/lib/projects/rate-card";
 
 const FIELD_KEYS = ["name", "contact", "phone", "email"] as const;
 type FieldKey = (typeof FIELD_KEYS)[number];
@@ -48,6 +50,7 @@ export function CustomerDetail({
   compact?: boolean;
 }) {
   const t = useTranslations("command");
+  const { presets, defaultPresetId } = useRateCard();
   const stats = customerStats(customer.id, projects, marginPercent);
   const symbol = CURRENCY_SYMBOLS[stats.currency] ?? "€";
   const money = (n: number) => (n > 0 ? `${symbol} ${fsMoney(n)}` : "—");
@@ -146,6 +149,7 @@ export function CustomerDetail({
     </button>
   );
 
+  const shopPreset = presets.find((p) => p.id === defaultPresetId);
   const defaults = (
     <div>
       <SectionLabel as="h2" className="block mb-1.5">
@@ -173,6 +177,28 @@ export function CustomerDetail({
           </button>
         )}
       </div>
+      <label className="flex flex-col gap-1 mt-3">
+        <span className="text-[12px] text-foreground-secondary">{t("customers.preset")}</span>
+        <select
+          value={customer.presetId ?? ""}
+          onChange={(e) => actions.onUpdate(customer.id, { presetId: e.target.value || null })}
+          aria-label={t("customers.preset")}
+          className="h-11 sm:h-8 px-1.5 text-[13px] cursor-pointer"
+          style={{ ...inputStyle, maxWidth: 260 }}
+          data-customer-preset=""
+        >
+          <option value="">
+            {t("customers.presetShop", {
+              name: shopPreset ? pricingLabel(shopPreset.name, t, "presets") : t("rates.defaultPresetNone"),
+            })}
+          </option>
+          {presets.map((p) => (
+            <option key={p.id} value={p.id}>
+              {pricingLabel(p.name, t, "presets")}
+            </option>
+          ))}
+        </select>
+      </label>
     </div>
   );
 

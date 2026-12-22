@@ -19,6 +19,18 @@ import {
   type ProjectPaintCoat,
 } from "@/lib/projects/paint";
 import type { SavedEntry } from "@/hooks/useSaved";
+import {
+  quoteLinesPatch,
+  seedFromPreset,
+  type QuoteLine,
+  type QuoteOption,
+} from "@/lib/projects/pricing";
+import {
+  defaultPresetIdStore,
+  jobPresetsStore,
+  quoteVatPercentStore,
+  rateCardStore,
+} from "@/lib/settings-stores";
 import { csvEscape, downloadCsvString } from "@/lib/csv-utils";
 
 /* ------------------------------------------------------------------ */
@@ -147,6 +159,19 @@ export interface Project {
   calculations: ProjectCalculation[];
   /** One row per paint (primer, finish, extra). Surface comes from the items. */
   paintCoats?: ProjectPaintCoat[];
+  /**
+   * The work on top of the steel, each line charged its own way (per kg, m²,
+   * hour, metre, piece, fixed, %). See lib/projects/pricing.ts. A job saved
+   * before lines existed keeps `laborHours`/`additionalCosts` until the first
+   * edit folds them in.
+   */
+  quoteLines?: QuoteLine[];
+  /** Other ways to quote the same job (painted, galvanized…), kept side by side. */
+  quoteOptions?: QuoteOption[];
+  /** VAT the quote adds on the net. Absent: the quote shows no VAT line. */
+  vatPercent?: number;
+  /** The job preset it started from (for the label on the quote). */
+  presetId?: string;
 }
 
 /**
@@ -159,6 +184,10 @@ export interface NewProjectMeta {
   /** ISO date, YYYY-MM-DD. */
   dueDate?: string;
   marginPercent?: number;
+  /** The cost lines the job opens with (from a preset). */
+  quoteLines?: QuoteLine[];
+  vatPercent?: number;
+  presetId?: string;
 }
 
 function withNewMeta(project: Project, meta: NewProjectMeta | undefined): Project {
@@ -173,7 +202,52 @@ function withNewMeta(project: Project, meta: NewProjectMeta | undefined): Projec
   if (meta.marginPercent !== undefined) {
     next.marginPercent = Math.max(0, Math.min(500, Number(meta.marginPercent) || 0));
   }
+  if (meta.quoteLines !== undefined && meta.quoteLines.length > 0) {
+    next.quoteLines = meta.quoteLines;
+  }
+  if (meta.vatPercent !== undefined && Number.isFinite(meta.vatPercent)) {
+    next.vatPercent = Math.max(0, Math.min(100, meta.vatPercent));
+  }
+  if (meta.presetId) next.presetId = meta.presetId;
   return next;
+}
+
+/**
+ * A new job opens priced the way the shop usually works: the preset's
+ * services (its customer's, else the shop default) copied in as lines, and
+ * the shop's quote VAT. Copies keep what the original had instead.
+ */
+function withJobDefaults(project: Project, meta: NewProjectMeta | undefined): Project {
+  const next: Project = { ...project };
+  if (meta?.quoteLines === undefined && !project.quoteLines) {
+    const presetId = meta?.presetId ?? (defaultPresetIdStore.getSnapshot() || undefined);
+    const seed = seedFromPreset(
+      presetId,
+      jobPresetsStore.getSnapshot(),
+      rateCardStore.getSnapshot(),
+    );
+    if (seed) {
+      if (seed.lines.length > 0) next.quoteLines = seed.lines;
+      next.presetId = seed.presetId;
+      if (meta?.marginPercent === undefined && seed.markupPercent !== undefined) {
+        next.marginPercent = seed.markupPercent;
+      }
+    }
+  }
+  if (meta?.vatPercent === undefined && next.vatPercent === undefined) {
+    const vat = quoteVatPercentStore.getSnapshot();
+    if (vat > 0) next.vatPercent = vat;
+  }
+  return next;
+}
+
+export interface ProjectQuotePatch {
+  /** The job's lines as the editor shows them; folds the old labour/extras fields in. */
+  quoteLines?: QuoteLine[];
+  quoteOptions?: QuoteOption[];
+  /** null removes the VAT line. */
+  vatPercent?: number | null;
+  marginPercent?: number;
 }
 
 export interface ProjectAggregates {
@@ -501,6 +575,8 @@ export interface UseProjectsReturn {
   updateCalculationNote: (projectId: string, calcId: string, note: string) => void;
   updateProjectDescription: (id: string, description: string) => void;
   updateProjectPaintCoats: (id: string, coats: ProjectPaintCoat[]) => void;
+  /** Cost lines, quote options, VAT and markup — the job's price. */
+  updateProjectQuote: (id: string, patch: ProjectQuotePatch) => void;
   /** Quick-add: shows a picker if multiple projects exist, otherwise adds to the only one. */
   projectCount: number;
 }
@@ -559,15 +635,18 @@ export function useProjects(): UseProjectsReturn {
   const createProject = useCallback((name: string, meta?: NewProjectMeta): Project | null => {
     const now = new Date().toISOString();
     const trimmed = name.trim();
-    const project: Project = withNewMeta(
-      {
-        id: crypto.randomUUID(),
-        name: trimmed.length > 0 ? trimmed : `P-${now.slice(0, 10)}`,
-        createdAt: now,
-        updatedAt: now,
-        calculations: [],
-        activity: [{ id: crypto.randomUUID(), at: now, kind: "created" }],
-      },
+    const project: Project = withJobDefaults(
+      withNewMeta(
+        {
+          id: crypto.randomUUID(),
+          name: trimmed.length > 0 ? trimmed : `P-${now.slice(0, 10)}`,
+          createdAt: now,
+          updatedAt: now,
+          calculations: [],
+          activity: [{ id: crypto.randomUUID(), at: now, kind: "created" }],
+        },
+        meta,
+      ),
       meta,
     );
     // The ref is folded synchronously, so a full list is known before returning:
@@ -791,6 +870,29 @@ export function useProjects(): UseProjectsReturn {
           ? { ...p, paintCoats: coats, updatedAt: new Date().toISOString() }
           : p,
       ),
+    );
+  }, [setProjects]);
+
+  const updateProjectQuote = useCallback((id: string, patch: ProjectQuotePatch) => {
+    setProjects((prev) =>
+      prev.map((p) => {
+        if (p.id !== id || p.deletedAt) return p;
+        let next: Project = { ...p, updatedAt: new Date().toISOString() };
+        if (patch.quoteLines !== undefined) next = { ...next, ...quoteLinesPatch(patch.quoteLines) };
+        if (patch.quoteOptions !== undefined) {
+          next.quoteOptions = patch.quoteOptions.length > 0 ? patch.quoteOptions : undefined;
+        }
+        if (patch.vatPercent !== undefined) {
+          next.vatPercent =
+            patch.vatPercent === null || !Number.isFinite(patch.vatPercent)
+              ? undefined
+              : Math.max(0, Math.min(100, patch.vatPercent));
+        }
+        if (patch.marginPercent !== undefined) {
+          next.marginPercent = Math.max(0, Math.min(500, Number(patch.marginPercent) || 0));
+        }
+        return next;
+      }),
     );
   }, [setProjects]);
 
@@ -1111,7 +1213,7 @@ export function useProjects(): UseProjectsReturn {
           }))
         : undefined;
 
-      const project: Project = withNewMeta({
+      const project: Project = withJobDefaults(withNewMeta({
         id: newId,
         name: name.trim() || entry.name,
         category: entry.category,
@@ -1123,7 +1225,7 @@ export function useProjects(): UseProjectsReturn {
         laborRatePerHour: DEFAULT_ASSEMBLY_LABOR_RATE,
         additionalCosts: scaledCosts,
         activity: [{ id: crypto.randomUUID(), at: now, kind: "created" }],
-      }, meta);
+      }, meta), meta);
 
       setProjects((prev) => [project, ...prev]);
       setActiveProjectId(newId);
@@ -1242,6 +1344,7 @@ export function useProjects(): UseProjectsReturn {
     updateCalculationNote,
     updateProjectDescription,
     updateProjectPaintCoats,
+    updateProjectQuote,
     projectCount: projects.length,
   };
 }

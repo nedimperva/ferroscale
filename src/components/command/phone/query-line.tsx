@@ -1,6 +1,6 @@
 "use client";
 
-import { useLayoutEffect } from "react";
+import { useLayoutEffect, useRef } from "react";
 import type React from "react";
 import { useLocale, useTranslations } from "next-intl";
 import { cmdPasteIntoLine } from "@ferroscale/metal-core";
@@ -54,6 +54,7 @@ export function PhoneQueryLine({
   const locale = useLocale();
   const t = useTranslations("command");
   const placeholderShown = query.trim() === "";
+  const valueAtBlur = useRef("");
   const placeholderExample = useRotatingExample(
     placeholderExamples(locale),
     placeholderShown,
@@ -114,8 +115,20 @@ export function PhoneQueryLine({
         autoCapitalize="none"
         spellCheck={false}
         enterKeyHint="done"
-        onFocus={() => onFocusChange(true)}
-        onBlur={() => onFocusChange(false)}
+        onFocus={(e) => {
+          onFocusChange(true);
+          // A line that arrived while the bar was closed (a tape row, a part,
+          // a share link) opens with the caret at its end, where the next
+          // token goes, not wherever the tap landed in it.
+          if (e.currentTarget.value !== valueAtBlur.current) {
+            const el = e.currentTarget;
+            requestAnimationFrame(() => el.setSelectionRange(el.value.length, el.value.length));
+          }
+        }}
+        onBlur={(e) => {
+          valueAtBlur.current = e.currentTarget.value;
+          onFocusChange(false);
+        }}
         onChange={(e) => {
           // Collapse any stray newline injected by voice/IME into a space.
           setQuery(e.target.value.replace(/\r?\n/g, " "));

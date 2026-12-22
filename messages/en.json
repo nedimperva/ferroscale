@@ -124,7 +124,14 @@
       "print": "Print or save as PDF",
       "short": "Quote",
       "material": "Material",
-      "paintCoat": "Paint · {name} ×{layers} · {kg} kg"
+      "paintCoat": "Paint · {name} ×{layers} · {kg} kg",
+      "client": "Client",
+      "category": "Category",
+      "due": "Due",
+      "amount": "Amount",
+      "net": "Net",
+      "vat": "VAT {percent}%",
+      "options": "Options"
     },
     "priceBook": {
       "title": "Price book",
@@ -221,6 +228,7 @@
       "addLength": "Add length to save",
       "saved": "Saved",
       "addedToSession": "Added to session",
+      "alreadyOnTape": "Already on today's tape",
       "addedToProject": "Added to {project}",
       "projectFull": "Project is full",
       "alreadyInCompare": "Already in compare",
@@ -322,18 +330,11 @@
       "addToPut": "waits for Add",
       "totalAfterAdd": "Total after Add · {count}"
     },
-    "telemetry": {
-      "linear": "Linear",
-      "perPiece": "Per pc",
-      "totalRun": "Total run",
-      "parts": "Parts"
-    },
     "railShort": {
       "calc": "Calc",
       "parts": "Parts",
       "projects": "Jobs",
       "customers": "Clients",
-      "compare": "Cmp",
       "theme": "Theme",
       "settings": "Prefs"
     },
@@ -496,7 +497,8 @@
         "appearance": "Appearance",
         "priceBook": "Price book",
         "sync": "Backup & sync",
-        "help": "Help & about"
+        "help": "Help & about",
+        "rates": "Rates & presets"
       },
       "groupHints": {
         "pricing": "what turns kilograms into money",
@@ -505,7 +507,8 @@
         "appearance": "language, theme and feedback",
         "priceBook": "rates you keep per grade",
         "sync": "keeping this device's data safe",
-        "help": "everything the bar understands"
+        "help": "everything the bar understands",
+        "rates": "What you charge on top of the steel, and what a new job starts with."
       },
       "sheetGroupUnitsApp": "Units & app",
       "defaultRate": "Default rate",
@@ -620,7 +623,6 @@
       "justNow": "just now"
     },
     "library": {
-      "emptyCompare": "Compare calculations side by side. Tap Compare on a result.",
       "newProjectName": "New project name...",
       "newProject": "New project",
       "total": "Total"
@@ -645,10 +647,6 @@
       "defaultsCurrency": "Currency",
       "defaultsUnit": "Default unit",
       "defaultsGrade": "Default grade",
-      "nudgeLengthDown": "Decrease length",
-      "nudgeLengthUp": "Increase length",
-      "nudgeQtyDown": "Decrease quantity",
-      "nudgeQtyUp": "Increase quantity",
       "syntaxTitle": "COMMAND GRAMMAR",
       "syntaxHeadline": "Type it the way you'd say it",
       "syntaxBeam": "EN beam · length · pieces · grade",
@@ -675,20 +673,45 @@
       "addItem": "+ item"
     },
     "compare": {
-      "approxBase": "≈ base",
-      "subtitleCount": "{count, plural, one {# side by side · deltas vs base} other {# side by side · deltas vs base}}",
-      "subtitleEmpty": "side-by-side profiles",
-      "addFromCalculator": "Add from calculator",
-      "emptyTitle": "Nothing to compare yet",
-      "emptyBody": "Run a calculation, then hit Compare in the right rail. Profiles line up side by side here.",
-      "profile": "PROFILE",
       "removeAria": "Remove {name} from compare",
-      "base": "BASE",
-      "vsBase": "vs {name}",
-      "weightPerPiece": "Weight / piece",
-      "costPerMetre": "Cost / metre",
-      "surfaceArea": "Surface area",
-      "openInCalculator": "Open in calculator"
+      "weighedAt": "Weighed at",
+      "sameRun": "Same run",
+      "asTyped": "As typed",
+      "typed": "typed {run}",
+      "verdictNote": "Catalogue values only, not a design check.",
+      "verdictNone": "None of these is lighter than {base} and at least as stiff and strong about the strong axis.",
+      "tryTitle": "Try next to {name}",
+      "try": {
+        "down": "one size down",
+        "up": "one size up",
+        "lighter": "lightest that holds"
+      },
+      "full": "Compare is full. Remove a column to add another.",
+      "dock": {
+        "pin": "Pin {name}",
+        "pinHint": "A pin stays here while you change the line, and reads against whatever you type next.",
+        "pinKeyHint": "⌘↵ pins the line in the bar",
+        "pinnedOnly": "{name} is pinned. Change the line or try a size, and it stays here to weigh against.",
+        "againstLive": "against your line, weighed at {run}",
+        "against": "against {name}, weighed at {run}",
+        "againstTypedLive": "against your line, each as typed",
+        "againstTyped": "against {name}, each as typed",
+        "hide": "Hide",
+        "show": "Show",
+        "clear": "Clear",
+        "verdict": "{name} is {lighter}% lighter and holds about the strong axis.",
+        "weakAxis": "Weak axis {welZ}, check the bracing.",
+        "weightVsLine": "weight vs your line",
+        "weightVs": "weight vs {name}",
+        "welZ": "Wel,z · weak axis",
+        "holds": "HOLDS",
+        "weak": "TOO WEAK",
+        "holdsTitle": "At least as stiff and as strong about the strong axis as the base, by the catalogue",
+        "weakTitle": "Less stiff or weaker about the strong axis than the base",
+        "use": "Use in bar",
+        "useAria": "Put {name} in the bar",
+        "addAria": "Pin {name} to compare"
+      }
     },
     "saved": {
       "addToCompare": "Add to compare",
@@ -750,7 +773,8 @@
         "details": "Details",
         "order": "Order",
         "bom": "Bill of material",
-        "assemblies": "By assembly"
+        "assemblies": "By assembly",
+        "quote": "Quote"
       },
       "pipeline": {
         "active": "Active jobs",
@@ -1276,7 +1300,9 @@
       "toastArchived": "Customer archived",
       "toastRestored": "Customer restored",
       "toastDeleted": "Customer deleted",
-      "switchAria": "Projects or customers"
+      "switchAria": "Projects or customers",
+      "preset": "New jobs are priced with",
+      "presetShop": "Shop default ({name})"
     },
     "newProject": {
       "title": "New project",
@@ -1354,7 +1380,8 @@
       "footAssembly": "Pick an assembly to continue.",
       "footCopy": "Pick a job to copy.",
       "footImport": "Paste at least one line the calculator can read.",
-      "toastCreated": "Created “{name}”"
+      "toastCreated": "Created “{name}”",
+      "pricing": "Priced with"
     },
     "history": {
       "title": "Your lines",
@@ -1375,6 +1402,134 @@
       "whenYesterday": "yesterday",
       "timesUsed": "×{count}",
       "nothingToday": "Nothing logged today — press + on a finished line."
+    },
+    "pricing": {
+      "units": {
+        "kg": "per kg",
+        "m2": "per m²",
+        "h": "per hour",
+        "m": "per metre",
+        "pc": "per piece",
+        "fixed": "fixed",
+        "pctSteel": "% of steel",
+        "pctAll": "% of all"
+      },
+      "unitShort": {
+        "kg": "/kg",
+        "m2": "/m²",
+        "h": "/h",
+        "m": "/m",
+        "pc": "/pc",
+        "fixed": "",
+        "pctSteel": "%",
+        "pctAll": "%"
+      },
+      "unitDefault": {
+        "kg": "Work per kg",
+        "m2": "Work per m²",
+        "h": "Labour",
+        "m": "Work per metre",
+        "pc": "Work per piece",
+        "fixed": "Extra",
+        "pctSteel": "Share of steel",
+        "pctAll": "Share of total"
+      },
+      "services": {
+        "fabrication": "Fabrication",
+        "fabricationHourly": "Fabrication, hourly",
+        "installation": "Installation",
+        "galvanizing": "Hot-dip galvanizing",
+        "painting": "Painting",
+        "paintOverZinc": "Paint over zinc",
+        "blasting": "Sandblasting",
+        "cutting": "Cutting",
+        "welding": "Welding",
+        "transport": "Transport",
+        "consumables": "Consumables"
+      },
+      "presets": {
+        "supply": "Supply only",
+        "painted": "Fabricated + painted",
+        "galvanized": "Fabricated + galvanized",
+        "duplex": "Duplex: zinc + paint"
+      },
+      "material": "Steel",
+      "lines": "Work and services",
+      "preset": "Start from",
+      "presetPick": "Pick a preset",
+      "addLine": "Add a line",
+      "customLine": "Custom line…",
+      "noRate": "no rate yet",
+      "minApplied": "minimum {amount}",
+      "youPayLine": "you pay {amount}",
+      "paintTitle": "Paint you buy, by coat",
+      "net": "Net",
+      "vat": "VAT",
+      "addVat": "+ VAT",
+      "total": "Total",
+      "perKgNet": "{value}/kg before VAT",
+      "paidOut": "Paid out",
+      "paidOutHint": "steel, paint, work sent out",
+      "kept": "You keep",
+      "edit": {
+        "name": "Name",
+        "unit": "Charged",
+        "rate": "Customer pays",
+        "percent": "Percent",
+        "cost": "You pay",
+        "costHint": "Fill “You pay” for work you send out; the quote then shows what you keep.",
+        "qty": "Quantity",
+        "qtyHours": "Hours",
+        "qtyCount": "Times",
+        "qtyFromJob": "From the job: {value}",
+        "minCharge": "Minimum charge",
+        "addedPct": "Weight added",
+        "addedPctHint": "Some galvanizers bill the weight after dipping.",
+        "scope": "Counts",
+        "scopeAll": "Whole job",
+        "scopeNone": "No assembly",
+        "remove": "Remove line",
+        "saveRate": "Save as my rate",
+        "savedRate": "Saved to your rates",
+        "done": "Done"
+      },
+      "options": {
+        "title": "Quote options",
+        "save": "Save as option",
+        "namePlaceholder": "Option name, e.g. Galvanized",
+        "defaultName": "Option {n}",
+        "empty": "Save the lines as an option, change them, save again: the options sit side by side here and on the printed quote.",
+        "current": "Now",
+        "inUse": "in the job",
+        "use": "Use",
+        "remove": "Remove option {name}"
+      }
+    },
+    "rates": {
+      "title": "Rates & services",
+      "hint": "What you charge on top of the steel. A job copies these when it starts, so changing a rate here never rewrites a quote you already sent.",
+      "service": "Service",
+      "per": "Charged",
+      "customerPays": "Customer pays",
+      "youPay": "You pay",
+      "minimum": "Minimum",
+      "youPayHint": "“You pay” is optional: fill it for work you send out (zinc, paint, transport) and each quote shows what you keep.",
+      "add": "Add service",
+      "newService": "New service",
+      "remove": "Remove {name}",
+      "presetsTitle": "Job presets",
+      "presetsHint": "A preset is a set of services a new job opens with. A customer can have their own (on the customer page).",
+      "addPreset": "New preset",
+      "newPreset": "New preset",
+      "presetName": "Preset name",
+      "presetMarkup": "Markup",
+      "presetMarkupShop": "shop",
+      "removePreset": "Remove {name}",
+      "defaultPreset": "New jobs start with",
+      "defaultPresetNone": "No lines",
+      "vatTitle": "VAT on quotes",
+      "vatLabel": "New quotes add VAT of",
+      "vatHint": "0 leaves the VAT line off. Each job can change it."
     }
   },
   "contact": {

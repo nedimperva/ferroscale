@@ -9,6 +9,11 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ### Added
 
+- A job's price is a list of cost lines: galvanizing or painting by kg or m², labour by kg or by hour, cutting per piece, welding per metre, transport as a fixed sum, consumables as a % of the steel, a discount as a % of everything. Each line takes what the customer pays and, if you want, what it costs you, a minimum charge, extra weight (for a galvanizer who weighs after zinc) and which assemblies it covers. The quantity comes from the job (its kg, m² of surface, metres and pieces) and can be typed over. Older jobs keep their totals: labour hours and extras show as lines
+- Rates & presets in Settings: your price list of services, job presets (Supply only, Fabricated + painted, Fabricated + galvanized, Duplex) that a new job starts from, the preset new jobs use, and a default VAT for quotes. A customer can have a preset of their own, and New project shows which one the job is priced with
+- A job's quote reads Steel, Work and services, Net, VAT and Total, with what you pay out, what you keep and the price per kg. Save the quote as an option (A, B, C) to weigh galvanized against painted side by side, then use the one the customer picks
+- Compare weighs every pinned size at your line's length and pieces (or As typed), with Iy, Wel,y and Wel,z against your line from the catalogue, and says in one sentence which lighter section is at least as stiff and strong, with a warning when its weak axis is much weaker. Try next to adds the size down, the size up and the lightest beam that holds
+- Compare has no page or tab of its own any more: it sits at the foot of the breakdown, on the desk and in the phone's breakdown. The line in the bar is the base, and each pinned size is a card against it: drawn to scale over your line's outline, its weight and price, HOLDS or TOO WEAK, and Use in bar. Pin the line (⌘↵, or Pin under the breakdown), change the bar, and the pin stays to weigh the new line against. Use in bar swaps a card into the bar and pins the line it replaced; on an assembly it swaps only that item. Hide folds it to one line
 - Your lines: what you weigh again and again (Often, with how many times), then your newest lines with when you logged them (Recent), and everything by day with a search one tap further. On the phone it is the first tab of the library, opening on today's session drawn like the desk's tape — profile, length × pieces and weight apart, a running total, → Project and Clear — with Often and every day under Everything, by day; on the desk, Your lines on the session tape opens Often and every day at once. Both are there before anything is logged today — on the phone, the clock in the top bar. It keeps 200 lines instead of 50
 - Click the big result figure on the desk, or hold it on the phone, to copy the answer as one line — HEA 120 · S235JR · 6m × 2 pcs = 238.7 kg · € 286.44 — ready to paste into a message. A tap on the phone still opens the breakdown
 - Customers are records of their own. Every client already typed on a project becomes a customer, and the projects that named it are linked to it. A customer keeps a contact person, phone, email, notes and a default margin, syncs to Google Drive and travels in backups
@@ -18,6 +23,10 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ### Changed
 
+- The printed quote shows customer prices only: items at their selling price, services at what the customer pays, Net, VAT and Total, and the options when there are several. Markup and shop rates no longer print, and the quote is in Bosnian when the app is
+- The desk's answer card is simpler, like the phone's: the kg/m · per piece · total run strip and the length and quantity steppers are gone (the chips in the bar edit in place, and the breakdown has the rest), and + for another item sits beside Copy summary
+- On the phone, the formula under the answer has a line of its own and wraps instead of being cut off, in ink rather than blue
+- A job's page on the phone has a Quote tab with the pricing
 - The calculator reads like a command palette. On the phone the answer is a rounded card with Breakdown one tap away and ··· for the other actions, and under it is today's tape: the lines you added, the line you're on with Add right on it, and the total after Add. Suggestions are one clean list, the bar is just a rounded field, with the whole width for your line, and the top bar shows the tape and its total. On the desk the bar and the answer are rounded cards, the answer figure is in the accent, and every action for the line is in one list that opens with ⌘J (Ctrl+J). Cool greys replace the warm paper, in graphite when dark
 - A new app icon: a steel beam hanging from a crane hook, in terracotta with no tile behind it. Installed on a phone it sits on paper, and the launch screen is the mark alone on paper
 - Upgraded the visual system to a Swiss Precision Instrument pairing (Geist, JetBrains Mono, Instrument Serif with full Bosnian diacritics), sharpened drafting-ground vs elevated spec-sheet contrast, and added Blueprint Ink SVG dimension callouts on a dot-grid drafting mat
@@ -32,6 +41,12 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ### Fixed
 
+- Only Add puts a line on today's tape — ↵ or the Add button on the desk, Add on the phone. Clearing the line (Esc, ⌘K, ×, New calculation), saving it to the library or adding it to an assembly used to log it too, so a line you were only checking ended up in the day's total. Adding a line that is already on today's tape again now says so instead of counting it twice
+- Compare reads the same way on the phone and the desk. The phone read the columns against the heaviest, so the same sizes showed different percentages
+- On the phone, a line loaded back from today's tape is no longer counted twice in the total after Add, and it opens with the caret at its end
+- The jobs count on Projects says "1 job" and is translated
+- Menus that open over the page (a row's menu, the token stepper) use the app's colours instead of the warm paper of the rest of the site
+- The library sheet on the phone is titled after its open tab instead of Parts on every tab
 - Fixed the command input, chips and operator keys showing in the sans font instead of mono, and titles falling back to the sans font instead of the serif
 - Restoring a backup, or pulling changes from Google Drive, now shows up immediately. Projects, customers, parts, compare, the session tape and the price book used to load once and ignore what was written to storage afterwards, so a restore only appeared after a refresh
 - Google Drive sync no longer stops on a large project (a job with a few dozen lines could fail to upload), and a library of more than 100 records now reaches a new device whole instead of only its first 100
