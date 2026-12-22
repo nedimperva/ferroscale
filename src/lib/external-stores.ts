@@ -85,3 +85,47 @@ export function createNumberStore(
   return { subscribe, getSnapshot, getServerSnapshot, set };
 }
 
+
+/**
+ * A JSON value in localStorage. The parsed snapshot is cached against the raw
+ * string, so `useSyncExternalStore` sees the same object until it changes.
+ * `normalize` returns null for anything it can't read, which falls back to
+ * the default.
+ */
+export function createJsonStore<T>(
+  key: string,
+  defaultValue: T,
+  normalize: (raw: unknown) => T | null,
+  options?: StoreOptions,
+) {
+  let _listeners: Array<() => void> = [];
+  let cachedRaw: string | null | undefined;
+  let cachedValue: T = defaultValue;
+  function subscribe(cb: () => void) {
+    _listeners = [..._listeners, cb];
+    return () => { _listeners = _listeners.filter((l) => l !== cb); };
+  }
+  function getSnapshot(): T {
+    let raw: string | null;
+    try { raw = localStorage.getItem(key); } catch { return defaultValue; }
+    if (raw === cachedRaw) return cachedValue;
+    cachedRaw = raw;
+    if (raw === null) {
+      cachedValue = defaultValue;
+    } else {
+      try {
+        cachedValue = normalize(JSON.parse(raw)) ?? defaultValue;
+      } catch {
+        cachedValue = defaultValue;
+      }
+    }
+    return cachedValue;
+  }
+  function getServerSnapshot(): T { return defaultValue; }
+  function set(value: T) {
+    try { localStorage.setItem(key, JSON.stringify(value)); } catch { /* noop */ }
+    for (const l of _listeners) l();
+    options?.onChange?.();
+  }
+  return { subscribe, getSnapshot, getServerSnapshot, set };
+}

@@ -7,6 +7,7 @@ import { BreakdownLedger } from "../breakdown-ledger";
 import { SheetShell } from "./sheet-shell";
 import { SaveControl } from "../save-control";
 import { RowMenu } from "../row-menu";
+import { CompareDock, type CompareActions } from "../compare-dock";
 
 interface CommandResultSheetProps {
   p: CommandParseResult;
@@ -25,7 +26,10 @@ interface CommandResultSheetProps {
   onCopySummary?: () => void;
   onShareLink: () => void;
   onNew: () => void;
+  /** Pin the line to compare (the menu's Compare). */
   onCompare: () => void;
+  /** Compare, docked under the breakdown. */
+  compare?: CompareActions;
   query: string;
   setQuery: React.Dispatch<React.SetStateAction<string>>;
   /** The hero's metric; the breakdown opens on the same figure. */
@@ -46,6 +50,7 @@ export function CommandResultBreakdown({
   onShareLink,
   onNew,
   onCompare,
+  compare,
   query,
   setQuery,
   metric = "weight",
@@ -58,10 +63,9 @@ export function CommandResultBreakdown({
     setSeedSeen(seed);
     setPicked(line?.activeIndex ?? 0);
   }
-  const focus =
-    line?.multi && line.items[picked]?.parse.valid
-      ? line.items[picked].parse
-      : p;
+  const pickedValid = !!line?.multi && !!line.items[picked]?.parse.valid;
+  const focus = pickedValid && line ? line.items[picked].parse : p;
+  const focusIndex = pickedValid ? picked : (line?.activeIndex ?? 0);
   if (!p.valid && !line?.multi) {
     return null;
   }
@@ -80,6 +84,15 @@ export function CommandResultBreakdown({
         query={query}
         setQuery={setQuery}
       />
+      {compare && (
+        <CompareDock
+          live={focus.calc}
+          itemIndex={focusIndex}
+          assembly={!!line?.multi}
+          actions={compare}
+          variant="sheet"
+        />
+      )}
       {/* The same three controls the calculator itself carries, in the same
           order. This was nine buttons over three rows — Copy summary drawn
           twice, "+ Project" and "Save" both leading to the save control that
@@ -104,7 +117,11 @@ export function CommandResultBreakdown({
           items={[
             { id: "value", label: t("common.copyValue"), onSelect: onCopyValue },
             { id: "share", label: t("common.shareLink"), onSelect: onShareLink },
-            { id: "compare", label: t("common.compare"), onSelect: onCompare },
+            {
+              id: "compare",
+              label: t("common.compare"),
+              onSelect: () => (compare && focus.calc ? compare.onPin(focus.calc) : onCompare()),
+            },
             { id: "new", label: t("common.newCalculation"), onSelect: onNew },
           ]}
         />

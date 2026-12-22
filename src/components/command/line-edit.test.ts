@@ -11,6 +11,7 @@ import {
   removeLineItem,
   removeLineToken,
   replaceItemTokenKind,
+  replaceLineItem,
   replaceLineToken,
   tweakActiveItem,
 } from "./line-edit";
@@ -106,6 +107,21 @@ describe("replaceItemTokenKind", () => {
     expect(replaceItemTokenKind("hea120 6m x2 + ipe200 4m ", 0, "profile", "heb120")).toBe(
       "heb120 6m x2 + ipe200 4m ",
     );
+  });
+});
+
+describe("replaceLineItem", () => {
+  it("swaps one whole item and leaves the others as typed", () => {
+    expect(replaceLineItem("hea200 6m x4 + ipe160 4m ", 0, "ipe270 6m x4")).toBe("ipe270 6m x4 + ipe160 4m ");
+    expect(replaceLineItem("hea200 6m x4 + ipe160 4m ", 1, "ipe180 4m")).toBe("hea200 6m x4 + ipe180 4m ");
+  });
+
+  it("swaps a middle item between its separators", () => {
+    expect(replaceLineItem("a 1m + hea200 6m + c 2m", 1, "ipe270 6m")).toBe("a 1m + ipe270 6m + c 2m");
+  });
+
+  it("leaves the line alone for an item that is not there", () => {
+    expect(replaceLineItem("hea200 6m ", 3, "ipe270 6m")).toBe("hea200 6m ");
   });
 });
 

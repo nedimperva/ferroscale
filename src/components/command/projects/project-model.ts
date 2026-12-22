@@ -1,12 +1,12 @@
 import { CURRENCY_SYMBOLS } from "@ferroscale/metal-core";
 import type { CurrencyCode } from "@/lib/calculator/types";
 import type { NormalizedProfileSnapshot } from "@/lib/profiles/normalize";
+import { priceProject, type ProjectPrice } from "@/lib/projects/pricing";
 import {
-  computeAggregates,
+  type computeAggregates,
   projectStatus,
   type Project,
   type ProjectActivityEntry,
-  type ProjectAdditionalCost,
   type ProjectCalculation,
   type ProjectCategory,
   type ProjectStatus,
@@ -101,16 +101,17 @@ export interface ProjectSummary {
   category?: ProjectCategory;
   itemCount: number;
   totalWeightKg: number;
+  /** The steel at its own rate. */
   totalCost: number;
   /** Material cost plus the margin the quote adds on top. */
   materialQuotedTotal: number;
   /** Effective margin percentage (project override or global default). */
   marginPercent: number;
+  /** Hours on the job's hourly lines, and what they charge. */
   laborHours: number;
-  laborRatePerHour: number;
   laborCost: number;
   hasLabor: boolean;
-  additionalCosts: ProjectAdditionalCost[];
+  /** Every other cost line (per kg, m², fixed…), summed. */
   additionalCostsTotal: number;
   hasAdditionalCosts: boolean;
   paintKgNeeded: number;
@@ -119,57 +120,52 @@ export interface ProjectSummary {
   paintCoatTotals: ReturnType<typeof computeAggregates>["paintCoatTotals"];
   /** Quoted material plus painting, when a paint rate is set. */
   quotedWithPaint: number;
-  /** Grand Total Quote (Material + Paint + Labor + Extras). */
+  /** The quote before VAT: material with markup, paint and every cost line. */
   quotedTotal: number;
+  /** What the customer pays: the net plus the job's VAT (equal to the net without one). */
+  grossTotal: number;
   hasPainting: boolean;
   currency: CurrencyCode;
   currencySymbol: string;
   isEmpty: boolean;
+  /** The full price build-up (lines, VAT, paid out and kept). */
+  price: ProjectPrice;
 }
 
 export function projectSummary(project: Project, globalMarginPercent: number): ProjectSummary {
-  const aggregates = computeAggregates(project);
-  const effectiveMargin = project.marginPercent !== undefined ? project.marginPercent : globalMarginPercent;
-  const materialQuotedTotal = Math.round(aggregates.totalCost * (1 + effectiveMargin / 100) * 100) / 100;
-  
-  const laborHours = project.laborHours ?? 0;
-  const laborRatePerHour = project.laborRatePerHour ?? 0;
-  const laborCost = Math.round(laborHours * laborRatePerHour * 100) / 100;
-  
-  const additionalCosts = project.additionalCosts ?? [];
-  const additionalCostsTotal = Math.round(additionalCosts.reduce((s, c) => s + c.amount, 0) * 100) / 100;
-  
-  const paintingCost = aggregates.totalPaintingCost;
-  const hasPainting = (project.paintCoats?.length ?? 0) > 0 && paintingCost > 0;
-  
-  const grandTotal = Math.round((materialQuotedTotal + paintingCost + laborCost + additionalCostsTotal) * 100) / 100;
+  const price = priceProject(project, globalMarginPercent);
+  const hourly = price.lines.filter((line) => line.line.unit === "h");
+  const laborHours = Math.round(hourly.reduce((s, l) => s + l.qty, 0) * 100) / 100;
+  const laborCost = Math.round(hourly.reduce((s, l) => s + l.amount, 0) * 100) / 100;
+  const additionalCostsTotal = Math.round((price.linesTotal - laborCost) * 100) / 100;
+  const hasPainting = (project.paintCoats?.length ?? 0) > 0 && price.paintCost > 0;
 
   return {
     project,
     status: projectStatus(project),
     category: project.category,
-    itemCount: aggregates.count,
-    totalWeightKg: aggregates.totalWeightKg,
-    totalCost: aggregates.totalCost,
-    materialQuotedTotal,
-    marginPercent: effectiveMargin,
+    itemCount: project.calculations.length,
+    totalWeightKg: price.quantities.kg,
+    totalCost: price.materialCost,
+    materialQuotedTotal: price.materialSell,
+    marginPercent: price.marginPercent,
     laborHours,
-    laborRatePerHour,
     laborCost,
-    hasLabor: laborCost > 0,
-    additionalCosts,
+    hasLabor: laborCost !== 0,
     additionalCostsTotal,
-    hasAdditionalCosts: additionalCostsTotal > 0,
-    paintKgNeeded: aggregates.paintKgNeeded,
-    paintingCost,
-    totalSurfaceAreaM2: aggregates.totalSurfaceAreaM2,
-    paintCoatTotals: aggregates.paintCoatTotals,
-    quotedWithPaint: Math.round((materialQuotedTotal + paintingCost) * 100) / 100,
-    quotedTotal: grandTotal,
+    hasAdditionalCosts: additionalCostsTotal !== 0,
+    paintKgNeeded: price.paintKg,
+    paintingCost: price.paintCost,
+    totalSurfaceAreaM2: price.quantities.m2,
+    paintCoatTotals: price.paintCoats,
+    quotedWithPaint: Math.round((price.materialSell + price.paintCost) * 100) / 100,
+    quotedTotal: price.netTotal,
+    grossTotal: price.grossTotal,
     hasPainting,
-    currency: aggregates.currency,
-    currencySymbol: CURRENCY_SYMBOLS[aggregates.currency] ?? "€",
-    isEmpty: aggregates.count === 0,
+    currency: price.currency,
+    currencySymbol: CURRENCY_SYMBOLS[price.currency] ?? "€",
+    isEmpty: price.isEmpty,
+    price,
   };
 }
 
