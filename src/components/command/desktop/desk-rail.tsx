@@ -88,7 +88,7 @@ export function DeskRail({
 }: {
   view: DeskView;
   setView: (v: DeskView) => void;
-  counts: { saved: number; projects: number; customers: number; compare: number };
+  counts: { saved: number; projects: number; customers: number };
   onNew: () => void;
   onToggleTheme: () => void;
 }) {
@@ -162,14 +162,6 @@ export function DeskRail({
           shortLabel={t("railShort.customers")}
           icon={<DeskIcon name="customers" size={16} />}
           count={counts.customers}
-        />
-        <RailButton
-          active={view === "compare"}
-          onClick={() => setView("compare")}
-          label={t("nav.compare")}
-          shortLabel={t("railShort.compare")}
-          icon={<DeskIcon name="compare" size={16} />}
-          count={counts.compare}
         />
       </div>
 

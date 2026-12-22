@@ -36,6 +36,28 @@ test.describe("Command bar", () => {
     await expect(page.getByText("x2", { exact: true })).toBeVisible();
   });
 
+  test("compare sits under the breakdown: pin, try a size, swap it into the bar", async ({ page }) => {
+    await page.goto("/en?q=hea200+6m+x4");
+    await expect(page.getByText("LIVE", { exact: true })).toBeVisible();
+    // No Compare page on the rail: it lives at the foot of the breakdown.
+    await expect(
+      page.getByRole("navigation", { name: "WORKSPACE" }).getByRole("button", { name: /Compare/ }),
+    ).toHaveCount(0);
+    const dock = page.getByTestId("compare-dock");
+    await dock.getByRole("button", { name: /Pin HEA 200/ }).click();
+    await expect(dock.getByText(/HEA 200 is pinned/)).toBeVisible();
+    await dock.getByRole("button", { name: "Pin IPE 270 to compare" }).click();
+    const card = dock.getByRole("article", { name: "IPE 270" });
+    await expect(card.getByText("HOLDS")).toBeVisible();
+    await expect(dock.getByText(/IPE 270 is \d+% lighter/)).toBeVisible();
+    await card.getByRole("button", { name: "Put IPE 270 in the bar" }).click();
+    await expect(page.getByText("ipe270", { exact: true })).toBeVisible();
+    await expect(page.getByText("x4", { exact: true })).toBeVisible();
+    // The line it replaced is pinned where the card stood.
+    await expect(dock.getByRole("article", { name: "HEA 200" })).toBeVisible();
+    await expect(dock.getByRole("article", { name: "IPE 270" })).toHaveCount(0);
+  });
+
   test("a shared ?q= link hydrates the command line", async ({ page }) => {
     await page.goto("/en?q=ipe200+4m+x3");
     await expect(page.getByText("ipe200", { exact: true })).toBeVisible();
@@ -552,6 +574,36 @@ test.describe("Formula QA page", () => {
     await expect(page.getByText(/All \d+ checks pass/)).toBeVisible();
     await expect(page.getByText("HEA 200")).toBeVisible();
     await expect(page.getByText("FAIL", { exact: true })).toHaveCount(0);
+  });
+});
+
+test.describe("Compare in the breakdown (phone viewport)", () => {
+  test.use({ viewport: { width: 390, height: 844 } });
+
+  test("the library has no Compare tab; the breakdown sheet holds the pins", async ({ page }) => {
+    await page.goto("/en?q=hea200+6m+x4");
+    await expect(page.locator('[data-phone-hero="full"][data-valid="true"]')).toBeVisible();
+    await page.getByRole("button", { name: /breakdown/i }).first().click();
+    const dialog = page.getByRole("dialog");
+    const dock = dialog.getByTestId("compare-dock");
+    await dock.getByRole("button", { name: /Pin HEA 200/ }).click();
+    await dock.getByRole("button", { name: "Pin HEA 220 to compare" }).click();
+    const card = dock.getByRole("article", { name: "HEA 220" });
+    await expect(card).toBeVisible();
+    // The card fits the sheet: nothing in it is cut off.
+    const clipped = await card.evaluate((el) =>
+      Array.from(el.querySelectorAll("span,button,div"))
+        .filter((node) => node.scrollWidth > node.clientWidth + 1)
+        .map((node) => (node.textContent ?? "").trim()),
+    );
+    expect(clipped).toEqual([]);
+    // Use in bar keeps the sheet open on the new line, the old one pinned.
+    await card.getByRole("button", { name: "Put HEA 220 in the bar" }).click();
+    await expect(dialog.getByTestId("compare-dock").getByRole("article", { name: "HEA 200" })).toBeVisible();
+
+    await dialog.getByRole("button", { name: /close/i }).first().click();
+    await page.getByRole("button", { name: "Parts" }).click();
+    await expect(page.getByRole("tab", { name: /Compare/ })).toHaveCount(0);
   });
 });
 
