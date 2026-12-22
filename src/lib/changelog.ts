@@ -17,8 +17,8 @@ export interface ChangelogEntry {
  */
 export const CHANGELOG: ChangelogEntry[] = [
   {
-    version: "3.37.0",
-    date: "2026-10-08",
+    version: "3.38.0",
+    date: "2026-12-22",
     added: [
       "A job's price is a list of cost lines: galvanizing or painting by kg or m², labour by kg or by hour, cutting per piece, welding per metre, transport as a fixed sum, consumables as a % of the steel, a discount as a % of everything. Each line takes what the customer pays and, if you want, what it costs you, a minimum charge, extra weight (for a galvanizer who weighs after zinc) and which assemblies it covers. The quantity comes from the job (its kg, m² of surface, metres and pieces) and can be typed over. Older jobs keep their totals: labour hours and extras show as lines",
       "Rates & presets in Settings: your price list of services, job presets (Supply only, Fabricated + painted, Fabricated + galvanized, Duplex) that a new job starts from, the preset new jobs use, and a default VAT for quotes. A customer can have a preset of their own, and New project shows which one the job is priced with",
@@ -27,10 +27,6 @@ export const CHANGELOG: ChangelogEntry[] = [
       "Compare has no page or tab of its own any more: it sits at the foot of the breakdown, on the desk and in the phone's breakdown. The line in the bar is the base, and each pinned size is a card against it: drawn to scale over your line's outline, its weight and price, HOLDS or TOO WEAK, and Use in bar. Pin the line (⌘↵, or Pin under the breakdown), change the bar, and the pin stays to weigh the new line against. Use in bar swaps a card into the bar and pins the line it replaced; on an assembly it swaps only that item. Hide folds it to one line",
       "Your lines: what you weigh again and again (Often, with how many times), then your newest lines with when you logged them (Recent), and everything by day with a search one tap further. On the phone it is the first tab of the library, opening on today's session drawn like the desk's tape — profile, length × pieces and weight apart, a running total, → Project and Clear — with Often and every day under Everything, by day; on the desk, Your lines on the session tape opens Often and every day at once. Both are there before anything is logged today — on the phone, the clock in the top bar. It keeps 200 lines instead of 50",
       "Click the big result figure on the desk, or hold it on the phone, to copy the answer as one line — HEA 120 · S235JR · 6m × 2 pcs = 238.7 kg · € 286.44 — ready to paste into a message. A tap on the phone still opens the breakdown",
-      "Customers are records of their own. Every client already typed on a project becomes a customer, and the projects that named it are linked to it. A customer keeps a contact person, phone, email, notes and a default margin, syncs to Google Drive and travels in backups",
-      "A Customers tab on the rail (on the phone, a Customers side in the library's Projects tab): each customer with their lifetime value, jobs and what is still open or overdue, and a page with their details, a default margin for new quotes, every job they have had and + New project. Customers with jobs are archived rather than deleted",
-      "A project's client is a link to its customer — in the quote peek and above the project page — and the client field on a project suggests your customers as you type",
-      "New project is one dialog in two steps. First, how it starts: blank, from an assembly in your library (scaled by a multiplier), a copy of a past job, or a pasted bar list (profile, length in mm, quantity — or lines as you type them in the calculator). Then its name, customer and due date, with a preview of the quote beside it. Typing a customer that does not exist yet adds it, the customer's margin fills in the quote, and the name suggests itself — \"Railing, Marko Group\" — until you type one",
     ],
     changed: [
       "The printed quote shows customer prices only: items at their selling price, services at what the customer pays, Net, VAT and Total, and the options when there are several. Markup and shop rates no longer print, and the quote is in Bosnian when the app is",
@@ -47,7 +43,6 @@ export const CHANGELOG: ChangelogEntry[] = [
       "The history keeps calculations, not keystrokes: a line that only finishes the one you logged a moment ago (hea120 6m, then hea120 6m x2) replaces it, and the same line typed with different spacing or capitals is kept once",
       "Every page now has its own link-preview card in the app's day style — a mono kicker, the page's name in the serif, one line of detail, a single ridgeline and its address — in English and Bosnian. Before, FAQ, Formula QA, Contact and the workspace tabs all previewed as the calculator's card",
       "Project cards show their quote build-up — material, labour, extras and paint — a yield figure from the cut list, and \"N items · updated …\" at the foot, and sit in wider columns. A margin set below your default is called out on the card. The select box and menu appear when you hover or focus a card",
-      "The separate From assembly button on Projects is now a starting point inside New project, and + New project on a customer's page opens the same dialog with them filled in",
     ],
     fixed: [
       "Only Add puts a line on today's tape — ↵ or the Add button on the desk, Add on the phone. Clearing the line (Esc, ⌘K, ×, New calculation), saving it to the library or adding it to an assembly used to log it too, so a line you were only checking ended up in the day's total. Adding a line that is already on today's tape again now says so instead of counting it twice",
@@ -73,6 +68,7 @@ export const CHANGELOG: ChangelogEntry[] = [
       "The contact form, sent offline, says it could not be sent. It used to say the message was queued, but the queued copy could not get through",
       "Shared links to the FAQ, Contact and Formula QA pages preview as those pages, not as the home page",
       "The cut plan names unnamed pieces in Bosnian too",
+      "Security fixes from code scanning: Google Drive sync checks a file's ID before using it, the contact form removes tags safely, and the Drive sign-in page escapes what it writes into its script. Next.js is updated for its security advisories",
     ],
     added_bs: [
       "Cijena posla je lista stavki troška: cinčanje ili farbanje po kg ili m², rad po kg ili po satu, rezanje po komadu, varenje po metru, prevoz kao fiksan iznos, potrošni materijal kao % čelika, popust kao % svega. Svaka stavka ima cijenu za kupca i, po želji, vaš trošak, minimalni iznos, dodatnu težinu (za cinčaonu koja vaga nakon cinka) i sklopove na koje se odnosi. Količina dolazi iz posla (kg, m² površine, metri i komadi) i može se prepisati. Stariji poslovi zadržavaju iznose: sati rada i dodaci prikazuju se kao stavke",
@@ -82,10 +78,6 @@ export const CHANGELOG: ChangelogEntry[] = [
       "Poređenje više nema svoju stranicu ni karticu: stoji na dnu razrade, na desktopu i u razradi na telefonu. Linija u traci je osnova, a svaka zakačena veličina je kartica prema njoj: nacrtana u mjerilu preko obrisa vaše linije, s težinom i cijenom, oznakom DRŽI ili PRESLAB i dugmetom Stavi u traku. Zakačite liniju (⌘↵ ili Zakači ispod razrade), promijenite traku, i zakačena ostaje da se nova linija vaga prema njoj. Stavi u traku prebacuje karticu u traku i zakači liniju koju je zamijenila; na sklopu mijenja samo tu stavku. Sakrij je skuplja u jedan red",
       "Vaše linije: ono što mjerite iznova (Često, s brojem puta), zatim najnovije linije s vremenom upisa (Nedavno), a sve po danima s pretragom jedan dodir dalje. Na telefonu je to prva kartica biblioteke, koja počinje današnjom sesijom kao traka na desktopu — profil, dužina × komadi i težina odvojeno, tekući zbir, → Projekat i Očisti — a Često i svi dani pod Sve, po danima; na desktopu, Vaše linije na traci sesije otvaraju Često i sve dane odjednom. Oboje je dostupno i kad danas još ništa nije upisano — na telefonu, sat u gornjoj traci. Čuva 200 linija umjesto 50",
       "Kliknite veliki rezultat na desktopu, ili ga zadržite na telefonu, da kopirate odgovor u jednom redu — HEA 120 · S235JR · 6m × 2 kom = 238.7 kg · € 286.44 — spreman za poruku. Dodir na telefonu i dalje otvara detalje",
-      "Kupci su sada zasebni zapisi. Svaki klijent već upisan na projektu postaje kupac, a projekti koji ga navode povezuju se s njim. Kupac čuva kontakt osobu, telefon, e-mail, bilješke i zadanu maržu, sinhronizuje se na Google Drive i ide u sigurnosne kopije",
-      "Kartica Kupci na traci (na telefonu, strana Kupci u kartici Projekti biblioteke): svaki kupac s ukupnom vrijednošću, poslovima i onim što je još otvoreno ili kasni, te stranica s podacima, zadanom maržom za nove ponude, svim poslovima i + Novi projekat. Kupci s poslovima se arhiviraju umjesto brisanja",
-      "Klijent projekta je veza na kupca — u pregledu ponude i iznad stranice projekta — a polje klijenta na projektu nudi vaše kupce dok kucate",
-      "Novi projekat je jedan dijalog u dva koraka. Prvo, kako počinje: prazan, iz sklopa u biblioteci (pomnožen po potrebi), kao kopija starog posla ili iz zalijepljene liste šipki (profil, dužina u mm, količina — ili redovi kakve kucate u kalkulatoru). Zatim naziv, kupac i rok, s pregledom ponude pored. Upisani kupac koji još ne postoji se dodaje, marža kupca se upisuje u ponudu, a naziv se sam predlaže — „Ograda, Marko Group” — dok ne upišete svoj",
     ],
     changed_bs: [
       "Štampana ponuda prikazuje samo cijene za kupca: stavke po prodajnoj cijeni, usluge po onome što kupac plaća, Neto, PDV i Ukupno, i opcije kad ih je više. Marža i cijene radionice se više ne štampaju, a ponuda je na bosanskom kad je i aplikacija",
@@ -102,7 +94,6 @@ export const CHANGELOG: ChangelogEntry[] = [
       "Historija čuva izračune, ne pritiske tipki: linija koja samo dovršava onu upisanu maloprije (hea120 6m, pa hea120 6m x2) je zamjenjuje, a ista linija upisana s drugačijim razmacima ili velikim slovima čuva se jednom",
       "Svaka stranica sada ima vlastitu karticu za pregled linka u dnevnom stilu aplikacije — mono oznaka, naziv stranice u serifu, jedan red detalja, jedna linija grebena i adresa — na engleskom i bosanskom. Prije su FAQ, Provjera formula, Kontakt i kartice radnog prostora imali karticu kalkulatora",
       "Kartice projekata prikazuju sastav ponude — materijal, rad, dodatke i boju — iskorištenje iz liste rezanja i „N stavki · ažurirano …” pri dnu, u širim kolonama. Marža postavljena ispod zadane ističe se na kartici. Okvir za odabir i meni pojavljuju se kad pređete mišem ili fokusirate karticu",
-      "Posebno dugme Iz sklopa na Projektima sada je početak unutar Novog projekta, a + Novi projekat na stranici kupca otvara isti dijalog s već upisanim kupcem",
     ],
     fixed_bs: [
       "Samo Dodaj stavlja red na današnju traku — ↵ ili dugme Dodaj na desktopu, Dodaj na telefonu. Brisanje reda (Esc, ⌘K, ×, Novi izračun), spremanje u biblioteku ili dodavanje u sklop ranije su ga također bilježili, pa je red koji ste samo provjeravali završavao u dnevnom zbiru. Ponovno dodavanje reda koji je već na današnjoj traci sada to kaže umjesto da ga broji dvaput",
@@ -128,6 +119,29 @@ export const CHANGELOG: ChangelogEntry[] = [
       "Kontakt forma poslana bez mreže kaže da nije poslana. Ranije je pisalo da je poruka u redu čekanja, ali sačuvana kopija nije mogla proći",
       "Podijeljeni linkovi na FAQ, Kontakt i Provjeru formula prikazuju te stranice, a ne početnu",
       "Plan rezanja imenuje neimenovane komade i na bosanskom",
+      "Sigurnosne ispravke iz skeniranja koda: sinhronizacija s Google Driveom provjerava ID datoteke prije nego što ga upotrijebi, kontakt forma sigurno uklanja oznake, a stranica za prijavu na Drive sigurno upisuje podatke u svoju skriptu. Next.js je ažuriran zbog sigurnosnih upozorenja",
+    ],
+  },
+  {
+    version: "3.37.0",
+    date: "2026-10-08",
+    added: [
+      "Customers are records of their own. Every client already typed on a project becomes a customer, and the projects that named it are linked to it. A customer keeps a contact person, phone, email, notes and a default margin, syncs to Google Drive and travels in backups",
+      "A Customers tab on the rail (on the phone, a Customers side in the library's Projects tab): each customer with their lifetime value, jobs and what is still open or overdue, and a page with their details, a default margin for new quotes, every job they have had and + New project. Customers with jobs are archived rather than deleted",
+      "A project's client is a link to its customer — in the quote peek and above the project page — and the client field on a project suggests your customers as you type",
+      "New project is one dialog in two steps. First, how it starts: blank, from an assembly in your library (scaled by a multiplier), a copy of a past job, or a pasted bar list (profile, length in mm, quantity — or lines as you type them in the calculator). Then its name, customer and due date, with a preview of the quote beside it. Typing a customer that does not exist yet adds it, the customer's margin fills in the quote, and the name suggests itself — \"Railing, Marko Group\" — until you type one",
+    ],
+    changed: [
+      "The separate From assembly button on Projects is now a starting point inside New project, and + New project on a customer's page opens the same dialog with them filled in",
+    ],
+    added_bs: [
+      "Kupci su sada zasebni zapisi. Svaki klijent već upisan na projektu postaje kupac, a projekti koji ga navode povezuju se s njim. Kupac čuva kontakt osobu, telefon, e-mail, bilješke i zadanu maržu, sinhronizuje se na Google Drive i ide u sigurnosne kopije",
+      "Kartica Kupci na traci (na telefonu, strana Kupci u kartici Projekti biblioteke): svaki kupac s ukupnom vrijednošću, poslovima i onim što je još otvoreno ili kasni, te stranica s podacima, zadanom maržom za nove ponude, svim poslovima i + Novi projekat. Kupci s poslovima se arhiviraju umjesto brisanja",
+      "Klijent projekta je veza na kupca — u pregledu ponude i iznad stranice projekta — a polje klijenta na projektu nudi vaše kupce dok kucate",
+      "Novi projekat je jedan dijalog u dva koraka. Prvo, kako počinje: prazan, iz sklopa u biblioteci (pomnožen po potrebi), kao kopija starog posla ili iz zalijepljene liste šipki (profil, dužina u mm, količina — ili redovi kakve kucate u kalkulatoru). Zatim naziv, kupac i rok, s pregledom ponude pored. Upisani kupac koji još ne postoji se dodaje, marža kupca se upisuje u ponudu, a naziv se sam predlaže — „Ograda, Marko Group” — dok ne upišete svoj",
+    ],
+    changed_bs: [
+      "Posebno dugme Iz sklopa na Projektima sada je početak unutar Novog projekta, a + Novi projekat na stranici kupca otvara isti dijalog s već upisanim kupcem",
     ],
   },
   {
