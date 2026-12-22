@@ -5,7 +5,7 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ---
 
-## [3.37.0] - 2026-10-08
+## [3.38.0] - 2026-12-22
 
 ### Added
 
@@ -16,10 +16,6 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 - Compare has no page or tab of its own any more: it sits at the foot of the breakdown, on the desk and in the phone's breakdown. The line in the bar is the base, and each pinned size is a card against it: drawn to scale over your line's outline, its weight and price, HOLDS or TOO WEAK, and Use in bar. Pin the line (⌘↵, or Pin under the breakdown), change the bar, and the pin stays to weigh the new line against. Use in bar swaps a card into the bar and pins the line it replaced; on an assembly it swaps only that item. Hide folds it to one line
 - Your lines: what you weigh again and again (Often, with how many times), then your newest lines with when you logged them (Recent), and everything by day with a search one tap further. On the phone it is the first tab of the library, opening on today's session drawn like the desk's tape — profile, length × pieces and weight apart, a running total, → Project and Clear — with Often and every day under Everything, by day; on the desk, Your lines on the session tape opens Often and every day at once. Both are there before anything is logged today — on the phone, the clock in the top bar. It keeps 200 lines instead of 50
 - Click the big result figure on the desk, or hold it on the phone, to copy the answer as one line — HEA 120 · S235JR · 6m × 2 pcs = 238.7 kg · € 286.44 — ready to paste into a message. A tap on the phone still opens the breakdown
-- Customers are records of their own. Every client already typed on a project becomes a customer, and the projects that named it are linked to it. A customer keeps a contact person, phone, email, notes and a default margin, syncs to Google Drive and travels in backups
-- A Customers tab on the rail (on the phone, a Customers side in the library's Projects tab): each customer with their lifetime value, jobs and what is still open or overdue, and a page with their details, a default margin for new quotes, every job they have had and + New project. Customers with jobs are archived rather than deleted
-- A project's client is a link to its customer — in the quote peek and above the project page — and the client field on a project suggests your customers as you type
-- New project is one dialog in two steps. First, how it starts: blank, from an assembly in your library (scaled by a multiplier), a copy of a past job, or a pasted bar list (profile, length in mm, quantity — or lines as you type them in the calculator). Then its name, customer and due date, with a preview of the quote beside it. Typing a customer that does not exist yet adds it, the customer's margin fills in the quote, and the name suggests itself — "Railing, Marko Group" — until you type one
 
 ### Changed
 
@@ -37,7 +33,6 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 - The history keeps calculations, not keystrokes: a line that only finishes the one you logged a moment ago (hea120 6m, then hea120 6m x2) replaces it, and the same line typed with different spacing or capitals is kept once
 - Every page now has its own link-preview card in the app's day style — a mono kicker, the page's name in the serif, one line of detail, a single ridgeline and its address — in English and Bosnian. Before, FAQ, Formula QA, Contact and the workspace tabs all previewed as the calculator's card
 - Project cards show their quote build-up — material, labour, extras and paint — a yield figure from the cut list, and "N items · updated …" at the foot, and sit in wider columns. A margin set below your default is called out on the card. The select box and menu appear when you hover or focus a card
-- The separate From assembly button on Projects is now a starting point inside New project, and + New project on a customer's page opens the same dialog with them filled in
 
 ### Fixed
 
@@ -64,6 +59,20 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 - The contact form, sent offline, says it could not be sent. It used to say the message was queued, but the queued copy could not get through
 - Shared links to the FAQ, Contact and Formula QA pages preview as those pages, not as the home page
 - The cut plan names unnamed pieces in Bosnian too
+- Security fixes from code scanning: Google Drive sync checks a file's ID before using it, the contact form removes tags safely, and the Drive sign-in page escapes what it writes into its script. Next.js is updated for its security advisories
+
+## [3.37.0] - 2026-10-08
+
+### Added
+
+- Customers are records of their own. Every client already typed on a project becomes a customer, and the projects that named it are linked to it. A customer keeps a contact person, phone, email, notes and a default margin, syncs to Google Drive and travels in backups
+- A Customers tab on the rail (on the phone, a Customers side in the library's Projects tab): each customer with their lifetime value, jobs and what is still open or overdue, and a page with their details, a default margin for new quotes, every job they have had and + New project. Customers with jobs are archived rather than deleted
+- A project's client is a link to its customer — in the quote peek and above the project page — and the client field on a project suggests your customers as you type
+- New project is one dialog in two steps. First, how it starts: blank, from an assembly in your library (scaled by a multiplier), a copy of a past job, or a pasted bar list (profile, length in mm, quantity — or lines as you type them in the calculator). Then its name, customer and due date, with a preview of the quote beside it. Typing a customer that does not exist yet adds it, the customer's margin fills in the quote, and the name suggests itself — "Railing, Marko Group" — until you type one
+
+### Changed
+
+- The separate From assembly button on Projects is now a starting point inside New project, and + New project on a customer's page opens the same dialog with them filled in
 
 ## [3.36.0] - 2026-10-08
 
