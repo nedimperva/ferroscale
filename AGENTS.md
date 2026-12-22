@@ -285,9 +285,17 @@ Next.js 16 (App Router) · React 19 · TypeScript 5 · Tailwind CSS 4
 
 When adding any user-visible feature, fix, or change:
 
-1. Add an entry to `src/lib/changelog.ts` under the current version
-   block (single source of truth for the in-app changelog viewer).
+1. Every merge to master ships, so give the change a version of its own:
+   add a new block at the top of `src/lib/changelog.ts` (minor for new
+   features, patch for fixes only) dated the day it merges, and bump
+   `package.json` and the lock file to match. Never add to a version that is
+   already live — that is how 3.37.0 kept an Oct 8 date for ten weeks of work.
+   `src/lib/changelog.ts` is the single source of truth for the in-app
+   changelog viewer.
 2. Keep `CHANGELOG.md` at the repo root in sync (Keep-a-Changelog format).
+   The Changelog check on every PR fails when the app changes without a
+   changelog line; write `Changelog: none` on its own line in the PR
+   description for changes nobody using the app will notice.
 3. Bump `DATASET_VERSION` in `packages/metal-core/src/datasets/version.ts`
    if any dataset (profiles, materials, densities) changed.
 
