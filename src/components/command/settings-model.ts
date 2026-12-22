@@ -27,6 +27,7 @@ type CommandT = (key: string, values?: Record<string, string | number>) => strin
  */
 export const SETTINGS_GROUPS = [
   "pricing",
+  "rates",
   "calculation",
   "units",
   "appearance",

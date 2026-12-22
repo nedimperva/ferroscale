@@ -44,8 +44,8 @@ function hydrate(): HistoryState {
 
 /**
  * Persisted command-query history (localStorage, included in Drive sync).
- * Newest first, capped at 200. Lines are only logged by an explicit action
- * (↵, save, clear), never per keystroke, and `pushHistoryEntry` folds a line
+ * Newest first, capped at 200. Lines are only logged by Add (↵ or the Add
+ * button), never by saving, clearing or per keystroke, and `pushHistoryEntry` folds a line
  * that just finishes the previous one into it. Backs the session tape, the
  * day-grouped history and the recency-based suggestions.
  */

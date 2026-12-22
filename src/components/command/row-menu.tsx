@@ -174,7 +174,9 @@ export function RowMenu({
       <div
         ref={panelRef}
         role="menu"
-        className="fixed z-[60] rounded-none overflow-hidden"
+        // Portalled to <body>, outside the shell's palette: without the class
+        // the menu came out in the warm paper of the rest of the site.
+        className="fs-palette text-foreground fixed z-[60] rounded-none overflow-hidden"
         style={{
           borderRadius: soft ? 12 : 0,
           top: position.top,

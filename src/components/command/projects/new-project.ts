@@ -15,6 +15,8 @@ export interface NewProjectRequest {
   customerId?: string;
   /** ISO date, YYYY-MM-DD; absent for no due date. */
   dueDate?: string;
+  /** The job preset to price it with; "" for none. Absent: the customer's, else the shop's. */
+  presetId?: string;
   start: NewProjectStart;
 }
 
