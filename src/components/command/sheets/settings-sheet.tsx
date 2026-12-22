@@ -30,6 +30,7 @@ import { SyncSection } from "./sync-section";
 import { BackupSection } from "../backup-section";
 import { InstallAppSection } from "../install-section";
 import { PriceBookSection } from "../price-book-section";
+import { RatesSection } from "../settings/rates-section";
 import { usePriceBook } from "@/hooks/usePriceBook";
 import { useSyncAttention } from "@/hooks/useSyncAttention";
 
@@ -283,6 +284,7 @@ export function CommandSettingsSheet({
   const syncAttention = useSyncAttention();
   const [extrasToggled, setShowExtras] = useState<boolean | null>(null);
   const showExtras = extrasToggled ?? syncAttention != null;
+  const [showRates, setShowRates] = useState(false);
 
   const marginPercent = useSyncExternalStore(
     marginPercentStore.subscribe,
@@ -420,6 +422,27 @@ export function CommandSettingsSheet({
 
       {!filtering && (
         <>
+          <SheetSectionLabel>{t("settings.groups.rates")}</SheetSectionLabel>
+          <SheetCard>
+            <button
+              type="button"
+              onClick={() => setShowRates(!showRates)}
+              aria-expanded={showRates}
+              className="flex items-center justify-between gap-3 w-full px-4 py-3 text-left cursor-pointer"
+            >
+              <span className="flex flex-col">
+                <span className="text-[14px] font-bold text-foreground">{t("settings.groups.rates")}</span>
+                <span className="text-[12px] text-muted">{t("settings.groupHints.rates")}</span>
+              </span>
+              <Chevron open={showRates} />
+            </button>
+            {showRates && (
+              <div className="px-4 py-3">
+                <RatesSection compact shared={shared} />
+              </div>
+            )}
+          </SheetCard>
+
           <SheetSectionLabel>{t("settings.groups.priceBook")}</SheetSectionLabel>
           <SheetCard>
             <button

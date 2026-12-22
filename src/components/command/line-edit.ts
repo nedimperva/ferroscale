@@ -195,6 +195,20 @@ export function removeLineItem(query: string, item: number): string {
 }
 
 /**
+ * Put new text in place of one whole item, leaving the others as typed. Used
+ * by "Use in bar" on an assembly: the size you picked replaces the item you
+ * were comparing, not the whole line.
+ */
+export function replaceLineItem(query: string, item: number, text: string): string {
+  const segments = cmdSplitLine(query);
+  if (item < 0 || item >= segments.length) return query;
+  // A space either side keeps the separators readable ("a + b + c"), and the
+  // last item ends committed, like any line put back in the bar.
+  const body = `${item > 0 ? " " : ""}${text.trim()} `;
+  return `${query.slice(0, segments[item].start)}${body}${query.slice(segments[item].end)}`;
+}
+
+/**
  * A `+` that opened an item nothing has been typed into yet. Returns the line
  * without it, or `null` when the last item already holds something (or there
  * is only one item) — then there is no separator to take back.

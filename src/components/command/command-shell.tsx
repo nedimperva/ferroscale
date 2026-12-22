@@ -17,7 +17,7 @@ import { useCountUp, markExternalValueChange } from "@/hooks/useCountUp";
 import { isAssemblyEntry, useSaved } from "@/hooks/useSaved";
 import { libraryAssemblies } from "./projects/insert-assembly-modal";
 import type { SavedEntry, SavedPartDraft } from "@/hooks/useSaved";
-import { useCompare } from "@/hooks/useCompare";
+import { useCompare, type CompareItem } from "@/hooks/useCompare";
 import { MAX_PROJECTS, isArchivedProject, useProjects, type Project } from "@/hooks/useProjects";
 import { usePriceBook } from "@/hooks/usePriceBook";
 import { useCustomers } from "@/hooks/useCustomers";
@@ -27,7 +27,12 @@ import { NewProjectDialog } from "./projects/new-project-dialog";
 import type { NewProjectRequest } from "./projects/new-project";
 import { buildSizePresetLookup } from "@/lib/saved/size-presets";
 import { useQuickHistory } from "@/hooks/useQuickHistory";
-import { historyKey, normalizeHistoryQuery, todaysHistory } from "@/lib/command/history";
+import {
+  historyKey,
+  isAlreadyOnTape,
+  normalizeHistoryQuery,
+  todaysHistory,
+} from "@/lib/command/history";
 import { useDayClock } from "@/hooks/useDayClock";
 import { useSyncAttention } from "@/hooks/useSyncAttention";
 import { calculateMetal, cmdParse, inputToQuery } from "@ferroscale/metal-core";
@@ -57,7 +62,8 @@ import { buildShareCardModel } from "./line-summary";
 import { CommandHelpSheet } from "./sheets/help-sheet";
 import { commandTargetNote } from "./target-note";
 import { massBand } from "./mass-band";
-import { activeItemText, applyToActiveItem } from "./line-edit";
+import { activeItemText, applyToActiveItem, replaceLineItem } from "./line-edit";
+import { LIVE_COMPARE_ID, type CompareActions, type CompareUse } from "./compare-dock";
 import { CommandToast, ResultAnnouncer } from "./command-atoms";
 import { useCommandToast } from "./use-command-toast";
 import { useShellViewport } from "./use-shell-viewport";
@@ -167,6 +173,8 @@ export function CommandShell() {
     addItem: addCompareItem,
     removeItem: removeCompareItem,
     clearAll: clearCompare,
+    swapItem: swapCompareItem,
+    canAdd: canAddCompare,
     isDuplicate: isInCompare,
   } = useCompare();
   const projectsApi = useProjects();
@@ -212,7 +220,7 @@ export function CommandShell() {
   const [sheet, setSheet] = useState<null | "result" | "settings" | "library" | "help">(null);
   /** Which Library tab the next open lands on — the palette navigates here. */
   const [libraryTab, setLibraryTab] = useState<
-    "session" | "saved" | "compare" | "projects" | "customers" | null
+    "session" | "saved" | "projects" | "customers" | null
   >(null);
   const { toast, showToast, showActionToast } = useCommandToast();
   // Sync runs by itself; this is only set when it needs the user.
@@ -653,7 +661,9 @@ export function CommandShell() {
       parts,
     );
     haptic("commit");
-    for (const item of line.items) pushHistory(item.text.trim());
+    // Saving bookmarks the line; it does not put it on today's tape. Only Add
+    // (↵ on the desk, Add on the phone) does — anything else landing there
+    // unasked made the day's total wrong without anyone noticing.
     if (line.multi) {
       // An assembly's placeholder name says nothing a search could find. It
       // used to be fixed by opening the rename sheet unasked — a third
@@ -679,7 +689,6 @@ export function CommandShell() {
     showToast,
     showActionToast,
     t,
-    pushHistory,
   ]);
 
   /**
@@ -769,14 +778,13 @@ export function CommandShell() {
         asAssembly,
       );
       haptic("commit");
-      for (const item of line.items) pushHistory(item.text.trim());
       setDestination(null);
       showActionToast(t("toast.saved"), {
         label: t("common.nameIt"),
         onAction: () => setEditingSavedId(entry.id),
       });
     },
-    [p, line, currentLineDrafts, saveCalculation, pushHistory, showActionToast, t],
+    [p, currentLineDrafts, saveCalculation, showActionToast, t],
   );
 
   const duplicateSavedEntry = useCallback(
@@ -803,8 +811,9 @@ export function CommandShell() {
     [removeSavedMany, restoreSaved, showActionToast, showToast, t],
   );
 
-  // Enter only logs the line onto the session tape — bookmarking into the
-  // Saved library is the explicit Save action (doSave) alone.
+  // Add is the one way onto today's tape: ↵ or the Add button on the desk,
+  // Add on the phone. Saving, clearing and filing into an assembly leave the
+  // tape alone, and bookmarking into the Saved library is Save (doSave) alone.
   const logLine = useCallback(
     (quiet: boolean) => {
       if (!line.valid) {
@@ -812,10 +821,18 @@ export function CommandShell() {
         showToast(t("toast.addLength"));
         return false;
       }
+      const texts = line.items.map((item) => item.text.trim());
+      // A second ↵ (or a double tap on Add) on a line that is already on
+      // today's tape adds nothing; say so instead of quietly bumping it.
+      if (isAlreadyOnTape(sessionToday, texts)) {
+        haptic("warn");
+        showToast(t("toast.alreadyOnTape"));
+        return false;
+      }
       haptic("commit");
       // The tape is a list of calculations, so a line of several lands as
       // several — that is what makes it add up and become a project.
-      for (const item of line.items) pushHistory(item.text.trim());
+      for (const text of texts) pushHistory(text);
       // The phone says it in its own readout; a toast there would cover it.
       if (!quiet) {
         showToast(
@@ -826,7 +843,7 @@ export function CommandShell() {
       }
       return true;
     },
-    [line, pushHistory, showToast, t],
+    [line, sessionToday, pushHistory, showToast, t],
   );
   const logToSession = useCallback(() => {
     logLine(false);
@@ -838,12 +855,12 @@ export function CommandShell() {
    * silent loss — same contract as deletes.
    */
   const replaceQuery = useCallback(
-    (next: string) => {
+    (next: string, options?: { keepSheet?: boolean }) => {
       const prevTrim = query.trim();
       const nextTrim = next.trim();
       setQuery(next);
       markExternalValueChange();
-      setSheet(null);
+      if (!options?.keepSheet) setSheet(null);
       if (prevTrim && prevTrim !== nextTrim) {
         showActionToast(t("toast.lineReplaced"), {
           label: t("common.undo"),
@@ -960,7 +977,6 @@ export function CommandShell() {
       const drafts = Array.from({ length: mult }, () => base).flat();
       if (!appendPartsToSaved(entryId, drafts)) return;
       haptic("commit");
-      if (!source) for (const item of line.items) pushHistory(item.text.trim());
       setDestination(null);
       showToast(t("toast.partAdded", { name: target.name }));
     },
@@ -969,8 +985,6 @@ export function CommandShell() {
       repriceSavedEntry,
       savedEntries,
       appendPartsToSaved,
-      line,
-      pushHistory,
       showToast,
       t,
     ],
@@ -1059,6 +1073,62 @@ export function CommandShell() {
     if (!p.calc) return;
     addCompareEntry(p.calc.input, p.calc.result);
   }, [p.calc, addCompareEntry]);
+
+  /** Another catalogue size, on the base's grade, length, count and price. */
+  const addCompareSize = useCallback(
+    (base: CompareItem, profileId: string, sizeId: string) => {
+      const input = { ...base.input, profileId, selectedSizeId: sizeId } as CalculationInput;
+      const calc = calculateMetal(input);
+      if (!calc.ok) return;
+      addCompareEntry(input, calc.result);
+    },
+    [addCompareEntry],
+  );
+
+  /**
+   * "Use in bar" on a compare card. The card's size goes into the bar (on an
+   * assembly, in place of the item it was read against) and the line it
+   * replaced is pinned where the card stood, so the comparison survives the
+   * swap. A card weighed at the bar's run arrives at that run.
+   */
+  const putCompareInBar = useCallback(
+    (candidate: CompareItem, use: CompareUse, itemIndex: number, keepSheet = false) => {
+      const input = use.atBaseRun
+        ? { ...candidate.input, length: use.base.input.length, quantity: use.base.input.quantity }
+        : candidate.input;
+      const q = inputToQuery(input, defaultUnit, {
+        defaultGradeId: shared.defaultGradeId,
+        defaultPricing: shared,
+      });
+      if (!q) return;
+      if (use.base.id === LIVE_COMPARE_ID) {
+        swapCompareItem(candidate.id, use.base.input, use.base.result);
+      }
+      replaceQuery(line.multi ? replaceLineItem(query, itemIndex, q) : `${q.trim()} `, { keepSheet });
+    },
+    [defaultUnit, shared, swapCompareItem, replaceQuery, line.multi, query],
+  );
+
+  const compareActions = useMemo<CompareActions>(
+    () => ({
+      items: compareItems,
+      canAdd: canAddCompare,
+      onPin: (calc) => addCompareEntry(calc.input, calc.result),
+      onRemove: removeCompareItem,
+      onClear: clearCompare,
+      onUse: putCompareInBar,
+      onAddSize: addCompareSize,
+    }),
+    [compareItems, canAddCompare, addCompareEntry, removeCompareItem, clearCompare, putCompareInBar, addCompareSize],
+  );
+  /** The phone keeps its breakdown open through a swap: the pin is right there. */
+  const sheetCompareActions = useMemo<CompareActions>(
+    () => ({
+      ...compareActions,
+      onUse: (candidate, use, itemIndex) => putCompareInBar(candidate, use, itemIndex, true),
+    }),
+    [compareActions, putCompareInBar],
+  );
 
   /** The New project dialog, while open: who it is for and what happens after. */
   const [newProjectFor, setNewProjectFor] = useState<{
@@ -1163,9 +1233,9 @@ export function CommandShell() {
   }, [sessionToday, parserSettings, createProject, addCalculations, showToast, t]);
 
   const newCalc = useCallback(() => {
-    // A valid query cleared via ⌘K / CLEAR still lands on the session tape,
-    // so starting a new line never loses the previous number.
-    if (p.valid) pushHistory(query);
+    // Clearing (Esc, ⌘K, ×, New calculation) never adds the line to today's
+    // tape — that used to happen, so wiping a half-checked line counted it.
+    // The Undo below is what keeps a clear from losing anything.
     const cleared = query;
     setQuery("");
     markExternalValueChange();
@@ -1180,7 +1250,7 @@ export function CommandShell() {
         },
       });
     }
-  }, [p.valid, query, pushHistory, showActionToast, showToast, t]);
+  }, [query, showActionToast, showToast, t]);
 
   const onSuggest = useCallback(
     (item: CommandSuggestionItem) => {
@@ -1220,8 +1290,12 @@ export function CommandShell() {
   }, [sessionToday, parserSettings]);
   const phoneTapeRows = usePhoneTapeRows(sessionToday, parserSettings);
   // The finished line in the bar waits at the foot of the tape until Add.
+  const sessionKeys = useMemo(() => new Set(sessionToday.map(historyKey)), [sessionToday]);
   const phoneTapePending = useMemo<PhoneTapePending | null>(() => {
     if (query.trim() === "" || !line.valid || line.totalKg == null) return null;
+    // A line loaded back from the tape is already on it: waiting at the foot
+    // as well, it was counted twice in "Total after Add".
+    if (sessionKeys.has(historyKey(query))) return null;
     return {
       name: line.multi
         ? t("result.assembly", { count: line.items.length })
@@ -1234,7 +1308,7 @@ export function CommandShell() {
       totalKg: line.totalKg,
       totalAmount: line.totalAmount ?? 0,
     };
-  }, [query, line, p, t]);
+  }, [query, line, p, t, sessionKeys]);
   const phoneTapeScrollRef = useRef<HTMLDivElement | null>(null);
 
   // The phone's one actions menu, behind ··· on the command bar.
@@ -1469,6 +1543,11 @@ export function CommandShell() {
       customerId: customer?.id,
       dueDate: request.dueDate ?? "",
       ...(customer?.marginPercent !== undefined ? { marginPercent: customer.marginPercent } : {}),
+      ...(request.presetId !== undefined
+        ? { presetId: request.presetId }
+        : customer?.presetId
+          ? { presetId: customer.presetId }
+          : {}),
     };
     const { start } = request;
     if (start.kind === "assembly") {
@@ -1560,7 +1639,6 @@ export function CommandShell() {
           onClearTape={clearSession}
           onClearHistory={clearHistory}
           saved={savedEntries}
-          compareItems={compareItems}
           projects={projects}
           onSave={doSave}
           onLogSession={logToSession}
@@ -1571,9 +1649,7 @@ export function CommandShell() {
           onNew={newCalc}
           onSuggest={onSuggest}
           onCompareCurrent={doCompare}
-          onAddCompare={addCompareEntry}
-          onRemoveCompare={removeCompareItem}
-          onClearCompare={clearCompare}
+          compare={compareActions}
           onPrimarySave={primarySave}
           onOpenDestinations={openDestinations}
           currentProjectName={currentProject?.name ?? null}
@@ -1805,10 +1881,8 @@ export function CommandShell() {
                 setSheet(null);
                 newCalc();
               }}
-              onCompare={() => {
-                setSheet(null);
-                doCompare();
-              }}
+              onCompare={doCompare}
+              compare={sheetCompareActions}
             />
           )}
           {effectiveSheet === "settings" && (
@@ -1834,7 +1908,6 @@ export function CommandShell() {
               defaultUnit={defaultUnit}
               mode={mode}
               saved={savedEntries}
-              compareItems={compareItems}
               projects={projects}
               onClose={() => {
                 closeSheet();
@@ -1851,10 +1924,7 @@ export function CommandShell() {
               onClearHistory={clearHistory}
               onClearSession={clearSession}
               onSaveSessionAsProject={saveSessionAsProject}
-              onLoadInput={loadInput}
               {...savedHandlers}
-              onRemoveCompare={removeCompareItem}
-              onClearCompare={clearCompare}
               projectActions={projectActions}
             />
           )}

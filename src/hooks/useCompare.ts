@@ -47,6 +47,14 @@ export interface UseCompareReturn {
   toggle: () => void;
   addItem: (input: CalculationInput, result: CalculationResult) => void;
   removeItem: (id: string) => void;
+  /** Move an item to the front: the base every other column reads against. */
+  makeBase: (id: string) => void;
+  /**
+   * Put another calculation where an item stood: "Use in bar" sends the item
+   * to the bar and keeps the line it replaced in its place, so the comparison
+   * survives the swap.
+   */
+  swapItem: (id: string, input: CalculationInput, result: CalculationResult) => void;
   clearAll: () => void;
   isDuplicate: (result: CalculationResult) => boolean;
 }
@@ -172,6 +180,35 @@ export function useCompare(): UseCompareReturn {
     });
   }, [setItemsWithPersist]);
 
+  const makeBase = useCallback((id: string) => {
+    setItemsWithPersist((prev) => {
+      const index = prev.findIndex((item) => item.id === id);
+      if (index <= 0) return prev;
+      return [prev[index], ...prev.slice(0, index), ...prev.slice(index + 1)];
+    });
+  }, [setItemsWithPersist]);
+
+  const swapItem = useCallback(
+    (id: string, input: CalculationInput, result: CalculationResult) => {
+      setItemsWithPersist((prev) => {
+        const index = prev.findIndex((item) => item.id === id);
+        if (index < 0) return prev;
+        const fp = fingerprint(result);
+        const rest = prev.filter((item) => item.id !== id);
+        if (rest.some((item) => fingerprint(item.result) === fp)) return rest;
+        const entry: CompareItem = {
+          id: crypto.randomUUID(),
+          timestamp: new Date().toISOString(),
+          input,
+          result,
+          normalizedProfile: normalizeProfileSnapshot(input),
+        };
+        return [...rest.slice(0, index), entry, ...rest.slice(index)];
+      });
+    },
+    [setItemsWithPersist],
+  );
+
   const clearAll = useCallback(() => {
     setItemsWithPersist([]);
     setIsOpen(false);
@@ -194,6 +231,8 @@ export function useCompare(): UseCompareReturn {
     toggle,
     addItem,
     removeItem,
+    makeBase,
+    swapItem,
     clearAll,
     isDuplicate,
   };
