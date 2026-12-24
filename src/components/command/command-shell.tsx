@@ -1671,9 +1671,21 @@ export function CommandShell() {
   }
 
   // ── Phone (<640): brutally simplified shell with native keyboard & bottom command bar ──
+  // While typing an unfinished line ("shs"), the compact answer card only
+  // says what the list's own heading says ("SHS · standard size"). With the
+  // keyboard up that row is the room two more sizes need, so the card steps
+  // aside until the line has an answer or a problem to show.
+  const phoneHeroRepeatsHint =
+    isPhoneTyping &&
+    query.trim() !== "" &&
+    !p.valid &&
+    p.issues.length === 0 &&
+    !!sug.hint &&
+    sug.items.some((it) => it.kind !== "save");
+
   return (
     <div
-      // A column: the PWA banner stacks above the shell. When the OS keyboard
+      // A column. When the OS keyboard
       // opens, visualViewport height + offsetTop keep the bottom command bar
       // docked flush above the keyboard in the thumb zone.
       className="fs-palette fixed inset-0 flex flex-col overflow-hidden"
@@ -1685,7 +1697,6 @@ export function CommandShell() {
           : null),
       }}
     >
-      <PwaRegister />
       <div
         className="relative flex flex-1 min-h-0 flex-col overflow-hidden text-foreground"
         style={{ width: "100%", background: "var(--surface)" }}
@@ -1702,6 +1713,11 @@ export function CommandShell() {
             }}
           />
 
+          {/* Offline / update banner under the status bar, not behind it:
+              above the spacer an installed iPhone app drew it under the
+              clock, blurred, with its Update button out of reach. */}
+          <PwaRegister />
+
           {/* TOP BAR — brand, merged Tape pill, Parts, Settings */}
           <PhoneTopBar
             sessionSummary={sessionSummary}
@@ -1714,7 +1730,7 @@ export function CommandShell() {
           {/* THE SCALE DISPLAY — the answer on a dark slab at the top: the
               live line, what was just added, or the readout at zero. */}
           <div className="flex-shrink-0 pt-1">
-            {query.trim() !== "" ? (
+            {phoneHeroRepeatsHint ? null : query.trim() !== "" ? (
               <PhoneHero
                 p={p}
                 line={line}

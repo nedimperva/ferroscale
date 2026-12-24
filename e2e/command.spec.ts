@@ -228,6 +228,10 @@ test.describe("Phone fold (390x844)", () => {
     expect(first.height).toBeGreaterThanOrEqual(44);
     // A size carries its kg/m.
     await expect(grid).toContainText("kg/m");
+    // The unfinished line has no answer yet and the list's heading names the
+    // profile, so the answer card steps aside to give the sizes its room.
+    await expect(grid).toContainText("SHS");
+    await expect(page.locator("[data-phone-hero]")).toHaveCount(0);
 
     const ops = page.locator("[data-phone-operators]");
     for (const op of ["+", "@", "x"]) {

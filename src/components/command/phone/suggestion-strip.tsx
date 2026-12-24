@@ -11,6 +11,10 @@ import { PHONE_OPERATORS, type PhoneOperator } from "./phone-operators";
  * While typing, the next step fills the middle of the screen as a palette
  * list: one option to a row, the first one lit because Enter picks it. A size
  * carries its kg/m so two sizes can be told apart without trying both.
+ *
+ * With the keyboard up there is room for only a few rows, so they are 44px
+ * (the smallest comfortable tap) and the lit row is outlined: on the dark
+ * palette its fill alone was a shade off the card and read as not lit.
  */
 export function PhoneSuggestionGrid({
   sug,
@@ -47,7 +51,7 @@ export function PhoneSuggestionGrid({
         className="fs-pal-card flex flex-col p-1.5"
       >
         {sug.hint && (
-          <div className="px-2.5 pt-1.5 pb-1 text-[12px] font-medium text-muted">
+          <div className="px-2.5 pt-1.5 pb-1 text-[12px] font-medium text-foreground-secondary">
             {formatCommandHint(t, sug.hint)}
           </div>
         )}
@@ -80,19 +84,23 @@ export function PhoneSuggestionGrid({
                   onExit();
                 }
               }}
-              className="fs-pal-row fs-pal-control flex items-center justify-between gap-3 min-h-[48px] px-2.5 py-2 text-left cursor-pointer border-0"
+              data-first={i === 0 ? "" : undefined}
+              className="fs-pal-row fs-pal-control flex items-center justify-between gap-3 min-h-[44px] px-2.5 py-1.5 text-left cursor-pointer border-0"
               style={{
                 background: i === 0 ? "var(--surface-inset)" : "transparent",
+                boxShadow: i === 0 ? "inset 0 0 0 1px var(--border-strong)" : undefined,
                 color: "var(--foreground)",
               }}
             >
               <span
-                className={`min-w-0 truncate text-[15px] ${mono ? "font-mono" : "font-medium"}`}
+                className={`min-w-0 truncate text-[16px] ${mono ? "font-mono" : "font-medium"}`}
               >
                 {formatCommandSuggestionLabel(t, it)}
               </span>
               {it.sub && (
-                <span className="flex-shrink-0 font-mono text-[12px] text-muted">{it.sub}</span>
+                <span className="flex-shrink-0 font-mono text-[13px] text-foreground-secondary">
+                  {it.sub}
+                </span>
               )}
             </button>
           );

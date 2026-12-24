@@ -17,6 +17,24 @@ export interface ChangelogEntry {
  */
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: "3.38.1",
+    date: "2026-12-24",
+    changed: [
+      "While you type on the phone, the suggestions get more room and are easier to read: the answer card steps aside until the line has an answer (the list's heading already names the profile), the rows are a little tighter, sizes and their kg/m are larger, and the first suggestion, the one Enter picks, is outlined",
+    ],
+    fixed: [
+      "On an iPhone with FerroScale on the Home Screen, the command bar sits right on the keyboard again. The app did not notice the keyboard there (iOS shrinks the whole page along with it), so an empty strip the height of the home bar stayed under the bar and pushed the suggestions off the screen",
+      "On the phone, the new-version and offline banners sit under the status bar instead of behind it, where an installed iPhone app blurred them under the clock and Update now could not be tapped",
+    ],
+    changed_bs: [
+      "Dok kucate na telefonu, prijedlozi imaju više mjesta i lakše se čitaju: kartica s odgovorom se skloni dok linija nema odgovor (naslov liste već kaže profil), redovi su malo niži, veličine i njihovi kg/m su veći, a prvi prijedlog, onaj koji bira Enter, je uokviren",
+    ],
+    fixed_bs: [
+      "Na iPhoneu, kad je FerroScale na početnom ekranu, komandna traka ponovo stoji odmah na tastaturi. Aplikacija tamo nije primjećivala tastaturu (iOS s njom smanji cijelu stranicu), pa je ispod trake ostajao prazan pojas visine donje trake i gurao prijedloge s ekrana",
+      "Na telefonu baneri za novu verziju i offline rad stoje ispod statusne trake, a ne iza nje, gdje ih je instalirana aplikacija na iPhoneu zamutila ispod sata i Ažuriraj sada se nije moglo pritisnuti",
+    ],
+  },
+  {
     version: "3.38.0",
     date: "2026-12-22",
     added: [
