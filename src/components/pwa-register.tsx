@@ -162,7 +162,12 @@ export function PwaRegister({ onOpenChangelog }: PwaRegisterProps) {
     // when the notice left was the one thing this had to not do. (Offline and
     // update stay in the flow — they last, and one of them needs a button.)
     return (
-      <div role="status" className="fixed inset-x-0 top-0 z-50 flex items-center justify-between gap-3 border-b border-[var(--green-border)] bg-[var(--green-surface)] px-4 py-2 text-sm text-[var(--green-text)]">
+      <div
+        role="status"
+        className="fixed inset-x-0 z-50 flex items-center justify-between gap-3 border-b border-[var(--green-border)] bg-[var(--green-surface)] px-4 py-2 text-sm text-[var(--green-text)]"
+        // Below the status bar of an installed iPhone app, not under its clock.
+        style={{ top: "env(safe-area-inset-top, 0px)" }}
+      >
         <span>{t("readyForOffline")}</span>
         <button
           onClick={() => setBanner(null)}

@@ -5,6 +5,17 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ---
 
+## [3.38.1] - 2026-12-24
+
+### Changed
+
+- While you type on the phone, the suggestions get more room and are easier to read: the answer card steps aside until the line has an answer (the list's heading already names the profile), the rows are a little tighter, sizes and their kg/m are larger, and the first suggestion, the one Enter picks, is outlined
+
+### Fixed
+
+- On an iPhone with FerroScale on the Home Screen, the command bar sits right on the keyboard again. The app did not notice the keyboard there (iOS shrinks the whole page along with it), so an empty strip the height of the home bar stayed under the bar and pushed the suggestions off the screen
+- On the phone, the new-version and offline banners sit under the status bar instead of behind it, where an installed iPhone app blurred them under the clock and Update now could not be tapped
+
 ## [3.38.0] - 2026-12-22
 
 ### Added
