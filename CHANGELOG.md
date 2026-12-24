@@ -1359,13 +1359,13 @@ The palette is a keyboard feature and the phone keypad has no `>` key, so on pho
 
 ---
 
-## [1.8.0] â€“ 2026-03-19
+## [1.8.0] – 2026-03-19
 
 ### Added
-- **Paintable surface area** calculated for every profile type â€” outer perimeter Ă— length Ă— quantity displayed in calculator results, project aggregates, CSV and PDF exports
-- **Painting cost estimation** at project level â€” configurable paint price per kg and coverage rate (mÂ˛/kg, default 8) with automatic paint-needed and total-cost rollup
-- **Multiple paint coats** â€” adjustable coat count (1â€“10) per project; paint needed scales accordingly
-- **Perimeter data for all 138 EN standard profile sizes** â€” IPE, IPN, HEA, HEB, HEM, UPN, UPE, and T-sections now include perimeterMm for accurate surface area calculation
+- **Paintable surface area** calculated for every profile type — outer perimeter × length × quantity displayed in calculator results, project aggregates, CSV and PDF exports
+- **Painting cost estimation** at project level — configurable paint price per kg and coverage rate (m²/kg, default 8) with automatic paint-needed and total-cost rollup
+- **Multiple paint coats** — adjustable coat count (1–10) per project; paint needed scales accordingly
+- **Perimeter data for all 138 EN standard profile sizes** — IPE, IPN, HEA, HEB, HEM, UPN, UPE, and T-sections now include perimeterMm for accurate surface area calculation
 - Painting section in project drawer with editable price/kg, coverage, and coats inputs
 - Surface area column in project CSV and PDF exports
 - Painting summary stats (total surface area, paint needed, painting cost) in PDF export header
@@ -1396,27 +1396,27 @@ The palette is a keyboard feature and the phone keypad has no `>` key, so on pho
 
 ---
 
-## [1.6.0] â€“ 2026-03-11
+## [1.6.0] – 2026-03-11
 
 ### Added
-- Named saves â€” calculations can now be saved with a custom name and optional notes via a save dialog
+- Named saves — calculations can now be saved with a custom name and optional notes via a save dialog
 - Save dialog: name input + notes textarea shown when clicking Save on any result
-- â‹Ż action sheet on mobile â€” single button opens Compare, Save, and Add to Project in one place
+- ⋯ action sheet on mobile — single button opens Compare, Save, and Add to Project in one place
 - Bookmark icon fills when the current calculation is already saved
 
 ### Changed
-- Auto-save history removed â€” replaced with intentional named saves (no more automatic clutter)
-- Bottom tab bar: History tab replaced with Saved tab â€” bookmark icon with count badge
-- Saved items redesigned to match project card style â€” bordered cards with small icon buttons, no timestamp
+- Auto-save history removed — replaced with intentional named saves (no more automatic clutter)
+- Bottom tab bar: History tab replaced with Saved tab — bookmark icon with count badge
+- Saved items redesigned to match project card style — bordered cards with small icon buttons, no timestamp
 - Category-colored icons (tubes=blue, plates=amber, structural=green, bars=purple) in saved drawer and project calculations
 - Grade badges color-matched to profile category for quick material recognition
 
 ### Fixed
-- Quick Calc no longer resets price basis, unit price, currency, waste, VAT, and rounding precision when loading a result â€” user settings are now preserved app-wide
+- Quick Calc no longer resets price basis, unit price, currency, waste, VAT, and rounding precision when loading a result — user settings are now preserved app-wide
 
 ---
 
-## [1.5.0] â€“ 2026-03-09
+## [1.5.0] – 2026-03-09
 
 ### Added
 - **Ctrl+K quick-calculate palette** with 459 EN-standard commercial sizes across all structural profile families (IPE, IPN, HEA, HEB, HEM, UPN, UPE, angles, T-sections)
@@ -1427,7 +1427,7 @@ The palette is a keyboard feature and the phone keypad has no `>` key, so on pho
 - Dimension preset management (save, load, delete presets per profile)
 
 ### Changed
-- Results bar unified across mobile and desktop â€” receipt-style layout with consistent weight/cost display
+- Results bar unified across mobile and desktop — receipt-style layout with consistent weight/cost display
 - Mobile result overlay redesigned for clarity and touch targets
 
 ### Fixed
@@ -1435,13 +1435,13 @@ The palette is a keyboard feature and the phone keypad has no `>` key, so on pho
 
 ---
 
-## [1.4.0] â€“ 2026-03-06
+## [1.4.0] – 2026-03-06
 
 ### Added
-- **Quick Calc** `@` trigger â€” type `@` to launch quick calculation from any input
+- **Quick Calc** `@` trigger — type `@` to launch quick calculation from any input
 - Material badge shown alongside quick-calc results
 - Keyboard shortcuts modal (`?` key) listing all available shortcuts
-- **Presets** â€” save and reload frequently used dimension sets per profile
+- **Presets** — save and reload frequently used dimension sets per profile
 - Length support in plate/sheet presets
 - Overflow popover for plate/sheet preset list
 - RHS (rectangular hollow section) quick-calc example
@@ -1456,14 +1456,14 @@ The palette is a keyboard feature and the phone keypad has no `>` key, so on pho
 
 ---
 
-## [1.3.0] â€“ 2026-02-26
+## [1.3.0] – 2026-02-26
 
 ### Added
-- **Mobile bottom tab bar** â€” native-app-style navigation with Calculator, History, Projects, and Settings tabs
-- **Mini result card** above the tab bar â€” shows live weight/cost without opening a drawer
+- **Mobile bottom tab bar** — native-app-style navigation with Calculator, History, Projects, and Settings tabs
+- **Mini result card** above the tab bar — shows live weight/cost without opening a drawer
 - **Haptic feedback** on tab switches and key interactions (PWA / mobile)
 - **Swipe gestures** on bottom sheets for natural dismiss
-- **Animated drawers** â€” smooth spring-based slide-in/out for all panels
+- **Animated drawers** — smooth spring-based slide-in/out for all panels
 - Visual grouping of profile families in the selector
 
 ### Changed
@@ -1473,10 +1473,10 @@ The palette is a keyboard feature and the phone keypad has no `>` key, so on pho
 
 ---
 
-## [1.2.0] â€“ 2026-02-20
+## [1.2.0] – 2026-02-20
 
 ### Added
-- **Find Quantity mode** (reverse calculator) â€” enter a target weight and get the required quantity or length
+- **Find Quantity mode** (reverse calculator) — enter a target weight and get the required quantity or length
 - Compare drawer: side-by-side comparison of up to 5 calculations
 
 ### Fixed
@@ -1484,19 +1484,19 @@ The palette is a keyboard feature and the phone keypad has no `>` key, so on pho
 
 ---
 
-## [1.1.0] â€“ 2026-02-19
+## [1.1.0] – 2026-02-19
 
 ### Added
-- **PWA / offline support** â€” app installs as a standalone app on mobile and desktop
+- **PWA / offline support** — app installs as a standalone app on mobile and desktop
 - Service worker with app-shell caching strategy
 - Offline fallback page shown when network is unavailable
 - Offline status banner when connectivity is lost mid-session
 - PWA update banner prompting users to reload for new versions
-- **Unified modal design** â€” consistent styling across all drawers and modals
+- **Unified modal design** — consistent styling across all drawers and modals
 
 ---
 
-## [1.0.0] â€“ 2026-02-13
+## [1.0.0] – 2026-02-13
 
 ### Added
 - Core metal weight and price calculator supporting 12 profile types:
@@ -1506,14 +1506,14 @@ The palette is a keyboard feature and the phone keypad has no `>` key, so on pho
 - Three pricing modes: per kg, per metre, per piece
 - VAT and material waste percentage inputs
 - Unit conversion: mm, cm, m, in, ft for dimensions; kg and lb for weight
-- **Calculation traceability** â€” dataset version label, formula reference, and optional detailed breakdown
-- Local browser history â€” last 10 calculations with star/save support
+- **Calculation traceability** — dataset version label, formula reference, and optional detailed breakdown
+- Local browser history — last 10 calculations with star/save support
 - CSV export of calculation results
 - Clear history control
 - **Contact / feedback form** with rate limiting and CAPTCHA challenge
 - Bilingual UI: English and Bosnian (`/en`, `/bs` locale routing)
 - Dark mode, light mode, and system-preference auto-detection
-- Responsive layout â€” full desktop sidebar + mobile-optimised form
+- Responsive layout — full desktop sidebar + mobile-optimised form
 - Health check API endpoint (`GET /api/health`)
 
 ---
