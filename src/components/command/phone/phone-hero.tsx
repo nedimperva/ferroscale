@@ -437,7 +437,7 @@ export function PhoneHero({
               inputs={steel}
               width={116}
               height={100}
-              className="max-[359px]:hidden"
+              className="max-[374px]:hidden"
             />
           </div>
           <div className="mt-4 -ml-1 flex items-center gap-2 min-w-0">

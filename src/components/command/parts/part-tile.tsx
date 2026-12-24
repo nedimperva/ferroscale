@@ -64,7 +64,7 @@ export function PartTile({ model, actions }: { model: SavedCardModel; actions: P
           title={t("saved.edit")}
           className={ICON_BUTTON}
         >
-          <DeskIcon name="pencil" />
+          <DeskIcon name="pencil" size={19} />
         </button>
         <button
           type="button"
@@ -73,7 +73,7 @@ export function PartTile({ model, actions }: { model: SavedCardModel; actions: P
           title={t("parts.project")}
           className={ICON_BUTTON}
         >
-          <DeskIcon name="projects" />
+          <DeskIcon name="projects" size={19} />
         </button>
         <span className="flex flex-1 justify-center">
           <RowMenu

@@ -74,8 +74,8 @@ export function SteelBars({
       height={height}
       viewBox={`-1 -1 ${rack.width + 2} ${rack.height + 2}`}
       preserveAspectRatio={`${x}${align === "center" ? "YMid" : "YMax"} meet`}
-      className={className}
-      style={{ display: "block", flex: "none" }}
+      // Not an inline display: a caller hides the drawing where there is no room.
+      className={`block flex-none ${className ?? ""}`}
       aria-hidden="true"
     >
       {rack.slots.map(({ shape, x: dx, y: dy, scale }, i) => (
