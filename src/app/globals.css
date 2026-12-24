@@ -1504,3 +1504,17 @@ html.app-ready .boot-splash {
 html:not(.dark) .fs-desk :is(.fs-pal-card, .fs-pal-group) :is(.fs-seg, .fs-ledger-tabs) > button:is([aria-selected="true"], [aria-pressed="true"], [aria-checked="true"]) {
   background: var(--surface-raised);
 }
+
+/* On a laptop the nearby sizes have a narrow column: the size and its
+   difference keep the first line, kg/m takes a second, and no name is cut. */
+@media (max-width: 1399px) {
+  .fs-desk .fs-nearby {
+    flex-wrap: wrap;
+    row-gap: 0;
+    padding: 8px 14px !important;
+  }
+  .fs-desk .fs-nearby > :nth-child(2) {
+    order: 3;
+    flex-basis: 100%;
+  }
+}
