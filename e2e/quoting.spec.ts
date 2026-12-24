@@ -575,7 +575,17 @@ test.describe("Assemblies", () => {
     await page.getByLabel("Price · Finish").fill("8");
     await page.getByLabel("Price · Finish").blur();
     await expect(page.getByLabel("Note for HEA 120")).toHaveValue("posts");
-    await expect(page.getByText("Paint you buy, by coat")).toBeVisible();
+    await expect(page.getByText("Paint needed, by coat")).toBeVisible();
+    // The coat is a cost until the job says to bill it.
+    const billed = page.getByRole("switch", { name: "Bill paint separately" });
+    const total = page.locator("[data-quote-total]").first();
+    await expect(billed).toHaveAttribute("aria-checked", "false");
+    const before = (await total.textContent()) ?? "";
+    await billed.click();
+    await expect(billed).toHaveAttribute("aria-checked", "true");
+    await expect(total).not.toHaveText(before);
+    await billed.click();
+    await expect(total).toHaveText(before);
     await expect(page.getByText("Surface", { exact: true })).toBeVisible();
     await page.getByRole("button", { name: "+ Primer" }).click();
     await expect(page.getByText("Primer", { exact: true })).toBeVisible();

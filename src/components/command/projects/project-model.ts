@@ -115,6 +115,7 @@ export interface ProjectSummary {
   additionalCostsTotal: number;
   hasAdditionalCosts: boolean;
   paintKgNeeded: number;
+  /** Paint the customer pays for; 0 when the coats are only bought. */
   paintingCost: number;
   totalSurfaceAreaM2: number;
   paintCoatTotals: ReturnType<typeof computeAggregates>["paintCoatTotals"];
@@ -138,7 +139,7 @@ export function projectSummary(project: Project, globalMarginPercent: number): P
   const laborHours = Math.round(hourly.reduce((s, l) => s + l.qty, 0) * 100) / 100;
   const laborCost = Math.round(hourly.reduce((s, l) => s + l.amount, 0) * 100) / 100;
   const additionalCostsTotal = Math.round((price.linesTotal - laborCost) * 100) / 100;
-  const hasPainting = (project.paintCoats?.length ?? 0) > 0 && price.paintCost > 0;
+  const hasPainting = (project.paintCoats?.length ?? 0) > 0 && price.paintCharged > 0;
 
   return {
     project,
@@ -155,10 +156,10 @@ export function projectSummary(project: Project, globalMarginPercent: number): P
     additionalCostsTotal,
     hasAdditionalCosts: additionalCostsTotal !== 0,
     paintKgNeeded: price.paintKg,
-    paintingCost: price.paintCost,
+    paintingCost: price.paintCharged,
     totalSurfaceAreaM2: price.quantities.m2,
     paintCoatTotals: price.paintCoats,
-    quotedWithPaint: Math.round((price.materialSell + price.paintCost) * 100) / 100,
+    quotedWithPaint: Math.round((price.materialSell + price.paintCharged) * 100) / 100,
     quotedTotal: price.netTotal,
     grossTotal: price.grossTotal,
     hasPainting,

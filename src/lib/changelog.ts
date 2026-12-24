@@ -32,6 +32,7 @@ export const CHANGELOG: ChangelogEntry[] = [
       "Projects on the computer open as a list with the picked job beside it: its steel, value, weight, margin and status, and Open project. Cards and board are still there. A project's page starts with the steel, the price and where the money goes, then the bill of material with each section drawn, and the field for the next item stays at the foot",
       "Customers on the computer are rows with their jobs drawn beside the name, and a customer opens on a page of its own: numbers, jobs, quote defaults and details",
       "Saved on the computer shows drawn tiles with the picked part open beside them. The old table is still there as Compact view",
+      "Painting and paint no longer count twice. On a project, the Painting line is what the customer pays, and Paint needed shows the kilograms to buy for each coat and takes their cost off what you keep. Bill paint separately adds the paint to the price again; it stays on for projects that already had coats, so their totals do not change",
     ],
     fixed: [
       "On an iPhone, tapping a field in a project, a customer or Settings no longer zooms the page in",
@@ -50,6 +51,7 @@ export const CHANGELOG: ChangelogEntry[] = [
       "Projekti se na računaru otvaraju kao lista, a pored nje je izabrani posao: čelik, vrijednost, težina, marža, status i dugme Otvori projekat. Kartice i tabla su i dalje tu. Stranica projekta počinje čelikom, cijenom i pregledom na šta ide novac, zatim ide specifikacija s nacrtanim presjecima, a polje za sljedeću stavku stoji na dnu",
       "Kupci su na računaru redovi s nacrtanim poslovima pored imena, a svaki kupac ima svoju stranicu: brojevi, poslovi, postavke ponude i podaci",
       "Sačuvano na računaru prikazuje nacrtane pločice, a pored njih je otvoren izabrani dio. Stara tabela je i dalje tu kao kompaktni prikaz",
+      "Farbanje i boja se više ne računaju dvaput. Na projektu je stavka Farbanje ono što kupac plaća, a Potrebna boja pokazuje koliko kilograma treba kupiti za svaki sloj i njen trošak umanjuje ono što vama ostaje. Naplati boju posebno ponovo dodaje boju u cijenu; ostaje uključeno na projektima koji su već imali slojeve, pa se njihovi iznosi ne mijenjaju",
     ],
     fixed_bs: [
       "Na iPhoneu dodir na polje u projektu, kod kupca ili u Postavkama više ne zumira stranicu",

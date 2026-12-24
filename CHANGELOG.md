@@ -21,6 +21,7 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 - Projects on the computer open as a list with the picked job beside it: its steel, value, weight, margin and status, and Open project. Cards and board are still there. A project's page starts with the steel, the price and where the money goes, then the bill of material with each section drawn, and the field for the next item stays at the foot
 - Customers on the computer are rows with their jobs drawn beside the name, and a customer opens on a page of its own: numbers, jobs, quote defaults and details
 - Saved on the computer shows drawn tiles with the picked part open beside them. The old table is still there as Compact view
+- Painting and paint no longer count twice. On a project, the Painting line is what the customer pays, and Paint needed shows the kilograms to buy for each coat and takes their cost off what you keep. Bill paint separately adds the paint to the price again; it stays on for projects that already had coats, so their totals do not change
 
 ### Fixed
 

@@ -222,6 +222,7 @@ export function normalizeProject(raw: unknown): Project | null {
         .paintingCoverageM2PerKg,
       paintingCoats: (candidate as { paintingCoats?: number }).paintingCoats,
     }),
+    paintBilled: typeof candidate.paintBilled === "boolean" ? candidate.paintBilled : undefined,
     quoteLines: normalizeQuoteLines(candidate.quoteLines),
     quoteOptions: normalizeQuoteOptions(candidate.quoteOptions),
     vatPercent:

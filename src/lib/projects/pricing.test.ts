@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { Project, ProjectCalculation } from "@/hooks/useProjects";
+import { paintCoatsPatch } from "./paint";
 import {
   LEGACY_LABOUR_ID,
   effectiveQuoteLines,
@@ -158,6 +159,40 @@ describe("priceProject", () => {
     });
     expect(priceProject(withLineVat, 0).materialCost).toBe(121);
     expect(priceProject({ ...withLineVat, vatPercent: 17 }, 0).materialCost).toBe(100);
+  });
+});
+
+describe("paint", () => {
+  const coats = [{ id: "f", kind: "finish" as const, layers: 1, coverageM2PerKg: 8, pricePerKg: 10 }];
+  const painting = line({ id: "painting", unit: "m2", rate: 12 });
+
+  it("bills the painting line once and keeps the coats as a cost", () => {
+    const plain = priceProject(job({ quoteLines: [painting] }), 0);
+    const price = priceProject(job({ quoteLines: [painting], paintCoats: coats, paintBilled: false }), 0);
+    expect(price.netTotal).toBe(plain.netTotal);
+    expect(price.paintCharged).toBe(0);
+    expect(price.paintKg).toBeGreaterThan(0);
+    expect(price.paidOut).toBeCloseTo(plain.paidOut + price.paintCost, 2);
+    expect(price.kept).toBeCloseTo(plain.kept - price.paintCost, 2);
+  });
+
+  it("adds the coats when the job bills them, as jobs saved before the choice did", () => {
+    const plain = priceProject(job(), 0);
+    const old = priceProject(job({ paintCoats: coats }), 0);
+    expect(old.netTotal).toBeCloseTo(plain.netTotal + old.paintCost, 2);
+    expect(priceProject(job({ paintCoats: coats, paintBilled: true }), 0).netTotal).toBe(old.netTotal);
+  });
+
+  it("leaves unbilled paint out of a % of all line", () => {
+    const pct = line({ id: "p", unit: "pctAll", rate: 10 });
+    const price = priceProject(job({ quoteLines: [pct], paintCoats: coats, paintBilled: false }), 0);
+    expect(price.lines[0].qty).toBe(price.materialSell);
+  });
+
+  it("starts the first coat as a cost and leaves an older job's choice alone", () => {
+    expect(paintCoatsPatch({}, coats)).toEqual({ paintCoats: coats, paintBilled: false });
+    expect(paintCoatsPatch({ paintCoats: coats }, [...coats, ...coats])).not.toHaveProperty("paintBilled");
+    expect(paintCoatsPatch({ paintCoats: [], paintBilled: true }, coats)).not.toHaveProperty("paintBilled");
   });
 });
 

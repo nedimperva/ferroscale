@@ -145,3 +145,18 @@ export function totalPaint(surfaceM2: number, coats: ProjectPaintCoat[]): {
     cost: Math.round(rows.reduce((sum, row) => sum + row.cost, 0) * 100) / 100,
   };
 }
+
+/**
+ * What storing a coat list changes on the project. The first coat on a job is
+ * something to buy, not something to bill, because the painting line already
+ * charges for the work. A job that has coats keeps the choice it was saved with.
+ */
+export function paintCoatsPatch(
+  project: { paintCoats?: ProjectPaintCoat[]; paintBilled?: boolean },
+  coats: ProjectPaintCoat[],
+): { paintCoats: ProjectPaintCoat[]; paintBilled?: boolean } {
+  const first = !project.paintCoats?.length && coats.length > 0;
+  return first && project.paintBilled === undefined
+    ? { paintCoats: coats, paintBilled: false }
+    : { paintCoats: coats };
+}

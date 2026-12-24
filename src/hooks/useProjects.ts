@@ -15,6 +15,7 @@ import {
 } from "@/lib/sync/collections";
 import {
   projectSurfaceM2,
+  paintCoatsPatch,
   totalPaint,
   type ProjectPaintCoat,
 } from "@/lib/projects/paint";
@@ -160,6 +161,11 @@ export interface Project {
   /** One row per paint (primer, finish, extra). Surface comes from the items. */
   paintCoats?: ProjectPaintCoat[];
   /**
+   * The customer pays for the coats on top of the cost lines. Absent on jobs
+   * saved before the choice existed, which always billed them.
+   */
+  paintBilled?: boolean;
+  /**
    * The work on top of the steel, each line charged its own way (per kg, m²,
    * hour, metre, piece, fixed, %). See lib/projects/pricing.ts. A job saved
    * before lines existed keeps `laborHours`/`additionalCosts` until the first
@@ -248,6 +254,7 @@ export interface ProjectQuotePatch {
   /** null removes the VAT line. */
   vatPercent?: number | null;
   marginPercent?: number;
+  paintBilled?: boolean;
 }
 
 export interface ProjectAggregates {
@@ -867,7 +874,7 @@ export function useProjects(): UseProjectsReturn {
     setProjects((prev) =>
       prev.map((p) =>
         p.id === id && !p.deletedAt
-          ? { ...p, paintCoats: coats, updatedAt: new Date().toISOString() }
+          ? { ...p, ...paintCoatsPatch(p, coats), updatedAt: new Date().toISOString() }
           : p,
       ),
     );
@@ -888,6 +895,7 @@ export function useProjects(): UseProjectsReturn {
               ? undefined
               : Math.max(0, Math.min(100, patch.vatPercent));
         }
+        if (patch.paintBilled !== undefined) next.paintBilled = patch.paintBilled;
         if (patch.marginPercent !== undefined) {
           next.marginPercent = Math.max(0, Math.min(500, Number(patch.marginPercent) || 0));
         }
