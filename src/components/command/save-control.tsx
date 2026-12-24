@@ -56,7 +56,7 @@ export function SaveControl({
         title={label}
         aria-pressed={filing ? undefined : saved}
         className={`inline-flex items-center gap-[7px] min-w-0 font-bold whitespace-nowrap cursor-pointer disabled:cursor-default ${
-          compact ? "flex-1 justify-center text-[15px] px-3" : "rounded-l-[16px] rounded-r-none pr-3 pl-4 text-[15px]"
+          compact ? "flex-1 justify-center text-[15px] px-3" : "rounded-l-[16px] rounded-r-none pr-2.5 pl-3.5 text-[15px]"
         }`}
         style={{
           border: "none",

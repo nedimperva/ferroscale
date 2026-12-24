@@ -45,7 +45,7 @@ export function CommandKeyHints({
   return (
     <div
       className="flex items-center gap-x-3 gap-y-1 flex-wrap"
-      style={{ fontSize: compact ? 9.5 : 10.5 }}
+      style={{ fontSize: compact ? 10.5 : 12 }}
     >
       {hints.map((hint) => {
         const label = t(`keyHints.${hint.labelKey}`);

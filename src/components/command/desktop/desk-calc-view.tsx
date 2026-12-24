@@ -1098,7 +1098,7 @@ export function DeskCalcView({
             {/* ACTION STRIP — the two everyday actions, then every action
                 in one palette list (⌘J). */}
             <div
-              className="flex flex-wrap items-center gap-2 px-4 pt-1 pb-4"
+              className="flex items-center gap-1.5 px-4 pt-1 pb-4"
             >
               <SaveControl
                 projectName={currentProjectName}
@@ -1115,9 +1115,12 @@ export function DeskCalcView({
                 title={t("common.copySummary")}
                 aria-label={t("common.copySummary")}
                 className={DESK_QUIET}
+                style={{ padding: "0 14px" }}
               >
                 <DeskIcon name="copy" stroke="currentColor" />
-                {t("common.copySummary")}
+                {/* With a project open the save button carries its name and
+                    needs the room. */}
+                {!currentProjectName && t("common.copySummary")}
               </button>
 
               <button
@@ -1135,7 +1138,7 @@ export function DeskCalcView({
                 +
               </button>
 
-              <div ref={moreMenuRef} className="relative ml-auto">
+              <div ref={moreMenuRef} className="relative ml-auto flex-shrink-0">
                 <button
                   type="button"
                   onClick={() => setMoreOpen((v) => !v)}
@@ -1145,7 +1148,7 @@ export function DeskCalcView({
                   aria-expanded={moreOpen}
                   aria-keyshortcuts="Meta+J Control+J"
                   className={DESK_QUIET}
-                  style={moreOpen ? { background: "var(--border)" } : undefined}
+                  style={{ padding: "0 14px", ...(moreOpen ? { background: "var(--border)" } : null) }}
                 >
                   <span aria-hidden="true">{t("palette.actions")}</span>
                   <kbd

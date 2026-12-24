@@ -936,7 +936,7 @@ function WeightByPart({ line, groups, picked }: { line: CommandLine; groups: Bom
         return (
           <div
             key={group.key}
-            className="grid grid-cols-[minmax(0,9rem)_minmax(0,1fr)_auto] items-center gap-3 py-2"
+            className="fs-ledger-share grid grid-cols-[minmax(0,9rem)_minmax(0,1fr)_auto] items-center gap-3 py-2"
             style={RULE_FAINT}
           >
             <span
@@ -945,7 +945,7 @@ function WeightByPart({ line, groups, picked }: { line: CommandLine; groups: Bom
             >
               {numbers} · {groupLabel(t, group)}
             </span>
-            <span aria-hidden="true" className="flex h-2.5" style={{ background: "var(--surface-inset)" }}>
+            <span aria-hidden="true" className="flex h-2.5 overflow-hidden rounded-[5px]" style={{ background: "var(--surface-inset)" }}>
               <span style={{ width: `${share}%`, background: shade(index) }} />
             </span>
             <span className="whitespace-nowrap font-mono text-[13px] tabular-nums text-foreground">

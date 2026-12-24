@@ -387,7 +387,7 @@ export function ProjectQuote({
       <span className={LABEL}>{t("projects.stats.grandTotalQuote")}</span>
       <span
         className="font-mono fs-display-num truncate"
-        style={{ fontSize: 38, lineHeight: 1.15, letterSpacing: -0.9, color: "var(--accent-text)", marginTop: 6 }}
+        style={{ fontSize: 38, fontWeight: 600, lineHeight: 1.15, letterSpacing: -0.9, color: "var(--accent)", marginTop: 6 }}
         data-quote-total=""
       >
         {sym} {fsMoney(price.grossTotal)}

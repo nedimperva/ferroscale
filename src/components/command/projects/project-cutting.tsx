@@ -586,7 +586,7 @@ export function ProjectCutting({ project, compact }: ProjectCuttingProps) {
         )}
 
       {/* Sleek Segmented Group Selector Rail */}
-      <div className="flex items-center gap-1.5 overflow-x-auto pb-1 no-scrollbar border-b border-[var(--border-faint)]">
+      <div className="flex items-center gap-1.5 overflow-x-auto pb-1 no-scrollbar">
         {cutGroups.map((grp) => {
           const isSelected = grp.groupId === (activeGroup?.groupId ?? "");
           return (
@@ -596,7 +596,7 @@ export function ProjectCutting({ project, compact }: ProjectCuttingProps) {
               onClick={() => setSelectedGroupId(grp.groupId)}
               className="h-8 px-3 rounded-lg text-xs font-semibold whitespace-nowrap transition-all cursor-pointer flex items-center gap-2"
               style={{
-                background: isSelected ? "var(--surface)" : "transparent",
+                background: isSelected ? "var(--surface-raised)" : "transparent",
                 color: isSelected ? "var(--accent-text)" : "var(--muted)",
                 border: isSelected ? "1px solid var(--accent)" : "1px solid transparent",
                 boxShadow: isSelected ? "0 1px 3px rgba(0,0,0,0.06)" : "none",
@@ -621,7 +621,7 @@ export function ProjectCutting({ project, compact }: ProjectCuttingProps) {
           {/* Compact Inline Parameter Toolbar */}
           {!is2D ? (
             /* 1D Bar Toolbar */
-            <div className="flex items-center justify-between gap-3 flex-wrap p-2.5 rounded-xl bg-[var(--surface)] border border-[var(--border-faint)]">
+            <div className="flex items-center justify-between gap-3 flex-wrap p-3 rounded-[20px] bg-[var(--surface-raised)]">
               <div className="flex items-center gap-2 flex-wrap">
                 <span className="text-[10px] font-bold text-muted uppercase tracking-wider">
                   {t("cutting.stockLength")}:
@@ -699,7 +699,7 @@ export function ProjectCutting({ project, compact }: ProjectCuttingProps) {
                 <button
                   type="button"
                   onClick={handlePrintCutSheet}
-                  className="h-7 px-3 rounded-lg text-xs font-semibold border border-[var(--border-faint)] bg-[var(--surface)] hover:bg-[var(--surface-raised)] text-foreground flex items-center gap-1.5 cursor-pointer ml-auto"
+                  className="h-7 px-3 rounded-lg text-xs font-semibold bg-[var(--surface-inset)] hover:bg-[var(--border)] text-foreground flex items-center gap-1.5 cursor-pointer ml-auto"
                 >
                   <DeskIcon name="share" />
                   <span>{t("cutting.printSheet")}</span>
@@ -708,7 +708,7 @@ export function ProjectCutting({ project, compact }: ProjectCuttingProps) {
             </div>
           ) : (
             /* 2D Plate Toolbar */
-            <div className="flex items-center justify-between gap-3 flex-wrap p-2.5 rounded-xl bg-[var(--surface)] border border-[var(--border-faint)]">
+            <div className="flex items-center justify-between gap-3 flex-wrap p-3 rounded-[20px] bg-[var(--surface-raised)]">
               <div className="flex items-center gap-2 flex-wrap">
                 <span className="text-[10px] font-bold text-muted uppercase tracking-wider">
                   {t("cutting.masterPlateFormat")}:
@@ -808,7 +808,7 @@ export function ProjectCutting({ project, compact }: ProjectCuttingProps) {
                 <button
                   type="button"
                   onClick={handlePrintCutSheet}
-                  className="h-7 px-3 rounded-lg text-xs font-semibold border border-[var(--border-faint)] bg-[var(--surface)] hover:bg-[var(--surface-raised)] text-foreground flex items-center gap-1.5 cursor-pointer ml-auto"
+                  className="h-7 px-3 rounded-lg text-xs font-semibold bg-[var(--surface-inset)] hover:bg-[var(--border)] text-foreground flex items-center gap-1.5 cursor-pointer ml-auto"
                 >
                   <DeskIcon name="share" />
                   <span>{t("cutting.printSheet")}</span>

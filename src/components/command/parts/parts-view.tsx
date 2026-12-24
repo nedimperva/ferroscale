@@ -291,7 +291,7 @@ export function PartsView({
           <span role="columnheader" className="w-[44px] text-right">
             {t("parts.columns.used")}
           </span>
-          <span role="columnheader" className="w-[270px]" aria-label={t("common.more")} />
+          <span role="columnheader" className="w-[270px] flex-shrink-0" aria-label={t("common.more")} />
         </div>
         {models.map((model) => (
           <PartsRow key={model.entry.id} model={model} actions={actions} />

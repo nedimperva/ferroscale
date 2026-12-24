@@ -494,6 +494,10 @@ samp {
 [class*="rounded-full"] {
   border-radius: 0;
 }
+/* Inside the two shells round means round. */
+:is(.fs-phone, .fs-desk) :is(.rounded-full, [class*="rounded-full"]) {
+  border-radius: 9999px;
+}
 
 /* ── Headings ──────────────────────────────────────────────────────────────
    The name of the thing you are looking at: a view title, a profile, a
@@ -538,6 +542,17 @@ samp {
   height: 18px;
   border: 0;
   background: var(--accent);
+}
+:is(.fs-phone, .fs-desk) .fs-range::-webkit-slider-runnable-track {
+  border-radius: 2px;
+}
+:is(.fs-phone, .fs-desk) .fs-range::-webkit-slider-thumb {
+  width: 18px;
+  border-radius: 9px;
+}
+:is(.fs-phone, .fs-desk) .fs-range::-moz-range-thumb {
+  width: 18px;
+  border-radius: 9px;
 }
 .fs-range:focus-visible::-webkit-slider-thumb {
   outline: 2px solid var(--accent);
@@ -1389,7 +1404,7 @@ html.app-ready .boot-splash {
 }
 /* Anything square that a view did not round itself: old chips, inline-styled
    buttons. */
-.fs-desk .rounded-none:not(.fs-soft-panel) {
+.fs-desk .rounded-none:not(.fs-soft-panel, .fs-sheet-panel) {
   border-radius: 10px;
 }
 .fs-desk :is(button, a):not([class*="rounded"], [class*="fs-"]) {
@@ -1432,6 +1447,12 @@ html.app-ready .boot-splash {
 /* The breakdown on the desk is one card, so its groups only need room
    between them: no rules, and the total on a tray. The trays bleed by their
    own padding, which keeps their figures in the table's columns. */
+:is(.fs-phone, .fs-desk) .fs-ledger-share {
+  border-color: transparent !important;
+}
+.fs-desk .fs-ledger-group + .fs-ledger-group {
+  margin-top: 20px;
+}
 .fs-desk .fs-ledger-group [data-row],
 .fs-desk .fs-ledger-group :is(li, li > button, [data-bom-group]) {
   border-color: transparent !important;
@@ -1441,7 +1462,7 @@ html.app-ready .boot-splash {
   padding: 13px 14px;
   border-radius: 18px;
 }
-.fs-desk .fs-ledger-group li > button {
+:is(.fs-phone, .fs-desk) .fs-ledger-group li > button {
   border-radius: 14px;
 }
 .fs-desk .fs-ledger-group li > button:hover {
@@ -1476,4 +1497,10 @@ html.app-ready .boot-splash {
 }
 .fs-calm::first-letter {
   text-transform: uppercase;
+}
+
+/* On a card in the light the tray is already dark enough, so the open tab is
+   lifted out of it instead of pressed in. */
+html:not(.dark) .fs-desk :is(.fs-pal-card, .fs-pal-group) :is(.fs-seg, .fs-ledger-tabs) > button:is([aria-selected="true"], [aria-pressed="true"], [aria-checked="true"]) {
+  background: var(--surface-raised);
 }

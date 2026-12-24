@@ -489,7 +489,7 @@ export function PartsRow({ model, actions }: { model: SavedCardModel; actions: P
       <span role="cell" className="w-[44px] flex-shrink-0 text-right font-mono text-[14px] text-muted">
         {t("parts.usedTimes", { count: entry.useCount })}
       </span>
-      <div role="cell" className="flex flex-shrink-0 items-center gap-1.5">
+      <div role="cell" className="flex w-[270px] flex-shrink-0 items-center justify-end gap-1.5">
         <button
           type="button"
           onClick={() => actions.onPick(entry)}
