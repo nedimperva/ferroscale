@@ -627,6 +627,14 @@ samp {
     display: none !important;
   }
 
+  /* An icon added with the old "black-translucent" style opens one status bar
+     short, and iOS paints nothing under a page that ends there. A page that
+     asks for the missing height makes it lay out the full screen. This is a
+     plain 100% wherever the top inset is 0. */
+  html {
+    min-height: min(100lvh, calc(100% + env(safe-area-inset-top, 0px)));
+  }
+
   /* A bit more padding at the top for the status bar area */
   body {
     padding-top: env(safe-area-inset-top);
@@ -1077,45 +1085,47 @@ html.app-ready .boot-splash {
    On the phone every surface is a soft card on a flat ground: no hairline
    boxes, no double rules, no tracked capitals. The shell carries `fs-phone`,
    so the sheets it opens (projects, customers, parts, settings, the cut plan)
-   take the same shapes without each of them knowing about it. Unlayered on
-   purpose: these beat the utilities they soften. */
-.fs-phone {
+   take the same shapes without each of them knowing about it. The desk's
+   shell carries `fs-desk` and shares most of these rules; what differs there
+   is under "The desk's layers". Unlayered on purpose: these beat the
+   utilities they soften. */
+:is(.fs-phone, .fs-desk) {
   --surface: #f2f2f4;
 }
-.dark .fs-phone,
-.fs-phone.dark {
+.dark :is(.fs-phone, .fs-desk),
+:is(.fs-phone, .fs-desk).dark {
   --surface: #0b0c0e;
 }
-.fs-phone .fs-pal-card {
+:is(.fs-phone, .fs-desk) .fs-pal-card {
   border-color: transparent;
   border-radius: 26px;
 }
-.fs-phone .fs-pal-group {
+:is(.fs-phone, .fs-desk) .fs-pal-group {
   border-color: transparent;
   border-radius: 24px;
 }
-.fs-phone .fs-pal-tile {
+:is(.fs-phone, .fs-desk) .fs-pal-tile {
   border-radius: 14px;
 }
-.fs-phone .fs-pal-control {
+:is(.fs-phone, .fs-desk) .fs-pal-control {
   border-radius: 16px;
 }
-.fs-phone :is(.rounded-chip, .rounded-button, .rounded-md, .rounded-lg, .rounded-xl) {
+:is(.fs-phone, .fs-desk) :is(.rounded-chip, .rounded-button, .rounded-md, .rounded-lg, .rounded-xl) {
   border-radius: 14px;
 }
-.fs-phone :is(.rounded-2xl, .rounded-panel, .rounded-panel-lg) {
+:is(.fs-phone, .fs-desk) :is(.rounded-2xl, .rounded-panel, .rounded-panel-lg) {
   border-radius: 22px;
 }
-.fs-phone :is(select, textarea, input):not([type="checkbox"], [type="range"], .fs-bare-input) {
+:is(.fs-phone, .fs-desk) :is(select, textarea, input):not([type="checkbox"], [type="range"], .fs-bare-input) {
   border-radius: 12px;
 }
 /* Labels are words, not tracked capitals, and nothing is set under 13px. */
-.fs-phone :is(.fs-track-label, .font-mono.uppercase) {
+:is(.fs-phone, .fs-desk) :is(.fs-track-label, .font-mono.uppercase) {
   text-transform: none;
   letter-spacing: 0 !important;
   font-weight: 500;
 }
-.fs-phone :is([class*="text-[9px]"], [class*="text-[9.5px]"], [class*="text-[10px]"], [class*="text-[10.5px]"], [class*="text-[11px]"], [class*="text-[11.5px]"]) {
+:is(.fs-phone, .fs-desk) :is([class*="text-[9px]"], [class*="text-[9.5px]"], [class*="text-[10px]"], [class*="text-[10.5px]"], [class*="text-[11px]"], [class*="text-[11.5px]"]) {
   font-size: 13px;
   line-height: 1.35;
 }
@@ -1124,7 +1134,7 @@ html.app-ready .boot-splash {
   line-height: 1.35;
 }
 /* The small notes on an answer (stock, target, VAT). */
-.fs-phone .font-sans.uppercase {
+:is(.fs-phone, .fs-desk) .font-sans.uppercase {
   padding: 4px 9px;
   border-radius: 9px;
   text-transform: none;
@@ -1148,7 +1158,7 @@ html.app-ready .boot-splash {
 /* The breakdown: each group is a card, its total a filled row at the foot
    instead of a double rule. The rules it replaces are inline styles, shared
    with the desk's ledger, hence the !important. */
-.fs-phone .fs-ledger-head {
+:is(.fs-phone, .fs-desk) .fs-ledger-head {
   padding-bottom: 0;
   border: 0 !important;
 }
@@ -1160,15 +1170,15 @@ html.app-ready .boot-splash {
 .fs-phone .fs-ledger-group + .fs-ledger-group {
   margin-top: 10px;
 }
-.fs-phone .fs-ledger-cap {
+:is(.fs-phone, .fs-desk) .fs-ledger-cap {
   padding-top: 0;
   border: 0 !important;
 }
-.fs-phone .fs-ledger-title {
+:is(.fs-phone, .fs-desk) .fs-ledger-title {
   font-size: 17px !important;
   font-weight: 600 !important;
 }
-.fs-phone .fs-ledger-total {
+:is(.fs-phone, .fs-desk) .fs-ledger-total {
   margin: 6px -8px 0;
   padding: 12px 10px;
   border: 0 !important;
@@ -1178,72 +1188,72 @@ html.app-ready .boot-splash {
 .fs-phone .fs-ledger-group > :last-child {
   border-bottom: 0 !important;
 }
-.fs-phone .fs-ledger-tabs {
+:is(.fs-phone, .fs-desk) .fs-ledger-tabs {
   gap: 2px;
   padding: 3px;
   border: 0 !important;
   border-radius: 18px;
   background: var(--surface-raised);
 }
-.fs-phone .fs-ledger-tabs > button {
+:is(.fs-phone, .fs-desk) .fs-ledger-tabs > button {
   border-radius: 15px;
   font-size: 14px;
   box-shadow: none !important;
 }
-.fs-phone .fs-ledger-tabs > button[aria-pressed="true"] {
+:is(.fs-phone, .fs-desk) .fs-ledger-tabs > button[aria-pressed="true"] {
   background: var(--border);
 }
-.fs-phone .fs-ledger-cut {
+:is(.fs-phone, .fs-desk) .fs-ledger-cut {
   min-height: 44px;
   border-color: transparent !important;
   border-radius: 14px;
   background: var(--surface-raised);
 }
-.fs-phone .fs-ledger-cut[aria-pressed="true"] {
+:is(.fs-phone, .fs-desk) .fs-ledger-cut[aria-pressed="true"] {
   background: var(--border) !important;
 }
 /* The cut plan's and the order's own panels. */
-.fs-phone .fs-soft-panel {
+:is(.fs-phone, .fs-desk) .fs-soft-panel {
   border: 0 !important;
   border-radius: 20px;
   background: var(--surface-raised) !important;
 }
-.fs-phone .fs-quote-lines {
+:is(.fs-phone, .fs-desk) .fs-quote-lines {
   border: 0 !important;
 }
-.fs-phone [data-project-quote] button {
+:is(.fs-phone, .fs-desk) [data-project-quote] button {
   border-radius: 12px;
 }
 
 /* Every line by day, and the lines weighed most often. */
-.fs-phone .fs-day {
+:is(.fs-phone, .fs-desk) .fs-day {
   padding: 10px 16px 6px;
   border-radius: 24px;
   background: var(--surface-raised);
 }
-.fs-phone .fs-day-head {
+:is(.fs-phone, .fs-desk) .fs-day-head {
   border: 0 !important;
 }
-.fs-phone .fs-day-head h3 {
+:is(.fs-phone, .fs-desk) .fs-day-head h3 {
   color: var(--foreground);
   font-size: 17px !important;
   font-weight: 600;
 }
-.fs-phone .fs-day > :last-child {
+:is(.fs-phone, .fs-desk) .fs-day > :last-child {
   border: 0 !important;
 }
-.fs-phone .fs-day-row button {
+:is(.fs-phone, .fs-desk) .fs-day-row button {
   min-height: 32px;
   border-radius: 10px;
 }
-.fs-phone .fs-often {
+:is(.fs-phone, .fs-desk) .fs-often {
   border: 0 !important;
   border-radius: 20px;
   background: var(--surface-raised) !important;
 }
 
 /* Compare, docked under the breakdown. */
-.fs-phone [data-testid="compare-dock"] button {
+:is(.fs-phone, .fs-desk) [data-testid="compare-dock"] button {
   align-items: center;
   min-width: 36px;
   min-height: 36px;
@@ -1291,14 +1301,29 @@ html.app-ready .boot-splash {
   white-space: nowrap;
   cursor: pointer;
 }
-.fs-seg > button:is([aria-selected="true"], [aria-pressed="true"]) {
+.fs-seg > button:is([aria-selected="true"], [aria-pressed="true"], [aria-checked="true"]) {
   background: var(--border);
   color: var(--foreground);
   font-weight: 600;
 }
 
+/* The one search field. */
+.fs-search {
+  border-radius: 17px;
+  background: var(--surface-raised);
+}
+.fs-search:focus-within {
+  box-shadow: 0 0 0 2px var(--focus-ring);
+}
+.fs-search input:focus-visible {
+  outline: none;
+}
+.fs-desk :is(.fs-pal-card, .fs-pal-group) .fs-search {
+  background: var(--surface-inset);
+}
+
 /* A filter that says what it is set to: a native select dressed as a pill. */
-.fs-phone .fs-pill {
+:is(.fs-phone, .fs-desk) .fs-pill {
   display: inline-flex;
   flex: none;
   align-items: center;
@@ -1314,12 +1339,12 @@ html.app-ready .boot-splash {
   white-space: nowrap;
   cursor: pointer;
 }
-.fs-phone .fs-pill[aria-pressed="true"] {
+:is(.fs-phone, .fs-desk) .fs-pill:is([aria-pressed="true"], [aria-checked="true"]) {
   background: var(--action);
   color: var(--action-contrast);
   font-weight: 600;
 }
-.fs-phone select.fs-pill {
+:is(.fs-phone, .fs-desk) select.fs-pill {
   -webkit-appearance: none;
   appearance: none;
   max-width: 190px;
@@ -1335,7 +1360,120 @@ html.app-ready .boot-splash {
   background-size: 5px 5px;
   background-repeat: no-repeat;
 }
-.fs-phone .fs-mix {
+:is(.fs-phone, .fs-desk) .fs-mix {
   overflow: hidden;
   border-radius: 4px;
+}
+
+/* ── The desk's layers ──
+   The same soft cards with a mouse in hand: controls are 40px, type is a
+   step smaller than on the phone, and the whole window is a ground that the
+   rail and the view's cards sit on. */
+.fs-desk :is([class*="text-[12px]"], [class*="text-[12.5px]"], .text-xs) {
+  font-size: 13px;
+  line-height: 1.35;
+}
+.fs-desk .fs-pill {
+  height: 40px;
+  font-size: 14px;
+}
+.fs-desk .fs-pill:hover:not([aria-pressed="true"], [aria-checked="true"]) {
+  color: var(--foreground);
+}
+.fs-desk .fs-seg {
+  padding: 4px;
+}
+.fs-desk .fs-seg > button {
+  min-height: 36px;
+  padding: 0 14px;
+}
+/* Anything square that a view did not round itself: old chips, inline-styled
+   buttons. */
+.fs-desk .rounded-none:not(.fs-soft-panel) {
+  border-radius: 10px;
+}
+.fs-desk :is(button, a):not([class*="rounded"], [class*="fs-"]) {
+  border-radius: 10px;
+}
+.fs-desk .fs-sheet-panel {
+  border: 0;
+  border-radius: 28px;
+}
+.fs-desk .fs-sheet-head {
+  background: transparent;
+  border-bottom-color: transparent;
+}
+.fs-desk .fs-sheet-title {
+  font-size: 18px;
+  font-weight: 600;
+}
+/* A tray or a pill that stands on a card needs the darker ground. */
+.fs-desk :is(.fs-pal-card, .fs-pal-group) :is(.fs-seg, .fs-pill:not([aria-pressed="true"], [aria-checked="true"])) {
+  background-color: var(--surface-inset);
+}
+.fs-desk input[type="checkbox"] {
+  width: 17px;
+  height: 17px;
+}
+/* Boxes shared with the phone lose their outline on a card, and its fields
+   are filled instead of ruled. */
+.fs-desk .fs-pal-card .rounded-2xl {
+  border-color: transparent;
+}
+.fs-desk :is(.fs-pal-card, .fs-pal-group) :is(input, select, textarea).rounded-none {
+  border-color: transparent;
+  background-color: var(--surface-inset);
+}
+.fs-desk .uppercase:is([class*="text-[10px]"], [class*="text-[10.5px]"]) {
+  text-transform: none;
+  letter-spacing: 0 !important;
+}
+
+/* The breakdown on the desk is one card, so its groups only need room
+   between them: no rules, and the total on a tray. The trays bleed by their
+   own padding, which keeps their figures in the table's columns. */
+.fs-desk .fs-ledger-group [data-row],
+.fs-desk .fs-ledger-group :is(li, li > button, [data-bom-group]) {
+  border-color: transparent !important;
+}
+.fs-desk .fs-ledger-total {
+  margin: 4px -14px 0;
+  padding: 13px 14px;
+  border-radius: 18px;
+}
+.fs-desk .fs-ledger-group li > button {
+  border-radius: 14px;
+}
+.fs-desk .fs-ledger-group li > button:hover {
+  background: var(--surface-inset) !important;
+}
+.fs-desk .fs-ledger-tabs,
+.fs-desk .fs-ledger-cut {
+  background: var(--surface-inset);
+}
+.fs-desk .fs-draft-mat {
+  border-color: transparent !important;
+  border-radius: 22px;
+  background-color: var(--surface-inset);
+  background-image: none;
+}
+.fs-desk .fs-nearby {
+  padding: 11px 14px !important;
+  border-color: transparent !important;
+  background: var(--surface-inset) !important;
+}
+.fs-desk [data-testid="compare-dock"] button:not([aria-pressed="true"]) {
+  background: var(--surface-raised) !important;
+}
+.fs-desk [data-testid="compare-dock"] article button {
+  background: var(--surface-inset) !important;
+}
+
+/* A word stored in capitals, said calmly. */
+.fs-calm {
+  display: inline-block;
+  text-transform: lowercase;
+}
+.fs-calm::first-letter {
+  text-transform: uppercase;
 }

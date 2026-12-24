@@ -187,10 +187,10 @@ export function CommandDesktop(props: CommandDesktopProps) {
   };
 
   return (
-    /* Rail beside the workspace, not a bar above it: navigation costs 56px of
-       width, which the calculator has, instead of a band of height, which is
-       what the answer needs. */
-    <div className="flex flex-1 min-w-0 min-h-0 overflow-hidden">
+    /* Rail beside the workspace, not a bar above it: navigation costs width,
+       which the calculator has, instead of a band of height, which is what
+       the answer needs. */
+    <div className="flex flex-1 min-w-0 min-h-0 gap-3 overflow-hidden p-3">
       <DeskRail
         view={view}
         setView={setView}
@@ -199,7 +199,7 @@ export function CommandDesktop(props: CommandDesktopProps) {
         onToggleTheme={props.onToggleTheme}
       />
       {/* Keyed by view so switching tabs cross-fades instead of snapping. */}
-      <div key={view} className="fs-fade flex flex-1 min-w-0 min-h-0 flex-col">
+      <div key={view} className="fs-fade flex flex-1 min-w-0 min-h-0 flex-col gap-3">
       {view === "calc" && (
         <DeskCalcView {...props} inputRef={inputRef} />
       )}

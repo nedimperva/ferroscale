@@ -133,7 +133,7 @@ const SPLIT_COLORS = {
 } as const;
 
 /** Where the net price goes: steel, work, the rest, and what is added on top. */
-function CostSplit({ summary }: { summary: ProjectSummary }) {
+export function CostSplit({ summary }: { summary: ProjectSummary }) {
   const t = useTranslations("command");
   const parts = [
     { id: "material" as const, label: t("projects.peek.material"), amount: summary.totalCost },

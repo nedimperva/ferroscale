@@ -204,7 +204,7 @@ test.describe("Session", () => {
       await page.keyboard.press("Enter");
     }
 
-    await page.getByRole("button", { name: "SAVE AS PROJECT" }).click();
+    await page.getByRole("button", { name: "Save as project" }).click();
     await expect(page.getByText(/lines saved to Session/)).toBeVisible();
 
     await page.getByRole("button", { name: /^Projects\s*1$/ }).click();
@@ -238,9 +238,9 @@ test.describe("Session", () => {
       document.documentElement.classList.contains("app-ready"),
     );
     // The running total covers today alone.
-    await expect(page.getByText("1 ITEM · RUNNING TOTAL")).toBeVisible();
+    await expect(page.getByText("1 item · running total")).toBeVisible();
 
-    await page.getByRole("button", { name: "YOUR LINES" }).click();
+    await page.getByRole("button", { name: "Your lines" }).click();
     const often = page.getByRole("region", { name: "Often" });
     await expect(often).toContainText("upn100 3m x4");
     await expect(often).toContainText("×3");
@@ -304,7 +304,7 @@ test.describe("Session", () => {
       await page.waitForFunction(() =>
         document.documentElement.classList.contains("app-ready"),
       );
-      await page.getByRole("button", { name: "YOUR LINES", exact: true }).click();
+      await page.getByRole("button", { name: "Your lines", exact: true }).click();
       await expect(page.getByRole("region", { name: "This week" })).toContainText("upn100 3m x4");
     });
 
@@ -512,9 +512,7 @@ test.describe("Assemblies", () => {
     // The row is now an assembly: two parts, summed. Parts and assemblies share
     // one list, so it gains a badge where it sits rather than moving tabs.
     await expect(page.getByText("assembly · 2 parts")).toBeVisible();
-    await page.getByRole("button", { name: "Card view" }).click();
-    await page.getByRole("button", { name: "Show details" }).click();
-    // The parts list is open: each part can be taken back out of the assembly.
+    // The entry is open beside the tiles: each part can be taken back out.
     await expect(page.getByRole("button", { name: /from this assembly$/ })).toHaveCount(2);
     await expect(page.getByText("SHS 40×40×3").first()).toBeVisible();
     // 238.7 kg + 132.14 kg (SHS 40×40×3 at 3.30 kg/m, EN 10219-2 corners) = 370.84 kg
@@ -591,7 +589,7 @@ test.describe("Printable quote", () => {
       await typeQuery(page, query);
       await page.keyboard.press("Enter");
     }
-    await page.getByRole("button", { name: "SAVE AS PROJECT" }).click();
+    await page.getByRole("button", { name: "Save as project" }).click();
 
     await openSettings(page);
     await page.getByLabel("Margin", { exact: true }).fill("15");

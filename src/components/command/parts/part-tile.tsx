@@ -6,7 +6,7 @@ import { fsWeight, fsWeightUnit } from "@ferroscale/metal-core";
 import { isAssemblyEntry } from "@/hooks/useSaved";
 import { DeskIcon } from "../desktop/desk-atoms";
 import { RowMenu } from "../row-menu";
-import { PinIcon } from "../saved/saved-card";
+import { PinIcon } from "../saved/pin-icon";
 import type { SavedCardModel } from "../saved/saved-model";
 import { SteelBars } from "../steel-bar";
 import type { PartsActions } from "./parts-view";
@@ -46,7 +46,7 @@ export function PartTile({ model, actions }: { model: SavedCardModel; actions: P
           <SteelBars inputs={inputs} width={108} height={70} align="start" />
           {entry.pinned && (
             <span className="flex-shrink-0 self-start" style={{ color: "var(--accent)" }}>
-              <PinIcon filled />
+              <PinIcon filled size={14} />
             </span>
           )}
         </span>

@@ -71,7 +71,21 @@ describe("CustomersView", () => {
     expect(rows.map((r) => r.querySelector("span span")?.textContent)).toEqual(["Bosna Steel", "Marko Group"]);
     expect(within(rows[1]).getByText("2 jobs")).toBeTruthy();
     expect(within(rows[1]).getByText("1 open")).toBeTruthy();
-    expect(screen.getByText("Select a customer or add a new one.")).toBeTruthy();
+  });
+
+  it("shows a customer's jobs in their row, open ones first, and opens one from there", async () => {
+    const { user, onOpenProject } = setup();
+    const row = screen.getAllByRole("listitem")[1];
+    const tiles = within(row).getAllByRole("button", { name: /^Open / });
+    expect(tiles.map((b) => b.getAttribute("aria-label"))).toEqual(["Open Balustrade", "Open Stair treads"]);
+    await user.click(tiles[0]);
+    expect(onOpenProject).toHaveBeenCalledWith("p1");
+  });
+
+  it("starts a project for the customer in the row", async () => {
+    const { user, actions } = setup();
+    await user.click(screen.getByRole("button", { name: "New project for Bosna Steel" }));
+    expect(actions.onNewProject).toHaveBeenCalledWith("c2");
   });
 
   it("switches to archived customers", async () => {
@@ -106,6 +120,7 @@ describe("CustomersView", () => {
     expect((blocked as HTMLButtonElement).disabled).toBe(true);
     expect(screen.getByText("Has 2 jobs. Archive instead.")).toBeTruthy();
 
+    await user.click(screen.getByRole("button", { name: "All customers" }));
     await user.click(screen.getByText("Bosna Steel"));
     await user.click(screen.getByRole("button", { name: "Delete customer" }));
     expect(actions.onDelete).toHaveBeenCalledWith("c2");

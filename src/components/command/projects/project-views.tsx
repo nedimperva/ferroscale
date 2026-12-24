@@ -1,24 +1,24 @@
 "use client";
 
-import { useMemo, useState, type CSSProperties } from "react";
+import { useMemo, useState } from "react";
 import { useTranslations } from "next-intl";
 import { fsMoney, fsWeight, fsWeightUnit } from "@ferroscale/metal-core";
 import type { Project, ProjectStatus } from "@/hooks/useProjects";
 import { isClosedProject } from "@/hooks/useProjects";
-import { getDueDateUrgency, type ProjectAttention } from "@/lib/projects/query";
+import { getDueDateUrgency } from "@/lib/projects/query";
 import { computeProjectProcurementSummary } from "@/lib/projects/cutting";
 import { quoteLineName } from "@/lib/projects/rate-card";
 import { RowMenu } from "../row-menu";
-import { EmptyState } from "../empty-state";
-import { formatRelativeTime, projectMix, projectSummary, type ProjectSummary } from "./project-model";
+import { SteelBars } from "../steel-bar";
+import { formatRelativeTime, projectMix, projectSections, projectSummary, type ProjectSummary } from "./project-model";
 import type { ProjectActions } from "./project-actions";
-import { ClientLink } from "../customers/client-link";
 
 /**
- * The three ways the wide workspace can lay the same list out: cards (what a
- * job is made of), a board (where it stands) and a list with a quote peek
- * (what it adds up to). All three read one `ProjectSummary` per project and
- * share one menu, so a number means the same thing in each.
+ * Two of the three ways the wide workspace can lay the same list out: cards
+ * (what a job is made of) and a board (where it stands). The third, the list
+ * with its quote beside it, is in project-desk.tsx. All three read one
+ * `ProjectSummary` per project and share one menu, so a number means the same
+ * thing in each.
  */
 
 /** The columns of an active board, left to right: a job's life in order. */
@@ -37,11 +37,11 @@ const MIX_COLORS = ["var(--foreground)", "var(--foreground-secondary)", "var(--b
 
 type CommandT = ReturnType<typeof useTranslations>;
 
-function money(s: ProjectSummary, n: number): string {
+export function money(s: ProjectSummary, n: number): string {
   return `${s.currencySymbol} ${fsMoney(n)}`;
 }
 
-function weightText(s: ProjectSummary): string {
+export function weightText(s: ProjectSummary): string {
   return s.isEmpty ? "—" : `${fsWeight(s.totalWeightKg)} ${fsWeightUnit()}`;
 }
 
@@ -78,15 +78,15 @@ export function ProjectMenu({
   onOpen: () => void;
   /** Board only: the keyboard route for what dragging does. */
   moveTo?: ProjectStatus[];
-  /** The phone: its larger menu, on a trigger with no fill. */
+  /** On a card: a trigger with no fill. */
   bare?: boolean;
 }) {
   const t = useTranslations("command");
   return (
     <RowMenu
-      soft={bare}
+      soft
       bare={bare}
-      size={bare ? 40 : undefined}
+      size={40}
       ariaLabel={project.name}
       items={[
         { id: "open", label: t("common.open"), onSelect: onOpen },
@@ -130,7 +130,7 @@ export function MixBar({ project, height, showLabels }: { project: Project; heig
         ))}
       </div>
       {showLabels && (
-        <div className="flex flex-wrap font-mono text-[10px] text-muted" style={{ gap: 10, marginTop: 5 }}>
+        <div className="mt-2 flex flex-wrap gap-x-3.5 gap-y-0.5 text-[13px] text-muted">
           {mix.map((m) => (
             <span key={m.label}>
               {m.label} {m.pct}%
@@ -145,27 +145,21 @@ export function MixBar({ project, height, showLabels }: { project: Project; heig
 function Stat({ label, value, color }: { label: string; value: string; color?: string }) {
   return (
     <div className="min-w-0">
-      <div className="font-mono text-[9px] text-muted uppercase" style={{ letterSpacing: 1.4 }}>
-        {label}
-      </div>
-      <div className="font-mono text-[12px] truncate" style={{ color: color ?? "var(--foreground)" }}>
+      <div className="truncate text-[13px] text-muted">{label}</div>
+      <div className="truncate font-mono text-[14px] font-medium" style={{ color: color ?? "var(--foreground)" }}>
         {value}
       </div>
     </div>
   );
 }
 
-function StatusTag({ status }: { status: ProjectStatus }) {
+/** Where a job stands, in a quiet pill. */
+export function StatusTag({ status }: { status: ProjectStatus }) {
   const t = useTranslations("command");
   return (
     <span
-      className="font-mono text-[10px] uppercase"
-      style={{
-        letterSpacing: 1,
-        border: "1px solid var(--border-faint)",
-        background: "var(--surface-inset)",
-        padding: "1px 6px",
-      }}
+      className="inline-flex h-8 flex-shrink-0 items-center rounded-full px-3.5 text-[14px] font-medium whitespace-nowrap text-foreground"
+      style={{ background: "var(--surface-inset)" }}
     >
       {t(`projects.status.${status}`)}
     </span>
@@ -183,17 +177,15 @@ function marginColor(s: ProjectSummary): string {
   return s.marginPercent <= 0 ? "var(--muted)" : "var(--foreground)";
 }
 
-const selectBox = "accent-[var(--accent)] cursor-pointer";
+export const selectBox = "accent-[var(--accent)] cursor-pointer";
 
-/** One ruled line of a card's cost build-up: a label on the left, a figure on the right. */
-function CostLine({ label, value }: { label: string; value: string }) {
+/** One line of a cost build-up: what, how much of it, and the figure. */
+export function CostLine({ label, hint, value }: { label: string; hint?: string; value: string }) {
   return (
-    <div
-      className="flex justify-between text-[12px]"
-      style={{ padding: "5px 0", borderBottom: "1px solid var(--border-faint)" }}
-    >
-      <span className="text-foreground-secondary truncate">{label}</span>
-      <span className="font-mono whitespace-nowrap">{value}</span>
+    <div className="flex items-baseline gap-3 py-1.5 text-[15px]">
+      <span className="min-w-0 truncate text-foreground-secondary">{label}</span>
+      {hint && <span className="truncate text-[14px] text-muted">{hint}</span>}
+      <span className="ml-auto font-mono font-medium whitespace-nowrap">{value}</span>
     </div>
   );
 }
@@ -224,56 +216,55 @@ function ProjectCard({
   // plates to cut has one.
   const yieldPercent = useMemo(() => computeProjectProcurementSummary(project).globalYieldPercent, [project]);
   const belowDefault = !s.isEmpty && project.marginPercent !== undefined && project.marginPercent < marginPercent;
-  // The checkbox and menu stay out of the way until the card is in play.
-  const reveal = `transition-opacity ${selected ? "opacity-100" : "opacity-0"} group-hover:opacity-100 group-focus-within:opacity-100`;
+  const sections = useMemo(() => projectSections(project), [project]);
+  // The checkbox stays out of the way until the card is in play.
+  const reveal = `transition-opacity ${selected ? "opacity-100" : "opacity-0"} group-hover:opacity-100 focus-visible:opacity-100`;
   return (
-    <div
-      className="group flex flex-col"
-      style={{
-        background: selected ? "var(--accent-surface)" : "var(--surface)",
-        border: "1px solid var(--border-faint)",
-        borderTop: due.flag ? "2px solid var(--accent)" : "1px solid var(--border)",
-        padding: "18px 18px 14px",
-      }}
+    <article
+      className="fs-pal-card group relative flex flex-col p-5"
+      style={selected ? { boxShadow: "inset 0 0 0 2px var(--accent)" } : undefined}
     >
-      <div className="flex items-start gap-2">
+      <div className="flex items-start gap-1.5">
+        <div className="flex h-[74px] min-w-0 flex-1 items-end overflow-hidden">
+          <SteelBars inputs={sections} width={220} height={74} align="start" className="max-w-full" />
+        </div>
         <input
           type="checkbox"
           checked={selected}
           onChange={onToggleSelect}
-          className={`${selectBox} ${reveal} mt-2`}
-          aria-label={`Select ${project.name}`}
+          className={`${selectBox} ${reveal} mt-3 mr-1.5`}
+          aria-label={t("projects.selectAria", { name: project.name })}
         />
-        <button
-          type="button"
-          onClick={onOpen}
-          aria-label={t("projects.openAria", { name: project.name })}
-          className="flex-1 min-w-0 border-0 bg-transparent p-0 text-left cursor-pointer"
-        >
-          <span className="flex items-baseline justify-between gap-2.5">
-            <span className="fs-title text-[23px] leading-[1.15] truncate">{project.name}</span>
-            <span className="font-mono text-[18px] font-medium whitespace-nowrap" style={{ color: "var(--accent)" }}>
-              {s.isEmpty ? "—" : money(s, s.quotedTotal)}
-            </span>
-          </span>
-          <span className="flex items-center gap-2 mt-1 text-[12px] text-foreground-secondary">
-            <span className="truncate">{project.client || "—"}</span>
-            <StatusTag status={s.status} />
-          </span>
-        </button>
-        <div className={reveal}>
-          <ProjectMenu project={project} summary={s} actions={actions} onOpen={onOpen} />
+        <StatusTag status={s.status} />
+        <div className="-mt-1 -mr-2.5">
+          <ProjectMenu bare project={project} summary={s} actions={actions} onOpen={onOpen} />
         </div>
       </div>
+      <button
+        type="button"
+        onClick={onOpen}
+        aria-label={t("projects.openAria", { name: project.name })}
+        className="mt-3 w-full min-w-0 rounded-lg border-0 bg-transparent p-0 text-left cursor-pointer"
+      >
+        <span className="block truncate text-[20px] leading-[1.25] font-semibold">{project.name}</span>
+        <span className="block truncate text-[15px] text-muted">
+          {[
+            project.client?.trim() || t("projects.unassigned"),
+            project.category ? t(`projects.categories.${project.category}`) : null,
+          ]
+            .filter(Boolean)
+            .join(" · ")}
+        </span>
+        <span className="mt-2.5 block font-mono text-[26px] leading-none font-semibold" style={{ color: "var(--accent)" }}>
+          {s.isEmpty ? "—" : money(s, s.quotedTotal)}
+        </span>
+      </button>
 
-      <div style={{ marginTop: 12 }}>
-        <MixBar project={project} height={14} showLabels />
+      <div className="mt-3.5">
+        <MixBar project={project} height={8} showLabels />
       </div>
 
-      <div
-        className="grid grid-cols-4"
-        style={{ gap: 6, borderTop: "1px solid var(--border-faint)", marginTop: 12, paddingTop: 9 }}
-      >
+      <div className="mt-3.5 grid grid-cols-4 gap-2 rounded-2xl px-3 py-2.5" style={{ background: "var(--surface-inset)" }}>
         <Stat label={t("projects.stats.weight")} value={weightText(s)} />
         <Stat
           label={t("projects.stats.margin")}
@@ -285,7 +276,7 @@ function ProjectCard({
       </div>
 
       {!s.isEmpty && (
-        <div style={{ marginTop: 12, borderTop: "1px solid var(--border-faint)" }}>
+        <div className="mt-2.5">
           <CostLine label={t("projects.peek.material")} value={money(s, s.materialQuotedTotal)} />
           {s.hasLabor && (
             <CostLine label={t("projects.peek.labour", { hours: s.laborHours })} value={money(s, s.laborCost)} />
@@ -293,11 +284,7 @@ function ProjectCard({
           {s.price.lines
             .filter((row) => row.line.unit !== "h" && row.amount !== 0)
             .map((row) => (
-              <CostLine
-                key={row.line.id}
-                label={quoteLineName(row.line, t)}
-                value={money(s, row.amount)}
-              />
+              <CostLine key={row.line.id} label={quoteLineName(row.line, t)} value={money(s, row.amount)} />
             ))}
           {s.hasPainting && <CostLine label={t("projects.peek.paint")} value={money(s, s.paintingCost)} />}
           {belowDefault && (
@@ -309,12 +296,12 @@ function ProjectCard({
         </div>
       )}
 
-      <div className="font-mono text-[11px] text-muted-faint mt-auto" style={{ paddingTop: 10 }}>
+      <div className="mt-auto pt-2.5 text-[14px] text-muted">
         {s.isEmpty
           ? t("projects.emptyRow")
-          : `${t("projects.peek.items", { count: s.itemCount })} · ${t("projects.updatedAgo", { ago: formatRelativeTime(project.updatedAt, t) })}`}
+          : `${t("projects.itemCount", { count: s.itemCount })} · ${t("projects.updatedAgo", { ago: formatRelativeTime(project.updatedAt, t) })}`}
       </div>
-    </div>
+    </article>
   );
 }
 
@@ -327,10 +314,7 @@ export function ProjectCards(props: {
   onToggleSelect: (id: string) => void;
 }) {
   return (
-    <div
-      className="grid"
-      style={{ gridTemplateColumns: "repeat(auto-fill, minmax(400px, 1fr))", gap: 20, padding: "8px 0 4px" }}
-    >
+    <div className="grid gap-3" style={{ gridTemplateColumns: "repeat(auto-fill, minmax(min(360px, 100%), 1fr))" }}>
       {props.projects.map((project) => (
         <ProjectCard
           key={project.id}
@@ -372,38 +356,32 @@ function BoardCard({
         e.dataTransfer.setData("text/plain", project.id);
         e.dataTransfer.effectAllowed = "move";
       }}
-      style={{
-        background: "var(--surface)",
-        border: "1px solid var(--border-faint)",
-        borderTop: due.flag ? "2px solid var(--accent)" : "1px solid var(--border)",
-        padding: "11px 12px 10px",
-        cursor: "grab",
-      }}
+      className="fs-pal-card cursor-grab p-4"
+      style={{ borderRadius: 20 }}
     >
       <div className="flex items-start gap-1">
         <button
           type="button"
           onClick={onOpen}
           aria-label={t("projects.openAria", { name: project.name })}
-          className="flex-1 min-w-0 border-0 bg-transparent p-0 text-left cursor-pointer"
+          className="min-w-0 flex-1 rounded-lg border-0 bg-transparent p-0 text-left cursor-pointer"
         >
-          <span className="flex items-baseline justify-between gap-2">
-            <span className="fs-title text-[16px] leading-[1.15] truncate">{project.name}</span>
-            <span className="font-mono text-[13px] font-medium whitespace-nowrap" style={{ color: "var(--accent)" }}>
-              {s.isEmpty ? "—" : money(s, s.quotedTotal)}
-            </span>
+          <span className="block truncate text-[17px] leading-[1.25] font-semibold">{project.name}</span>
+          <span className="block truncate text-[14px] text-muted">
+            {project.client?.trim() || t("projects.unassigned")}
           </span>
-          <span className="block text-[12px] text-foreground-secondary truncate" style={{ margin: "2px 0 10px" }}>
-            {project.client || "—"}
+          <span className="mt-1.5 block font-mono text-[17px] font-semibold whitespace-nowrap" style={{ color: "var(--accent)" }}>
+            {s.isEmpty ? "—" : money(s, s.quotedTotal)}
           </span>
         </button>
-        <ProjectMenu project={project} summary={s} actions={actions} onOpen={onOpen} moveTo={moveTo} />
+        <div className="-mt-2 -mr-2.5">
+          <ProjectMenu bare project={project} summary={s} actions={actions} onOpen={onOpen} moveTo={moveTo} />
+        </div>
       </div>
-      <MixBar project={project} height={8} />
-      <div
-        className="grid grid-cols-2"
-        style={{ gap: 6, borderTop: "1px solid var(--border-faint)", marginTop: 10, paddingTop: 8 }}
-      >
+      <div className="mt-2.5">
+        <MixBar project={project} height={6} />
+      </div>
+      <div className="mt-3 grid grid-cols-2 gap-x-2 gap-y-1.5">
         <Stat label={t("projects.stats.weight")} value={weightText(s)} />
         <Stat label={t("projects.stats.margin")} value={s.isEmpty ? "—" : `${s.marginPercent}%`} color={marginColor(s)} />
         <Stat label={t("projects.stats.items")} value={s.isEmpty ? "—" : String(s.itemCount)} />
@@ -440,10 +418,7 @@ export function ProjectBoard({
   );
 
   return (
-    <div
-      className="flex overflow-x-auto"
-      style={{ borderTop: "1px solid var(--border-faint)", marginTop: 8, minHeight: 360 }}
-    >
+    <div className="flex min-h-[360px] flex-1 gap-3 overflow-x-auto pb-1">
       {columns.map((col) => (
         <div
           key={col.status}
@@ -458,28 +433,16 @@ export function ProjectBoard({
             const id = e.dataTransfer.getData("text/plain");
             if (id) actions.onUpdateMeta(id, { status: col.status });
           }}
-          className="flex flex-col"
-          style={{
-            flex: "1 0 230px",
-            minWidth: 230,
-            borderRight: "1px solid var(--border-faint)",
-            padding: "4px 12px 12px",
-            gap: 10,
-            background: over === col.status ? "var(--accent-surface)" : "transparent",
-          }}
+          className="flex min-w-[240px] flex-[1_0_240px] flex-col gap-2 rounded-[24px] p-1.5"
+          style={{ background: over === col.status ? "var(--accent-surface)" : undefined }}
         >
-          <div
-            className="flex items-baseline justify-between"
-            style={{ borderBottom: "1px solid var(--foreground)", padding: "10px 0 8px" }}
-          >
-            <span
-              className="flex items-center gap-[7px] font-mono text-[10px] font-medium uppercase"
-              style={{ letterSpacing: 1.6 }}
-            >
-              <span aria-hidden style={{ width: 7, height: 7, background: STATUS_DOT[col.status] }} />
-              {t(`projects.status.${col.status}`)} · {col.cards.length}
+          <div className="flex items-baseline justify-between gap-2 px-2.5 py-1.5">
+            <span className="flex items-center gap-2 text-[15px] font-semibold">
+              <span aria-hidden className="h-2 w-2 rounded-full" style={{ background: STATUS_DOT[col.status] }} />
+              {t(`projects.status.${col.status}`)}
+              <span className="font-medium text-muted">{col.cards.length}</span>
             </span>
-            <span className="font-mono text-[12px] text-muted">
+            <span className="font-mono text-[14px] text-muted">
               {col.cards.length ? `${col.symbol} ${fsMoney(col.total)}` : "—"}
             </span>
           </div>
@@ -494,239 +457,6 @@ export function ProjectBoard({
           ))}
         </div>
       ))}
-    </div>
-  );
-}
-
-/* ------------------------------------------------------------------ */
-/*  List + quote peek                                                  */
-/* ------------------------------------------------------------------ */
-
-export function AttentionStrip({ attention }: { attention: ProjectAttention }) {
-  const t = useTranslations("command");
-  const cells: Array<{ n: number; label: string; color: string }> = [
-    { n: attention.overdue, label: t("projects.attention.overdue"), color: "var(--red-text)" },
-    { n: attention.dueSoon, label: t("projects.attention.dueSoon"), color: "var(--accent-text)" },
-    { n: attention.noMargin, label: t("projects.attention.noMargin"), color: "var(--red-text)" },
-    { n: attention.emptyDrafts, label: t("projects.attention.emptyDrafts"), color: "var(--foreground)" },
-  ];
-  return (
-    <div
-      className="grid grid-cols-2 sm:grid-cols-4"
-      style={{ border: "1px solid var(--border-faint)", background: "var(--surface)", marginTop: 8 }}
-    >
-      {cells.map((c, i) => (
-        <div
-          key={c.label}
-          className="flex items-baseline gap-2.5"
-          style={{ padding: "10px 16px", borderLeft: i === 0 ? undefined : "1px solid var(--border-faint)" }}
-        >
-          <span
-            className="font-mono text-[20px] font-medium"
-            style={{ color: c.n > 0 ? c.color : "var(--muted-faint)" }}
-          >
-            {c.n}
-          </span>
-          <span className="text-[12px] text-foreground-secondary leading-[1.3]">{c.label}</span>
-        </div>
-      ))}
-    </div>
-  );
-}
-
-function PeekLine({ label, value }: { label: string; value: string }) {
-  return (
-    <div
-      className="flex justify-between text-[13px]"
-      style={{ padding: "8px 0", borderBottom: "1px solid var(--border-faint)" }}
-    >
-      <span className="text-foreground-secondary">{label}</span>
-      <span className="font-mono">{value}</span>
-    </div>
-  );
-}
-
-function QuotePeek({
-  project,
-  marginPercent,
-  actions,
-  onOpen,
-}: {
-  project: Project;
-  marginPercent: number;
-  actions: ProjectActions;
-  onOpen: () => void;
-}) {
-  const t = useTranslations("command");
-  const s = projectSummary(project, marginPercent);
-  const button: CSSProperties = {
-    padding: "6px 12px",
-    fontSize: 12,
-    border: "1px solid var(--border)",
-    background: "transparent",
-    color: "var(--foreground)",
-    cursor: "pointer",
-  };
-  return (
-    <aside
-      aria-label={t("projects.peek.title")}
-      style={{ flex: "1 1 320px", padding: "18px 22px", background: "var(--surface)" }}
-    >
-      <div className="font-mono text-[10px] text-muted uppercase" style={{ letterSpacing: 1.6 }}>
-        {t("projects.peek.title")}
-      </div>
-      <div className="fs-title text-[26px]" style={{ margin: "4px 0 2px" }}>
-        {project.name}
-      </div>
-      <div className="text-[12px] text-foreground-secondary">
-        <ClientLink project={project} onOpenCustomer={actions.onOpenCustomer} /> ·{" "}
-        {t("projects.peek.items", { count: s.itemCount })} · {weightText(s)}
-      </div>
-      <div style={{ marginTop: 14 }}>
-        <MixBar project={project} height={8} />
-      </div>
-      <div style={{ marginTop: 14, borderTop: "1px solid var(--foreground)" }}>
-        {!s.isEmpty && <PeekLine label={t("projects.peek.material")} value={money(s, s.materialQuotedTotal)} />}
-        {s.hasLabor && (
-          <PeekLine label={t("projects.peek.labour", { hours: s.laborHours })} value={money(s, s.laborCost)} />
-        )}
-        {s.hasAdditionalCosts && (
-          <PeekLine label={t("projects.peek.extras")} value={money(s, s.additionalCostsTotal)} />
-        )}
-        {s.hasPainting && <PeekLine label={t("projects.peek.paint")} value={money(s, s.paintingCost)} />}
-        <div className="flex justify-between items-baseline text-[13px] font-extrabold" style={{ padding: "10px 0" }}>
-          <span>{t("projects.peek.total")}</span>
-          <span className="font-mono text-[20px] font-medium" style={{ color: "var(--accent)" }}>
-            {s.isEmpty ? "—" : money(s, s.quotedTotal)}
-          </span>
-        </div>
-      </div>
-      <div className="flex flex-wrap" style={{ gap: 8, marginTop: 10 }}>
-        <button
-          type="button"
-          onClick={onOpen}
-          style={{ ...button, background: "var(--action)", color: "var(--action-contrast)", border: "none" }}
-        >
-          {t("common.open")}
-        </button>
-        <button
-          type="button"
-          disabled={s.isEmpty}
-          onClick={() => actions.onPrintQuote(project)}
-          style={{ ...button, opacity: s.isEmpty ? 0.4 : 1 }}
-        >
-          {t("projects.peek.print")}
-        </button>
-        <button type="button" onClick={() => actions.onDuplicate(project.id)} style={button}>
-          {t("projects.duplicate")}
-        </button>
-      </div>
-    </aside>
-  );
-}
-
-export function ProjectPeekList({
-  projects,
-  marginPercent,
-  actions,
-  onOpenProject,
-  selectedIds,
-  onToggleSelect,
-  onToggleSelectAll,
-}: {
-  projects: Project[];
-  marginPercent: number;
-  actions: ProjectActions;
-  onOpenProject: (id: string) => void;
-  selectedIds: Set<string>;
-  onToggleSelect: (id: string) => void;
-  onToggleSelectAll: () => void;
-}) {
-  const t = useTranslations("command");
-  const [pickedId, setPickedId] = useState<string | null>(null);
-  const picked = projects.find((p) => p.id === pickedId) ?? projects[0];
-  if (!picked) return <EmptyState compact title={t("projects.noMatchTitle")} body={t("projects.noMatchBody")} />;
-
-  return (
-    <div
-      className="flex flex-wrap"
-      style={{ border: "1px solid var(--border-faint)", borderTop: 0, minHeight: 360, marginBottom: 4 }}
-    >
-      <div
-        role="table"
-        aria-label={t("nav.projects")}
-        style={{ flex: "1 1 440px", minWidth: 0, padding: "0 16px", borderRight: "1px solid var(--border-faint)" }}
-      >
-        <div
-          role="row"
-          className="flex items-center gap-3 font-mono text-[10px] text-muted uppercase"
-          style={{ letterSpacing: 1.4, padding: "10px 8px", borderBottom: "1px solid var(--border-faint)" }}
-        >
-          <input
-            type="checkbox"
-            checked={selectedIds.size === projects.length}
-            onChange={onToggleSelectAll}
-            className={selectBox}
-            aria-label="Select all"
-          />
-          <span role="columnheader" className="flex-1">{t("projects.columns.project")}</span>
-          <span role="columnheader" style={{ width: 90 }} className="text-right">{t("projects.columns.value")}</span>
-          <span role="columnheader" style={{ width: 96 }} className="text-right">{t("projects.stats.due")}</span>
-        </div>
-        {projects.map((project) => {
-          const s = projectSummary(project, marginPercent);
-          const due = dueDisplay(t, project);
-          const active = project.id === picked.id;
-          return (
-            <div
-              key={project.id}
-              role="row"
-              className="flex items-center gap-3"
-              style={{
-                padding: "0 8px",
-                borderBottom: "1px solid var(--border-faint)",
-                borderLeft: `2px solid ${active ? "var(--accent)" : "transparent"}`,
-                background: active ? "var(--accent-surface)" : "transparent",
-              }}
-            >
-              <input
-                type="checkbox"
-                checked={selectedIds.has(project.id)}
-                onChange={() => onToggleSelect(project.id)}
-                className={selectBox}
-                aria-label={`Select ${project.name}`}
-              />
-              <button
-                type="button"
-                onClick={() => setPickedId(project.id)}
-                onDoubleClick={() => onOpenProject(project.id)}
-                aria-pressed={active}
-                className="flex flex-1 min-w-0 items-center gap-3 border-0 bg-transparent text-left cursor-pointer"
-                style={{ padding: "10px 0", color: "var(--foreground)" }}
-              >
-                <span className="flex-1 min-w-0">
-                  <span className="block font-extrabold text-[14px] truncate">{project.name}</span>
-                  <span className="block text-[12px] text-foreground-secondary truncate">
-                    {project.client || "—"} · {t(`projects.status.${s.status}`)}
-                  </span>
-                </span>
-                <span className="font-mono text-[13px] font-medium text-right" style={{ width: 90 }}>
-                  {s.isEmpty ? "—" : money(s, s.quotedTotal)}
-                </span>
-                <span className="font-mono text-[11px] text-right" style={{ width: 96, color: due.color }}>
-                  {due.text}
-                </span>
-              </button>
-            </div>
-          );
-        })}
-      </div>
-      <QuotePeek
-        project={picked}
-        marginPercent={marginPercent}
-        actions={actions}
-        onOpen={() => onOpenProject(picked.id)}
-      />
     </div>
   );
 }

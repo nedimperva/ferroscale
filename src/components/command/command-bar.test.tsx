@@ -440,7 +440,7 @@ describe("multi-item lines", { timeout: 15_000 }, () => {
 
   it("shows the Command Grammar sheet on an empty bar and loads a clickable example", async () => {
     const h = await renderCommandShell({ query: "" });
-    expect(h.getByText("COMMAND GRAMMAR")).toBeDefined();
+    expect(h.getByText("Command grammar")).toBeDefined();
 
     await h.user.click(h.getByRole("button", { name: /rhs 80x40x3 4\.5m @2\.4\/kg/ }));
     await waitFor(() => {

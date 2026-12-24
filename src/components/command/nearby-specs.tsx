@@ -85,7 +85,7 @@ export function NearbySpecs({
               <button
                 type="button"
                 onClick={() => onPick(row)}
-                className="flex w-full items-baseline gap-2 rounded-button text-left cursor-pointer hover:border-[var(--border)] transition-colors"
+                className="fs-nearby flex w-full items-baseline gap-2 rounded-button text-left cursor-pointer hover:border-[var(--border)] transition-colors"
                 style={{
                   padding: "7px 10px",
                   border: "1px solid var(--border-faint)",

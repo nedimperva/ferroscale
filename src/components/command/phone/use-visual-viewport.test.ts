@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import { describe, it, expect, afterEach } from "vitest";
 import { act, renderHook } from "@testing-library/react";
-import { isKeyboardOpen, useVisualViewport } from "./use-visual-viewport";
+import { isKeyboardOpen, pinnedHeight, useVisualViewport } from "./use-visual-viewport";
 
 class FakeViewport extends EventTarget {
   width = 390;
@@ -30,6 +30,20 @@ describe("isKeyboardOpen", () => {
   it("does not take a short leftover gap for a keyboard", () => {
     // iOS can leave the viewport ~24px short after the keyboard closes.
     expect(isKeyboardOpen(820, 844, 844)).toBe(false);
+  });
+});
+
+describe("pinnedHeight", () => {
+  it("pins the shell to the visible height in a browser tab", () => {
+    expect(pinnedHeight(781.6, false, false)).toBe(782);
+  });
+
+  it("leaves a Home Screen app to fill the page, which can grow after launch", () => {
+    expect(pinnedHeight(812, false, true)).toBeNull();
+  });
+
+  it("pins a Home Screen app above the keyboard", () => {
+    expect(pinnedHeight(435, true, true)).toBe(435);
   });
 });
 

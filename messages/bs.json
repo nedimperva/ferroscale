@@ -332,11 +332,11 @@
     },
     "railShort": {
       "calc": "Kalk",
-      "parts": "Dijel.",
-      "projects": "Poslovi",
+      "parts": "Dijelovi",
+      "projects": "Projekti",
       "customers": "Kupci",
       "theme": "Tema",
-      "settings": "Post."
+      "settings": "Postavke"
     },
     "token": {
       "edit": "Uredi {token}",
@@ -628,26 +628,25 @@
       "total": "Ukupno"
     },
     "desktop": {
-      "session": "SESIJA",
-      "sessionSub": "· ↵ upisuje svaki izračun ovdje",
+      "session": "Sesija",
       "emptyTape": "prazna traka — pritisnite ↵ za upis izračuna",
       "removeFromTape": "Ukloni sa trake",
       "removeFromTapeAria": "Ukloni {name} sa trake",
-      "runningTotal": "{count, plural, one {# STAVKA · TEKUĆI ZBIR} few {# STAVKE · TEKUĆI ZBIR} other {# STAVKI · TEKUĆI ZBIR}}",
-      "breakdown": "DETALJI",
+      "runningTotal": "{count, plural, one {# stavka · tekući zbir} few {# stavke · tekući zbir} other {# stavki · tekući zbir}}",
+      "breakdown": "Detalji",
       "breakdownEmpty": "detalji rezultata se prikazuju dok kucate",
-      "saveSessionAsProject": "SAČUVAJ KAO PROJEKAT",
+      "saveSessionAsProject": "Sačuvaj kao projekat",
       "sessionEmpty": "Još ništa nije upisano. Pritisnite + na gotovoj liniji i sesija vodi ukupan zbir.",
       "anotherItem": "+ stavka",
       "addAnotherItem": "Dodaj još jednu stavku",
-      "saveSessionAsProjectShort": "→ PROJEKAT",
-      "history": "VAŠE LINIJE",
-      "backToSession": "← DANAS",
+      "saveSessionAsProjectShort": "→ Projekat",
+      "history": "Vaše linije",
+      "backToSession": "← Danas",
       "defaultsAria": "Brze zadane postavke — valuta, jedinica i kvalitet",
       "defaultsCurrency": "Valuta",
       "defaultsUnit": "Zadana jedinica",
       "defaultsGrade": "Zadani kvalitet",
-      "syntaxTitle": "SINTAKSA KOMANDE",
+      "syntaxTitle": "Sintaksa komande",
       "syntaxHeadline": "Upišite onako kako biste rekli",
       "syntaxBeam": "EN nosač · dužina · komadi · kvalitet",
       "syntaxTube": "Šuplji profil s cijenom u redu",
@@ -725,8 +724,6 @@
       "duplicate": "Dupliraj",
       "edit": "Uredi",
       "details": "Prikaži detalje",
-      "noBreakdown": "nema živog pregleda za ovu stavku",
-      "partCount": "{count, plural, one {# dio} few {# dijela} other {# dijelova}}",
       "parts": "Dijelovi",
       "addPart": "Dodaj dio",
       "removePart": "Ukloni {name} iz ovog sklopa",
@@ -743,7 +740,6 @@
         "table": "Kompaktni prikaz"
       },
       "select": "Označi",
-      "clearTags": "Očisti oznake",
       "selectedCount": "{count, plural, one {# označen} few {# označena} other {# označeno}}",
       "noMatchTitle": "Nema rezultata",
       "noMatchBody": "Ništa ovdje ne odgovara toj pretrazi ili oznaci.",
@@ -807,7 +803,6 @@
         "delete": "Obriši odabrano",
         "exportCsv": "Izvezi zbirni CSV"
       },
-      "quickAdd": "Brzi unos",
       "quickAddPlaceholder": "hea120 6m x2 s235 (Enter za unos)",
       "laborHours": "Radni sati",
       "hourlyRate": "Satnica",
@@ -833,14 +828,13 @@
       "unassigned": "Bez klijenta",
       "archived": "Arhivirano",
       "columns": {
-        "project": "Projekat",
         "client": "Klijent",
-        "items": "Stavke",
-        "weight": "Težina",
-        "value": "Vrijednost"
+        "items": "Stavke"
       },
       "updatedAgo": "ažurirano {ago}",
       "emptyRow": "prazno — ništa nije dodano",
+      "openProject": "Otvori projekat",
+      "selectAll": "Odaberi sve projekte",
       "openAria": "Otvori projekat {name}",
       "sortLabel": "Sortiraj",
       "sort": {
@@ -884,11 +878,7 @@
         "due": "Rok"
       },
       "itemColumns": {
-        "item": "Stavka",
-        "grade": "Kvalitet",
-        "length": "Dužina",
-        "qty": "Kol.",
-        "cost": "Cijena"
+        "grade": "Kvalitet"
       },
       "notesLabel": "Bilješke",
       "itemNotePlaceholder": "Bilješka",
@@ -942,16 +932,7 @@
         "paint": "Boja"
       },
       "bom": {
-        "columns": {
-          "stock": "Materijal",
-          "grade": "Kvalitet",
-          "pcs": "Kom.",
-          "qty": "Količina",
-          "weight": "kg",
-          "amount": "Cijena"
-        },
         "buy": "kupiti {units}",
-        "cutCount": "{count, plural, one {# rez} few {# reza} other {# rezova}}",
         "total": "Materijal",
         "summary": "{lines, plural, one {# stavka materijala} few {# stavke materijala} other {# stavki materijala}} · {cuts, plural, one {# rez} few {# reza} other {# rezova}}",
         "lineAria": "{name}, {count, plural, one {# rez} few {# reza} other {# rezova}}"
@@ -992,10 +973,8 @@
       },
       "peek": {
         "title": "Pregled ponude",
-        "items": "{count} stavki",
         "material": "Materijal",
         "labour": "Rad · {hours} h",
-        "extras": "Dodatno",
         "paint": "Farba",
         "total": "Ukupno ponuđeno",
         "print": "Štampaj ponudu"
@@ -1009,7 +988,6 @@
       "subtitle": "Specifikacije koje često upisuješ i sklopovi koje ponavljaš. Iskoristi jedan da ga učitaš u traku ili ga odmah ubaci u projekat.",
       "headerCount": "{parts} dijelova · {assemblies} sklopova",
       "pinnedLabel": "Zakačeno — uvijek prvo u prijedlozima",
-      "pinPlaceholder": "Zakači dio da ostane ovdje",
       "columns": {
         "name": "Naziv",
         "spec": "Specifikacija",
@@ -1018,6 +996,14 @@
       },
       "use": "Koristi",
       "useAria": "Učitaj {name} u traku",
+      "useInCalculator": "Koristi u kalkulatoru",
+      "detail": {
+        "perMetre": "Po metru",
+        "perPiece": "Po komadu",
+        "rate": "Cijena",
+        "saved": "Sačuvano",
+        "less": "Sakrij detalje"
+      },
       "usedTimes": "{count}×",
       "assemblyBadge": "sklop · {count, plural, one {# dio} few {# dijela} other {# dijelova}}",
       "emptyPartsTitle": "Još nema dijelova",
@@ -1263,10 +1249,10 @@
       "emptyTitle": "Još nema kupaca",
       "emptyBody": "Dodajte ga ovdje ili upišite klijenta na projektu i on postaje kupac.",
       "emptyArchived": "Nema arhiviranih kupaca.",
-      "selectPrompt": "Odaberite kupca ili dodajte novog.",
       "statusActive": "Aktivan",
       "statusArchived": "Arhiviran · ne nudi se pri novom projektu",
       "newProject": "Novi projekat",
+      "newProjectFor": "Novi projekat za {name}",
       "archive": "Arhiviraj",
       "restore": "Vrati",
       "kpi": {

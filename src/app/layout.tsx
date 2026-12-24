@@ -48,7 +48,12 @@ export async function generateMetadata(): Promise<Metadata> {
     },
     appleWebApp: {
       capable: true,
-      statusBarStyle: "black-translucent",
+      // Not "black-translucent": iOS 26 and 27 blur the top of an app that
+      // draws under the status bar, and lay it out one status bar short, which
+      // leaves an empty band at the bottom (WebKit bugs 301108, 317153). iOS
+      // reads this when the icon is added, so an older icon keeps the old
+      // style; the standalone rule in globals.css covers its bottom band.
+      statusBarStyle: "default",
       title: t("applicationName"),
       startupImage: [
         { url: "/splash/apple-splash-2048-2732.jpg", media: "(device-width: 1024px) and (device-height: 1366px) and (-webkit-device-pixel-ratio: 2) and (orientation: portrait)" },
@@ -116,8 +121,8 @@ export const viewport: Viewport = {
   viewportFit: "cover",
   interactiveWidget: "overlays-content",
   themeColor: [
-    { media: "(prefers-color-scheme: light)", color: "#e9e5dc" },
-    { media: "(prefers-color-scheme: dark)", color: "#11100e" },
+    { media: "(prefers-color-scheme: light)", color: "#f2f2f4" },
+    { media: "(prefers-color-scheme: dark)", color: "#0b0c0e" },
   ],
 };
 

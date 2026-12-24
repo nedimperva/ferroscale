@@ -98,8 +98,8 @@ function ExampleLine({ onTry, compact }: { onTry: () => void; compact?: boolean 
       aria-label={t("anatomy.aria", {
         line: EXAMPLE_LINE.map((part) => part.token).join(" "),
       })}
-      className="group w-full text-left cursor-pointer rounded-none bg-[var(--surface)] border border-[var(--border-faint)] hover:border-[var(--border)] transition-colors"
-      style={{ padding: compact ? "12px 14px" : "14px 16px" }}
+      className="fs-pal-card group w-full cursor-pointer text-left text-foreground hover:bg-[var(--surface-inset)] transition-colors"
+      style={{ padding: compact ? "14px 16px" : "16px 20px" }}
     >
       <span className="fs-track-label block text-[10px] font-bold uppercase text-muted">
         {t("anatomy.title")}
@@ -153,7 +153,7 @@ export function ProfileDiscoveryTiles({
   const t = useTranslations("command");
 
   return (
-    <div className="flex flex-col gap-3 py-2" data-testid="profile-discovery">
+    <div className="flex flex-col gap-3" data-testid="profile-discovery">
       <ExampleLine onTry={onTryDemo} compact={compact} />
       {!hideTitle && (
         <div className="flex items-center justify-between">
@@ -168,15 +168,13 @@ export function ProfileDiscoveryTiles({
 
       <div
         className={`grid gap-2.5 ${
-          compact
-            ? "grid-cols-1 sm:grid-cols-2"
-            : "grid-cols-1 sm:grid-cols-2 xl:grid-cols-4"
+          compact ? "grid-cols-1 sm:grid-cols-2" : "grid-cols-2"
         }`}
       >
         {DISCOVERY_CATEGORIES.map((category) => (
           <div
             key={category.id}
-            className="flex flex-col justify-between p-3 bg-[var(--surface)] hover:bg-[var(--surface-raised)] border border-[var(--border-faint)] hover:border-[var(--border)] transition-colors rounded-none"
+            className="fs-pal-card flex flex-col justify-between p-4"
             style={{ minHeight: compact ? 88 : 108 }}
           >
             {/* Primary card button: activates the default/front profile */}
@@ -206,7 +204,7 @@ export function ProfileDiscoveryTiles({
             </button>
 
             {/* Quick category option chips: provides instant 1-tap access to all shapes in this category */}
-            <div className="flex flex-wrap gap-1 mt-2.5 pt-2 border-t border-[var(--border-faint)]">
+            <div className="flex flex-wrap gap-1 mt-2.5">
               {category.options.map((opt) => {
                 const label = opt.labelKey ? t(opt.labelKey) : opt.name;
                 return (

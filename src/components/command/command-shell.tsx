@@ -1603,7 +1603,7 @@ export function CommandShell() {
         // A column, so the PWA banner (offline / update / ready) stacks above
         // the workspace. As a row it became a flex sibling and squeezed the
         // whole app into what was left beside it.
-        className="fs-palette fixed inset-0 flex flex-col overflow-hidden text-foreground"
+        className="fs-palette fs-desk fixed inset-0 flex flex-col overflow-hidden text-foreground"
         style={{ background: screenBg, transition: "background 220ms ease" }}
       >
         <PwaRegister />
