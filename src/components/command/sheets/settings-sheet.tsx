@@ -247,7 +247,7 @@ function SheetCard({ children }: { children: React.ReactNode }) {
 
 function SheetSectionLabel({ children }: { children: React.ReactNode }) {
   return (
-    <div className="fs-track-label text-[10px] font-bold text-muted uppercase mb-1.5 mt-4 px-1 first:mt-0">
+    <div className="fs-track-label text-[10px] font-bold text-muted uppercase mb-2 mt-5 px-1">
       {children}
     </div>
   );

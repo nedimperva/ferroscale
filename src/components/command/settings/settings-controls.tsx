@@ -30,47 +30,12 @@ export function SettingsSeg({
   compact?: boolean;
   ariaLabel?: string;
 }) {
-  if (!compact) {
-    return (
-      <div role="radiogroup" aria-label={ariaLabel} className="fs-seg">
-        {options.map((option) => {
-          const active = value === option.value;
-          return (
-            <button key={option.value} type="button" role="radio" aria-checked={active} onClick={() => onChange(option.value)}>
-              {active ? (option.deskLabel ?? option.label) : option.label}
-            </button>
-          );
-        })}
-      </div>
-    );
-  }
   return (
-    <div
-      role="radiogroup"
-      aria-label={ariaLabel}
-      className="inline-flex"
-      style={{ border: "1px solid var(--border)" }}
-    >
-      {options.map((option, i) => {
+    <div role="radiogroup" aria-label={ariaLabel} className={`fs-seg ${compact ? "fs-seg-inset" : ""}`}>
+      {options.map((option) => {
         const active = value === option.value;
         return (
-          <button
-            key={option.value}
-            type="button"
-            role="radio"
-            aria-checked={active}
-            onClick={() => onChange(option.value)}
-            className={`border-0 cursor-pointer whitespace-nowrap ${
-              option.mono ? "font-mono" : ""
-            }`}
-            style={{
-              padding: "6px 11px",
-              fontSize: 12,
-              borderLeft: i === 0 ? undefined : "1px solid var(--border)",
-              background: active ? "var(--action)" : "transparent",
-              color: active ? "var(--action-contrast)" : "var(--muted)",
-            }}
-          >
+          <button key={option.value} type="button" role="radio" aria-checked={active} onClick={() => onChange(option.value)}>
             {active ? (option.deskLabel ?? option.label) : option.label}
           </button>
         );
@@ -103,17 +68,9 @@ export function SettingsChips({
             role="radio"
             aria-checked={active}
             onClick={() => onChange(option.value)}
-            className={compact ? `cursor-pointer text-[13px] ${option.mono ? "font-mono" : ""}` : "fs-pill"}
-            style={
-              compact
-                ? {
-                    padding: "6px 13px",
-                    border: `1px solid ${active ? "var(--action)" : "var(--border)"}`,
-                    background: active ? "var(--action)" : "transparent",
-                    color: active ? "var(--action-contrast)" : "var(--foreground-secondary)",
-                  }
-                : undefined
-            }
+            className="fs-pill"
+            // On the phone's settings card the pill needs the darker ground.
+            style={compact && !active ? { background: "var(--surface-inset)" } : undefined}
           >
             {option.label}
           </button>

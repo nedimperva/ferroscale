@@ -1518,3 +1518,13 @@ html:not(.dark) .fs-desk :is(.fs-pal-card, .fs-pal-group) :is(.fs-seg, .fs-ledge
     flex-basis: 100%;
   }
 }
+.fs-seg-inset {
+  background: var(--surface-inset);
+}
+.fs-seg-inset > button {
+  min-height: 38px;
+  padding: 0 13px;
+}
+html:not(.dark) .fs-seg-inset > button[aria-checked="true"] {
+  background: var(--surface-raised);
+}
