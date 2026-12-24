@@ -31,32 +31,11 @@ export function SettingsSeg({
   ariaLabel?: string;
 }) {
   return (
-    <div
-      role="radiogroup"
-      aria-label={ariaLabel}
-      className="inline-flex"
-      style={{ border: "1px solid var(--border)" }}
-    >
-      {options.map((option, i) => {
+    <div role="radiogroup" aria-label={ariaLabel} className={`fs-seg ${compact ? "fs-seg-inset" : ""}`}>
+      {options.map((option) => {
         const active = value === option.value;
         return (
-          <button
-            key={option.value}
-            type="button"
-            role="radio"
-            aria-checked={active}
-            onClick={() => onChange(option.value)}
-            className={`border-0 cursor-pointer whitespace-nowrap ${
-              option.mono ? "font-mono" : ""
-            }`}
-            style={{
-              padding: compact ? "6px 11px" : "7px 14px",
-              fontSize: compact ? 12 : 12.5,
-              borderLeft: i === 0 ? undefined : "1px solid var(--border)",
-              background: active ? "var(--action)" : "transparent",
-              color: active ? "var(--action-contrast)" : "var(--muted)",
-            }}
-          >
+          <button key={option.value} type="button" role="radio" aria-checked={active} onClick={() => onChange(option.value)}>
             {active ? (option.deskLabel ?? option.label) : option.label}
           </button>
         );
@@ -69,11 +48,13 @@ export function SettingsChips({
   value,
   options,
   onChange,
+  compact,
   ariaLabel,
 }: {
   value: string;
   options: SettingsChoiceOption[];
   onChange: (value: string) => void;
+  compact?: boolean;
   ariaLabel?: string;
 }) {
   return (
@@ -87,13 +68,9 @@ export function SettingsChips({
             role="radio"
             aria-checked={active}
             onClick={() => onChange(option.value)}
-            className={`cursor-pointer text-[13px] ${option.mono ? "font-mono" : ""}`}
-            style={{
-              padding: "6px 13px",
-              border: `1px solid ${active ? "var(--action)" : "var(--border)"}`,
-              background: active ? "var(--action)" : "transparent",
-              color: active ? "var(--action-contrast)" : "var(--foreground-secondary)",
-            }}
+            className="fs-pill"
+            // On the phone's settings card the pill needs the darker ground.
+            style={compact && !active ? { background: "var(--surface-inset)" } : undefined}
           >
             {option.label}
           </button>
@@ -108,7 +85,7 @@ export function SettingsChips({
  * options across three families). Showing all of them as one flat row asks the
  * reader to know that 6060 is aluminium; the family select says so.
  */
-export function SettingsGroupedChoice({ field }: { field: SettingsChoiceField }) {
+export function SettingsGroupedChoice({ field, compact }: { field: SettingsChoiceField; compact?: boolean }) {
   const groups = useMemo(() => {
     const seen: string[] = [];
     for (const option of field.options) {
@@ -131,7 +108,11 @@ export function SettingsGroupedChoice({ field }: { field: SettingsChoiceField })
         aria-label={field.label}
         value={activeGroup}
         onChange={(e) => setGroup(e.target.value)}
-        className="h-9 rounded-button border border-border-faint bg-[var(--surface-raised)] px-2.5 text-[13px] font-bold text-foreground cursor-pointer"
+        className={
+          compact
+            ? "h-9 rounded-button border border-border-faint bg-[var(--surface-raised)] px-2.5 text-[13px] font-bold text-foreground cursor-pointer"
+            : "fs-pill"
+        }
       >
         {groups.map((name) => (
           <option key={name} value={name}>
@@ -139,7 +120,7 @@ export function SettingsGroupedChoice({ field }: { field: SettingsChoiceField })
           </option>
         ))}
       </select>
-      <SettingsChips value={field.value} options={visible} onChange={field.onSelect} />
+      <SettingsChips compact={compact} value={field.value} options={visible} onChange={field.onSelect} />
     </div>
   );
 }
@@ -160,7 +141,7 @@ export function SettingsSwitch({
       aria-checked={on}
       aria-label={ariaLabel}
       onClick={() => onChange(!on)}
-      className="relative rounded-none cursor-pointer flex-shrink-0"
+      className="relative rounded-full cursor-pointer flex-shrink-0"
       style={{
         width: 48,
         height: 28,
@@ -170,7 +151,7 @@ export function SettingsSwitch({
       }}
     >
       <span
-        className="absolute rounded-none"
+        className="absolute rounded-full"
         style={{
           width: 22,
           height: 22,
@@ -198,12 +179,12 @@ export function SettingsNumberBox({
   return (
     <div className="flex items-center gap-2 flex-wrap justify-end">
       <div
-        className="flex items-center gap-2 rounded-none"
-        style={{
-          padding: compact ? "7px 11px" : "9px 13px",
-          border: "1px solid var(--border-faint)",
-          background: "var(--surface-raised)",
-        }}
+        className={`flex items-center gap-2 ${compact ? "rounded-none" : "h-11 rounded-2xl px-3.5"}`}
+        style={
+          compact
+            ? { padding: "7px 11px", border: "1px solid var(--border-faint)", background: "var(--surface-raised)" }
+            : { background: "var(--surface-inset)" }
+        }
       >
         {field.kind === "number" && field.prefix && (
           <span className="font-bold text-[15px]" style={{ color: "var(--blue-strong)" }}>
@@ -225,7 +206,7 @@ export function SettingsNumberBox({
       </div>
       {attached && (
         <SettingsSeg
-          compact
+          compact={compact}
           ariaLabel={field.label}
           value={attached.value}
           options={attached.options}
@@ -268,11 +249,12 @@ export function SettingsFieldControl({
 
   if (field.kind === "choice") {
     if (field.options.length > 2 && field.options.every((o) => o.sub)) {
-      return <SettingsGroupedChoice field={field} />;
+      return <SettingsGroupedChoice field={field} compact={compact} />;
     }
     if (field.options.length > CHOICE_SELECT_THRESHOLD) {
       return (
         <SettingsChips
+          compact={compact}
           ariaLabel={field.label}
           value={field.value}
           options={field.options}

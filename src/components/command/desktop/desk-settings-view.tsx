@@ -53,18 +53,17 @@ function GroupRailItem({
       type="button"
       onClick={onClick}
       aria-current={active ? "true" : undefined}
-      className="flex items-center gap-2 w-full text-left cursor-pointer"
+      className={`flex h-[52px] w-full cursor-pointer items-center gap-2 rounded-[18px] border-0 px-4 text-left text-[16px] font-medium ${
+        active ? "" : "hover:bg-[var(--surface-inset)]"
+      }`}
       style={{
-        padding: "7px 16px",
-        borderLeft: `2px solid ${active ? "var(--accent)" : "transparent"}`,
-        background: active ? "var(--accent-surface)" : "transparent",
+        background: active ? "var(--border)" : undefined,
         color: active ? "var(--foreground)" : "var(--foreground-secondary)",
-        fontSize: 13,
       }}
     >
       <span className="flex-1 min-w-0 truncate">{label}</span>
       {count != null && (
-        <span className="font-mono text-[11px] text-muted">{count}</span>
+        <span className="font-mono text-[14px] text-muted">{count}</span>
       )}
     </button>
   );
@@ -72,17 +71,14 @@ function GroupRailItem({
 
 function SettingsRow({ field }: { field: SettingsField }) {
   return (
-    <div
-      className="flex items-center gap-6 flex-wrap"
-      style={{ padding: "14px 0", borderBottom: "1px solid var(--border-faint)" }}
-    >
-      <div className="min-w-0" style={{ flex: "1 1 180px" }}>
-        <div className="text-[14px] text-foreground">{field.label}</div>
+    <div className="flex min-h-[78px] flex-wrap items-center gap-x-6 gap-y-2 py-2.5">
+      <div className="min-w-0 flex-[1_1_220px]">
+        <div className="text-[17px] font-medium text-foreground">{field.label}</div>
         {field.description && (
-          <div className="text-[13px] text-muted mt-0.5 leading-snug">{field.description}</div>
+          <div className="mt-0.5 text-[15px] leading-snug text-muted">{field.description}</div>
         )}
       </div>
-      <div className="flex-shrink-0 ml-auto">
+      <div className="ml-auto max-w-full flex-shrink-0">
         <SettingsFieldControl field={field} />
       </div>
     </div>
@@ -91,24 +87,14 @@ function SettingsRow({ field }: { field: SettingsField }) {
 
 function GroupHeading({ label, hint }: { label: string; hint?: string }) {
   return (
-    <div className="flex items-baseline gap-2.5 flex-wrap mb-2.5 px-1">
-      <span className="fs-title text-[20px] text-foreground">{label}</span>
-      {hint && <span className="text-[13px] text-foreground-secondary">{hint}</span>}
+    <div className="mb-2">
+      <h2 className="m-0 text-[22px] leading-7 font-semibold text-foreground">{label}</h2>
+      {hint && <p className="m-0 text-[15px] text-muted">{hint}</p>}
     </div>
   );
 }
 
-function FieldCard({ fields }: { fields: SettingsField[] }) {
-  return (
-    <div style={{ borderTop: "1px solid var(--foreground)" }}>
-      {fields.map((field, index) => (
-        <div key={field.id} style={index === fields.length - 1 ? { marginBottom: -1 } : undefined}>
-          <SettingsRow field={field} />
-        </div>
-      ))}
-    </div>
-  );
-}
+const CARD = "fs-pal-card flex-shrink-0 px-6 py-5";
 
 export function DeskSettingsView({
   shared,
@@ -213,33 +199,9 @@ export function DeskSettingsView({
   const renderPanel = (id: SettingsGroupId) => {
     switch (id) {
       case "rates":
-        return (
-          <div
-            className="rounded-panel-lg"
-            style={{
-              border: "1px solid var(--border-faint)",
-              background: "var(--surface)",
-              padding: "18px 20px",
-              maxWidth: 820,
-            }}
-          >
-            <RatesSection shared={shared} />
-          </div>
-        );
+        return <RatesSection shared={shared} />;
       case "priceBook":
-        return (
-          <div
-            className="rounded-panel-lg"
-            style={{
-              border: "1px solid var(--border-faint)",
-              background: "var(--surface)",
-              boxShadow: "var(--panel-shadow-soft)",
-              padding: "18px 20px",
-            }}
-          >
-            <PriceBookSection shared={shared} priceBook={priceBook} />
-          </div>
-        );
+        return <PriceBookSection shared={shared} priceBook={priceBook} />;
       case "sync":
         return (
           <div className="flex flex-col">
@@ -252,7 +214,7 @@ export function DeskSettingsView({
         return (
           <div className="flex flex-col gap-3">
             <CommandDocsSection className="mt-0" />
-            <p className="font-mono text-[11px] text-muted-faint px-1">
+            <p className="m-0 text-[14px] text-muted">
               {t("settings.version", { version: APP_VERSION })}
             </p>
           </div>
@@ -263,12 +225,12 @@ export function DeskSettingsView({
   };
 
   return (
-    <div className="flex flex-1 min-w-0 flex-col overflow-hidden">
+    <div className="flex min-h-0 min-w-0 flex-1 flex-col gap-3">
       <DeskViewHeader
         title={t("nav.settings")}
         subtitle={t("settings.deviceSubtitle")}
         actions={
-          <div style={{ width: 260, maxWidth: "100%" }}>
+          <div className="w-[260px] max-w-full">
             <SearchField
               value={search}
               onChange={setSearch}
@@ -279,88 +241,69 @@ export function DeskSettingsView({
         }
       />
 
-      <div className="flex flex-1 min-h-0">
+      <div className="flex min-h-0 flex-1 gap-3">
         <nav
           aria-label={t("settings.groupsLabel")}
-          className="flex-shrink-0 overflow-y-auto"
-          style={{
-            width: 190,
-            borderRight: "1px solid var(--border-faint)",
-            padding: "16px 0",
-          }}
+          className="fs-pal-card flex w-[200px] flex-shrink-0 flex-col gap-0.5 overflow-y-auto p-2.5 lg:w-[272px]"
         >
-          <div
-            className="font-mono text-[10px] text-muted uppercase"
-            style={{ padding: "0 18px 8px", letterSpacing: 1.6 }}
-          >
-            {t("settings.groupsLabel")}
-          </div>
-          <div className="flex flex-col">
-            {SETTINGS_GROUPS.map((id) => (
-              <GroupRailItem
-                key={id}
-                active={!searching && group === id}
-                label={groupLabel(id)}
-                count={searching ? undefined : fieldsIn(id).length || undefined}
-                onClick={() => {
-                  setSearch("");
-                  setGroup(id);
-                }}
-              />
-            ))}
-          </div>
+          {SETTINGS_GROUPS.map((id) => (
+            <GroupRailItem
+              key={id}
+              active={!searching && group === id}
+              label={groupLabel(id)}
+              count={searching ? undefined : fieldsIn(id).length || undefined}
+              onClick={() => {
+                setSearch("");
+                setGroup(id);
+              }}
+            />
+          ))}
         </nav>
 
-        <div className="flex-1 min-w-0 overflow-y-auto" style={{ padding: "22px 32px 40px" }}>
-          <div className="min-w-0">
-            {searching ? (
-              matches.length === 0 && panelMatches.length === 0 ? (
-                <EmptyState
-                  compact
-                  title={t("settings.noMatchTitle")}
-                  body={t("settings.noMatchBody")}
-                />
-              ) : (
-                <div className="flex flex-col gap-6">
-                  {/* Search crosses groups, so matches keep their heading —
-                      otherwise "Margin" and "Mass tolerance" arrive as one
-                      undifferentiated list. */}
-                  {SETTINGS_GROUPS.map((id) => {
-                    const groupMatches = matches.filter((field) => field.group === id);
-                    if (groupMatches.length === 0) return null;
-                    return (
-                      <section key={id}>
-                        <GroupHeading label={groupLabel(id)} />
-                        <FieldCard fields={groupMatches} />
-                      </section>
-                    );
-                  })}
-                  {panelMatches.map((id) => (
-                    <section key={id}>
-                      <GroupHeading label={groupLabel(id)} hint={groupHint(id)} />
-                      {renderPanel(id)}
-                    </section>
-                  ))}
-                </div>
-              )
+        <div className="flex min-w-0 flex-1 flex-col gap-3 overflow-y-auto">
+          {searching ? (
+            matches.length === 0 && panelMatches.length === 0 ? (
+              <EmptyState compact title={t("settings.noMatchTitle")} body={t("settings.noMatchBody")} />
             ) : (
-              <section>
-                <GroupHeading label={groupLabel(group)} hint={groupHint(group)} />
-                {PANEL_GROUPS.includes(group) ? (
-                  renderPanel(group)
-                ) : (
-                  <FieldCard fields={fieldsIn(group)} />
-                )}
-                {group === "pricing" && (
-                  <p className="text-[12px] text-muted mt-3 px-1">
-                    {t("settings.inlinePriceHint", {
-                      example: `@${shared.unitPrice}/${shared.priceUnit}`,
-                    })}
-                  </p>
-                )}
-              </section>
-            )}
-          </div>
+              <>
+                {/* Search crosses groups, so matches keep their heading:
+                    otherwise "Margin" and "Mass tolerance" arrive as one
+                    undifferentiated list. */}
+                {SETTINGS_GROUPS.map((id) => {
+                  const groupMatches = matches.filter((field) => field.group === id);
+                  if (groupMatches.length === 0) return null;
+                  return (
+                    <section key={id} className={CARD}>
+                      <GroupHeading label={groupLabel(id)} />
+                      {groupMatches.map((field) => (
+                        <SettingsRow key={field.id} field={field} />
+                      ))}
+                    </section>
+                  );
+                })}
+                {panelMatches.map((id) => (
+                  <section key={id} className={CARD}>
+                    <GroupHeading label={groupLabel(id)} hint={groupHint(id)} />
+                    {renderPanel(id)}
+                  </section>
+                ))}
+              </>
+            )
+          ) : (
+            <section className={CARD}>
+              <GroupHeading label={groupLabel(group)} hint={groupHint(group)} />
+              {PANEL_GROUPS.includes(group)
+                ? renderPanel(group)
+                : fieldsIn(group).map((field) => <SettingsRow key={field.id} field={field} />)}
+              {group === "pricing" && (
+                <p className="m-0 mt-2 text-[14px] text-muted">
+                  {t("settings.inlinePriceHint", {
+                    example: `@${shared.unitPrice}/${shared.priceUnit}`,
+                  })}
+                </p>
+              )}
+            </section>
+          )}
         </div>
       </div>
     </div>

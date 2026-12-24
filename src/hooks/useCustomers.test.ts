@@ -134,6 +134,13 @@ describe("normalizeProject", () => {
     });
     expect(project?.customerId).toBe("cust-1");
   });
+
+  it("keeps whether the paint is billed, and leaves older projects without a choice", () => {
+    const stamp = "2026-01-01T00:00:00.000Z";
+    const base = { id: "p1", name: "Gate", createdAt: stamp, updatedAt: stamp, calculations: [] };
+    expect(normalizeProject({ ...base, paintBilled: false })?.paintBilled).toBe(false);
+    expect(normalizeProject(base)?.paintBilled).toBeUndefined();
+  });
 });
 
 describe("creating a project with its customer, due date and margin", () => {

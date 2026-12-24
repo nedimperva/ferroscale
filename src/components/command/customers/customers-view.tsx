@@ -5,19 +5,21 @@ import { useTranslations } from "next-intl";
 import type { Customer } from "@/hooks/useCustomers";
 import type { Project } from "@/hooks/useProjects";
 import { filterCustomers } from "@/lib/customers/query";
-import { DeskViewHeader } from "../desktop/desk-rail";
+import { DeskBack, DeskViewHeader } from "../desktop/desk-rail";
 import { DeskIcon } from "../desktop/desk-atoms";
 import { SearchField } from "../search-field";
 import { EmptyState } from "../empty-state";
 import { CustomerFilterChips, CustomerRows } from "./customer-list";
+import { PhoneCustomerCards } from "./customer-phone";
+import { DESK_PRIMARY, SOFT_PRIMARY } from "../phone/soft";
 import { CustomerDetail } from "./customer-detail";
 import type { CustomerActions } from "./customer-actions";
 
 /**
- * Customers, rendered twice like every list surface: on the wide workspace a
- * 360px list beside the open customer, and inside the phone's library sheet
- * a list that drills into the same detail. Which customer is open belongs to
- * the caller, so Projects can send you straight to one.
+ * Customers, rendered twice like every list surface: rows with their jobs on
+ * the wide workspace, cards inside the phone's library sheet, and both drill
+ * into the customer's own page. Which customer is open belongs to the caller,
+ * so Projects can send you straight to one.
  */
 export function CustomersView({
   customers,
@@ -41,8 +43,8 @@ export function CustomersView({
   const t = useTranslations("command");
   const [search, setSearch] = useState("");
   const selected = selectedId ? (customers.find((c) => c.id === selectedId) ?? null) : null;
-  // Opening an archived customer from a project lands on the Archived list,
-  // so the row that is open is the row that is marked.
+  // Opening an archived customer from a project leads back to the Archived
+  // list, where that customer is.
   const [archivedFilter, setArchivedFilter] = useState(() => Boolean(selected?.archivedAt));
   const [lastSelectedId, setLastSelectedId] = useState(selectedId);
   if (selectedId !== lastSelectedId) {
@@ -68,8 +70,7 @@ export function CustomersView({
     <button
       type="button"
       onClick={addCustomer}
-      className="inline-flex items-center gap-1.5 text-[12px] cursor-pointer whitespace-nowrap flex-shrink-0"
-      style={{ height: 28, padding: "0 12px", border: 0, background: "var(--action)", color: "var(--action-contrast)" }}
+      className={compact ? SOFT_PRIMARY : DESK_PRIMARY}
     >
       <DeskIcon name="plus" stroke="var(--action-contrast)" />
       {t("customers.newCustomer")}
@@ -90,7 +91,7 @@ export function CustomersView({
     customers.length === 0 ? (
       <EmptyState compact title={t("customers.emptyTitle")} body={t("customers.emptyBody")} action={newButton} />
     ) : (
-      <div className="text-[13px] text-muted" style={{ padding: "24px 18px" }}>
+      <div className="px-4 py-6 text-[15px] text-muted">
         {archivedFilter && !search ? t("customers.emptyArchived") : t("customers.noMatch")}
       </div>
     );
@@ -98,17 +99,25 @@ export function CustomersView({
   const rows =
     visible.length === 0 ? (
       emptyList
+    ) : compact ? (
+      <PhoneCustomerCards
+        customers={visible}
+        projects={projects}
+        marginPercent={marginPercent}
+        onSelect={onSelect}
+      />
     ) : (
       <CustomerRows
         customers={visible}
         projects={projects}
         marginPercent={marginPercent}
-        selectedId={selected?.id ?? null}
         onSelect={onSelect}
+        onOpenProject={onOpenProject}
+        onNewProject={actions.onNewProject}
       />
     );
 
-  const detail = (customer: Customer, onBack?: () => void) => (
+  const detail = (customer: Customer) => (
     <CustomerDetail
       key={customer.id}
       customer={customer}
@@ -116,27 +125,40 @@ export function CustomersView({
       marginPercent={marginPercent}
       actions={actions}
       onOpenProject={onOpenProject}
-      onBack={onBack}
       compact={compact}
     />
   );
 
   if (compact) {
-    if (selected) return detail(selected, () => onSelect(null));
+    // The way back is the page's own Back button, in the sheet's header.
+    if (selected) return detail(selected);
     return (
-      <div className="flex flex-col gap-2.5">
+      <div className="flex flex-col gap-2.5 pb-4">
         <div className="flex items-center gap-2">
           <div className="flex-1 min-w-0">{searchField}</div>
           {newButton}
         </div>
-        <CustomerFilterChips archived={archivedFilter} onChange={setArchivedFilter} />
-        <div style={{ borderTop: "1px solid var(--border-faint)" }}>{rows}</div>
+        {customers.length > 0 && (
+          <CustomerFilterChips compact archived={archivedFilter} onChange={setArchivedFilter} />
+        )}
+        {rows}
+      </div>
+    );
+  }
+
+  if (selected) {
+    return (
+      <div className="flex min-h-0 min-w-0 flex-1 flex-col gap-3">
+        <div className="flex flex-shrink-0">
+          <DeskBack label={t("customers.back")} onClick={() => onSelect(null)} />
+        </div>
+        {detail(selected)}
       </div>
     );
   }
 
   return (
-    <div className="flex flex-1 min-w-0 flex-col overflow-hidden">
+    <div className="flex min-h-0 min-w-0 flex-1 flex-col gap-3">
       <DeskViewHeader
         title={t("customers.title")}
         subtitle={t("customers.subtitle", {
@@ -145,31 +167,13 @@ export function CustomersView({
         })}
         actions={
           <>
-            <div style={{ width: 220 }}>{searchField}</div>
+            <div className="w-[260px]">{searchField}</div>
+            <CustomerFilterChips archived={archivedFilter} onChange={setArchivedFilter} />
             {newButton}
           </>
         }
       />
-      <div className="flex flex-1 min-h-0">
-        <div
-          className="flex flex-col flex-shrink-0"
-          style={{ width: 360, borderRight: "1px solid var(--border-faint)", background: "var(--surface)" }}
-        >
-          <div style={{ padding: "12px 18px" }}>
-            <CustomerFilterChips archived={archivedFilter} onChange={setArchivedFilter} />
-          </div>
-          <div className="flex-1 overflow-y-auto" style={{ borderTop: "1px solid var(--border-faint)" }}>
-            {rows}
-          </div>
-        </div>
-        {selected ? (
-          detail(selected)
-        ) : (
-          <div className="flex-1 flex items-center justify-center text-[14px] text-muted">
-            {t("customers.selectPrompt")}
-          </div>
-        )}
-      </div>
+      <div className="min-h-0 flex-1 overflow-y-auto">{rows}</div>
     </div>
   );
 }

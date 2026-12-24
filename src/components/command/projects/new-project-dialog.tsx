@@ -38,9 +38,11 @@ const START_KINDS: NewProjectStartKind[] = ["blank", "assembly", "copy", "import
 
 function chipStyle(on: boolean): React.CSSProperties {
   return {
-    padding: "6px 12px",
-    border: `1px solid ${on ? "var(--foreground)" : "var(--border)"}`,
-    background: on ? "var(--foreground)" : "var(--surface)",
+    height: 40,
+    padding: "0 16px",
+    border: 0,
+    borderRadius: 999,
+    background: on ? "var(--foreground)" : "var(--surface-raised)",
     color: on ? "var(--background)" : "var(--foreground)",
     whiteSpace: "nowrap",
     cursor: "pointer",
@@ -224,7 +226,7 @@ export function NewProjectDialog({
   const customerField = customer ? (
     <div
       className="flex items-center justify-between"
-      style={{ border: "1px solid var(--foreground)", background: "var(--surface)", padding: "9px 12px" }}
+      style={{ borderRadius: 18, background: "var(--surface-raised)", padding: "11px 16px" }}
     >
       <div className="min-w-0">
         <div className="font-extrabold text-[14px] truncate">{customer.name}</div>
@@ -257,10 +259,10 @@ export function NewProjectDialog({
         placeholder={t("newProject.customerSearch")}
         aria-label={t("newProject.customer")}
         className="w-full text-[14px] placeholder:text-muted-faint"
-        style={{ height: 38, border: "1px solid var(--foreground)", background: "var(--surface)", padding: "0 12px" }}
+        style={{ height: 48, border: 0, borderRadius: 17, background: "var(--surface-raised)", padding: "0 16px" }}
       />
       {(matches.length > 0 || (q && !exact)) && (
-        <ul role="list" style={{ border: "1px solid var(--border)", borderTop: 0, background: "var(--surface)" }}>
+        <ul role="list" style={{ marginTop: 6, padding: 6, borderRadius: 18, background: "var(--surface-raised)" }}>
           {matches.map((c) => (
             <li key={c.id}>
               <button
@@ -270,7 +272,7 @@ export function NewProjectDialog({
                   setCustomerQuery("");
                 }}
                 className="flex justify-between w-full text-left text-[13px] cursor-pointer hover:bg-[var(--surface-inset)]"
-                style={{ padding: "9px 12px", border: 0, borderBottom: "1px solid var(--border-faint)", background: "transparent", color: "var(--foreground)" }}
+                style={{ padding: "11px 12px", border: 0, borderRadius: 13, background: "transparent", color: "var(--foreground)" }}
               >
                 <span className="truncate">{c.name}</span>
                 <span className="font-mono text-[11px] text-muted whitespace-nowrap">
@@ -286,7 +288,7 @@ export function NewProjectDialog({
                 type="button"
                 onClick={addCustomer}
                 className="block w-full text-left text-[13px] cursor-pointer hover:bg-[var(--surface-inset)]"
-                style={{ padding: "9px 12px", border: 0, background: "transparent", color: "var(--accent-text)" }}
+                style={{ padding: "11px 12px", border: 0, borderRadius: 13, background: "transparent", color: "var(--accent-text)" }}
               >
                 {t("newProject.customerAdd", { name: q })}
               </button>
@@ -316,15 +318,16 @@ export function NewProjectDialog({
               className="flex flex-col text-left cursor-pointer"
               style={{
                 height: 128,
-                padding: 14,
-                border: `1px solid ${on ? "var(--accent)" : "var(--border-faint)"}`,
-                background: on ? "var(--accent-surface)" : "var(--surface)",
+                padding: 18,
+                border: `1.5px solid ${on ? "var(--accent)" : "transparent"}`,
+                borderRadius: 22,
+                background: on ? "var(--accent-surface)" : "var(--surface-raised)",
                 color: "var(--foreground)",
               }}
             >
               <span className="flex items-end" style={{ gap: 2, height: 22 }} aria-hidden="true">
                 {TILE_BARS[kind].map((h, i) => (
-                  <span key={i} style={{ width: 8, height: h, background: BAR_COLORS[i % 4] }} />
+                  <span key={i} style={{ width: 9, height: h, borderRadius: 2.5, background: BAR_COLORS[i % 4] }} />
                 ))}
               </span>
               <span className="fs-title text-[19px]" style={{ marginTop: "auto" }}>
@@ -346,7 +349,7 @@ export function NewProjectDialog({
       onClick={onClick}
       aria-label={label}
       className="flex items-center justify-center cursor-pointer"
-      style={{ width: 28, height: 28, border: "1px solid var(--border)", background: "var(--surface)", color: "var(--foreground)" }}
+      style={{ width: 40, height: 40, border: 0, borderRadius: 14, background: "var(--surface-raised)", color: "var(--foreground)" }}
     >
       {glyph}
     </button>
@@ -357,7 +360,7 @@ export function NewProjectDialog({
       <div style={{ marginBottom: 20 }}>
         <SectionLabel>{t("newProject.assemblyLabel")}</SectionLabel>
         {assemblies.length === 0 ? (
-          <div className="text-[13px]" style={{ marginTop: 6, padding: "12px 14px", border: "1px solid var(--border-faint)" }}>
+          <div className="text-[13px]" style={{ marginTop: 6, padding: "14px 16px", borderRadius: 18, background: "var(--surface-raised)" }}>
             <div className="font-extrabold">{t("assembly.emptyTitle")}</div>
             <div className="text-foreground-secondary" style={{ marginTop: 2 }}>
               {t("assembly.emptyBody")}
@@ -405,7 +408,7 @@ export function NewProjectDialog({
             {t("newProject.noJobs")}
           </div>
         ) : (
-          <ul role="list" style={{ marginTop: 4, borderTop: "1px solid var(--foreground)", maxHeight: 220, overflowY: "auto" }}>
+          <ul role="list" style={{ marginTop: 6, padding: 6, borderRadius: 18, background: "var(--surface-raised)", maxHeight: 220, overflowY: "auto" }}>
             {projects.map((project) => (
               <li key={project.id}>
                 <button
@@ -414,9 +417,9 @@ export function NewProjectDialog({
                   onClick={() => pickCopy(project)}
                   className="flex justify-between items-baseline w-full text-left cursor-pointer"
                   style={{
-                    padding: "9px 6px",
+                    padding: "11px 12px",
                     border: 0,
-                    borderBottom: "1px solid var(--border-faint)",
+                    borderRadius: 13,
                     background: project.id === copyId ? "var(--accent-surface)" : "transparent",
                     color: "var(--foreground)",
                     gap: 12,
@@ -445,7 +448,7 @@ export function NewProjectDialog({
             rows={5}
             placeholder={t("newProject.importPlaceholder")}
             className="w-full font-mono text-[13px] placeholder:text-muted-faint"
-            style={{ border: "1px solid var(--border)", background: "var(--surface)", padding: "8px 10px", marginBottom: 6 }}
+            style={{ border: 0, borderRadius: 18, background: "var(--surface-raised)", padding: "12px 16px", marginBottom: 6 }}
           />
         </label>
         <div className="text-[12px] text-muted" aria-live="polite">
@@ -483,7 +486,7 @@ export function NewProjectDialog({
           onKeyDown={(e) => e.key === "Enter" && create()}
           placeholder={t("newProject.namePlaceholder")}
           className="block w-full fs-title placeholder:text-muted-faint"
-          style={{ border: 0, borderBottom: "1px solid var(--foreground)", background: "transparent", fontSize: 22, padding: "6px 0" }}
+          style={{ marginTop: 6, border: 0, borderRadius: 18, background: "var(--surface-raised)", fontSize: 20, padding: "11px 16px" }}
         />
       </label>
       <div style={{ marginBottom: 20 }}>
@@ -544,7 +547,7 @@ export function NewProjectDialog({
   const preview = (
     <aside
       aria-label={t("newProject.preview")}
-      className="flex flex-col flex-shrink-0 w-full sm:w-[270px] border-t sm:border-t-0 sm:border-l border-border-faint"
+      className="flex flex-col flex-shrink-0 w-full sm:w-[270px]"
       style={{ background: "var(--surface-raised)", padding: "22px 20px" }}
     >
       <SectionLabel>{t("newProject.preview")}</SectionLabel>
@@ -557,12 +560,12 @@ export function NewProjectDialog({
       <div style={{ marginTop: 14 }}>
         <MixBar project={draft} height={10} />
       </div>
-      <dl style={{ marginTop: 12, borderTop: "1px solid var(--border-faint)" }}>
+      <dl style={{ marginTop: 14 }}>
         {previewRows.map((row) => (
           <div
             key={row.label}
-            className="flex justify-between text-[12px]"
-            style={{ padding: "6px 0", borderBottom: "1px solid var(--border-faint)" }}
+            className="flex justify-between text-[13px]"
+            style={{ padding: "6px 0" }}
           >
             <dt className="text-foreground-secondary">{row.label}</dt>
             <dd className="font-mono">{row.value}</dd>
@@ -588,8 +591,8 @@ export function NewProjectDialog({
               style={{
                 width: 18,
                 height: 18,
-                border: "1px solid currentColor",
-                background: on ? "var(--foreground)" : "transparent",
+                borderRadius: 7,
+                background: on ? "var(--foreground)" : "var(--surface-inset)",
                 color: on ? "var(--background)" : "var(--border-strong)",
               }}
             >
@@ -608,8 +611,8 @@ export function NewProjectDialog({
         <button
           type="button"
           onClick={() => setStep(1)}
-          className="text-[13px] cursor-pointer"
-          style={{ padding: "8px 14px", border: "1px solid var(--border)", background: "transparent", color: "var(--foreground)" }}
+          className="text-[15px] font-medium cursor-pointer"
+          style={{ height: 44, padding: "0 16px", border: 0, borderRadius: 16, background: "var(--surface-inset)", color: "var(--foreground)" }}
         >
           {t("newProject.back")}
         </button>
@@ -622,10 +625,12 @@ export function NewProjectDialog({
           type="button"
           onClick={create}
           disabled={Boolean(blocker)}
-          className="text-[13px] cursor-pointer disabled:cursor-not-allowed"
+          className="text-[15px] font-semibold cursor-pointer disabled:cursor-not-allowed"
           style={{
-            padding: "8px 18px",
+            height: 44,
+            padding: "0 20px",
             border: 0,
+            borderRadius: 16,
             background: "var(--action)",
             color: "var(--action-contrast)",
             opacity: blocker ? 0.4 : 1,

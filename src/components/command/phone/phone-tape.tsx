@@ -7,6 +7,7 @@ import type { CommandParseResult } from "@ferroscale/metal-core";
 import { haptic } from "@/lib/haptics";
 import { historyKey } from "@/lib/command/history";
 import { formatCommandParseName } from "../command-copy";
+import { SteelTile } from "../steel-bar";
 
 type ParserSettings = Parameters<typeof cmdParse>[1];
 
@@ -44,10 +45,10 @@ export interface PhoneTapePending {
 }
 
 /**
- * The phone's main screen under the answer: today's tape as a palette list.
- * Logged lines are numbered, oldest first; the line in the bar waits at the
- * foot in the accent, and the footer says what the tape totals once it is
- * added. Typing mode keeps only the newest line so the keyboard has room.
+ * The phone's main screen under the answer: today's tape as one card. Each
+ * logged line carries its section drawn, oldest first; the line in the bar
+ * waits at the foot on its own tray, and the footer says what the tape totals
+ * once it is added. Typing mode keeps only the newest line so the keyboard has room.
  */
 export function PhoneTape({
   rows,
@@ -91,26 +92,17 @@ export function PhoneTape({
     isWeight ? kgText(x.totalKg ?? 0) : moneyText(x.totalAmount ?? 0);
   const secondaryOf = (x: { totalKg: number | null; totalAmount: number | null }) =>
     isWeight ? moneyText(x.totalAmount ?? 0) : kgText(x.totalKg ?? 0);
-  const numberCell = (n: number, accent = false) => (
-    <span
-      aria-hidden="true"
-      className="w-5 flex-shrink-0 font-mono text-[11px]"
-      style={{ color: accent ? "var(--accent-text)" : "var(--muted-faint)" }}
-    >
-      {n}
-    </span>
-  );
 
   return (
     <div data-phone-tape="" className="px-3 flex-shrink-0">
       {!collapsed && (
-        <div className="flex items-baseline justify-between gap-3 px-1 pb-1.5">
-          <span className="text-[12px] font-medium text-muted">{t("phone.todaysTape")}</span>
+        <div className="flex items-center justify-between gap-3 px-2 pb-1">
+          <span className="text-[14px] font-medium text-muted">{t("phone.todaysTape")}</span>
           {onOpenAll && rows.length > 0 && (
             <button
               type="button"
               onClick={onOpenAll}
-              className="min-h-[32px] p-0 bg-transparent border-0 cursor-pointer text-[12px] font-medium text-foreground-secondary"
+              className="min-h-[36px] p-0 bg-transparent border-0 cursor-pointer text-[14px] font-medium text-foreground-secondary"
             >
               {t("phone.allLines")}
             </button>
@@ -126,15 +118,15 @@ export function PhoneTape({
               <li
                 key={q}
                 className={fresh ? "fs-flash" : undefined}
-                style={i > 0 || collapsed ? { borderTop: "1px solid var(--border-faint)" } : undefined}
+                style={collapsed && i === 0 ? { borderTop: "1px solid var(--border-faint)" } : undefined}
               >
                 <button
                   type="button"
                   onMouseDown={(e) => e.preventDefault()}
                   onClick={() => onLoadLine(q)}
                   aria-label={t("phone.loadLine", { line: q })}
-                  className={`fs-pal-row w-full flex items-center gap-2.5 bg-transparent border-0 text-left cursor-pointer text-foreground ${
-                    collapsed ? "min-h-[40px] px-2" : "min-h-[54px] px-3.5"
+                  className={`fs-pal-row w-full flex items-center gap-3 bg-transparent border-0 text-left cursor-pointer text-foreground ${
+                    collapsed ? "min-h-[40px] px-2" : "min-h-[62px] px-3"
                   }`}
                 >
                   {collapsed ? (
@@ -148,29 +140,29 @@ export function PhoneTape({
                     </>
                   ) : (
                     <>
-                      {numberCell(i + 1)}
+                      {rp.calc && <SteelTile input={rp.calc.input} size={42} />}
                       <span className="flex-1 min-w-0">
-                        <span className="flex items-center gap-2 text-[14px] font-medium">
+                        <span className="flex items-center gap-2 text-[16px] font-medium">
                           <span className="truncate">{name}</span>
                           {fresh && (
                             <span
-                              className="fs-pal-pill font-mono text-[10px] font-semibold px-1.5 py-0.5 flex-shrink-0"
+                              className="fs-pal-pill text-[12px] font-semibold px-2 py-0.5 flex-shrink-0"
                               style={{
                                 color: "var(--accent-text)",
-                                border: "1px solid var(--accent-border)",
+                                background: "var(--accent-surface)",
                               }}
                             >
                               {t("phone.newRow")}
                             </span>
                           )}
                         </span>
-                        <span className="block font-mono text-[12px] text-muted mt-0.5">
+                        <span className="block font-mono text-[14px] text-muted">
                           {lineFormula(rp)}
                         </span>
                       </span>
                       <span className="text-right flex-shrink-0">
-                        <span className="block font-mono text-[14px] font-medium">{primaryOf(rp)}</span>
-                        <span className="block font-mono text-[11px] text-muted mt-0.5">
+                        <span className="block font-mono text-[16px] font-medium">{primaryOf(rp)}</span>
+                        <span className="block font-mono text-[14px] text-muted">
                           {secondaryOf(rp)}
                         </span>
                       </span>
@@ -183,19 +175,15 @@ export function PhoneTape({
           {waiting && (
             <li
               data-tape-pending=""
-              className="flex items-center gap-2.5 min-h-[56px] pl-3.5 pr-2"
-              style={{
-                background: "var(--surface-inset)",
-                borderTop: rows.length > 0 ? "1px solid var(--border-faint)" : undefined,
-              }}
+              className="m-1.5 flex items-center gap-3 min-h-[60px] rounded-[18px] pl-3.5 pr-2"
+              style={{ background: "var(--surface-inset)" }}
             >
-              {numberCell(rows.length + 1, true)}
               <span className="flex-1 min-w-0">
-                <span className="block text-[14px] font-medium truncate">
+                <span className="block text-[16px] font-medium truncate">
                   {waiting.name}
                 </span>
-                <span className="block font-mono text-[12px] text-muted mt-0.5 truncate">
-                  <span style={{ color: "var(--accent)" }}>{primaryOf(waiting)}</span>
+                <span className="block font-mono text-[14px] text-muted truncate">
+                  <span style={{ color: "var(--accent-text)" }}>{primaryOf(waiting)}</span>
                   {" · "}
                   {waiting.detail}
                   {onAdd ? null : ` · ${t("palette.addToPut")}`}
@@ -210,7 +198,7 @@ export function PhoneTape({
                     onAdd();
                   }}
                   aria-label={t("aria.addToSession")}
-                  className="fs-pal-control inline-flex items-center gap-1.5 h-10 px-3.5 flex-shrink-0 font-semibold text-[15px] whitespace-nowrap cursor-pointer border-0 transition-opacity active:opacity-85"
+                  className="fs-pal-control inline-flex items-center gap-1.5 h-11 px-4 flex-shrink-0 font-semibold text-[15px] whitespace-nowrap cursor-pointer border-0 transition-opacity active:opacity-85"
                   style={{ background: "var(--action)", color: "var(--action-contrast)" }}
                 >
                   <span className="font-mono text-[17px] leading-none" aria-hidden="true">
@@ -225,21 +213,21 @@ export function PhoneTape({
         <div
           data-tape-total=""
           className={`flex items-baseline justify-between gap-3 ${
-            collapsed ? "pt-2 pb-2 px-2" : "py-3 px-3.5"
+            collapsed ? "pt-2 pb-2 px-2" : "pt-2 pb-4 px-4"
           }`}
-          style={{ borderTop: "1px solid var(--border)" }}
+          style={collapsed ? { borderTop: "1px solid var(--border)" } : undefined}
         >
-          <span className="text-[12px] text-muted">
+          <span className="text-[14px] text-muted">
             {waiting
               ? t("palette.totalAfterAdd", { count })
               : t("phone.tapeTotal", { count })}
           </span>
           <span className="text-right font-mono whitespace-nowrap">
-            <span className="block text-[15px] font-semibold text-foreground">
+            <span className="block text-[17px] font-semibold text-foreground">
               {isWeight ? kgText(sumKg) : moneyText(sumAmount)}
             </span>
             {!collapsed && (
-              <span className="block text-[11px] text-muted mt-0.5">
+              <span className="block text-[14px] text-muted">
                 {isWeight ? moneyText(sumAmount) : kgText(sumKg)}
               </span>
             )}

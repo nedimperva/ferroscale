@@ -333,10 +333,10 @@
     "railShort": {
       "calc": "Calc",
       "parts": "Parts",
-      "projects": "Jobs",
-      "customers": "Clients",
+      "projects": "Projects",
+      "customers": "Customers",
       "theme": "Theme",
-      "settings": "Prefs"
+      "settings": "Settings"
     },
     "token": {
       "edit": "Edit {token}",
@@ -628,26 +628,25 @@
       "total": "Total"
     },
     "desktop": {
-      "session": "SESSION",
-      "sessionSub": "· ↵ logs every calculation here",
+      "session": "Session",
       "emptyTape": "empty tape — press ↵ to log a calculation",
       "removeFromTape": "Remove from tape",
       "removeFromTapeAria": "Remove {name} from tape",
-      "runningTotal": "{count, plural, one {# ITEM · RUNNING TOTAL} other {# ITEMS · RUNNING TOTAL}}",
-      "breakdown": "BREAKDOWN",
+      "runningTotal": "{count, plural, one {# item · running total} other {# items · running total}}",
+      "breakdown": "Breakdown",
       "breakdownEmpty": "the full breakdown appears as you type",
-      "saveSessionAsProject": "SAVE AS PROJECT",
+      "saveSessionAsProject": "Save as project",
       "sessionEmpty": "Nothing logged yet. Press + on a finished line and the session keeps a running total.",
       "anotherItem": "+ item",
       "addAnotherItem": "Add another item",
-      "saveSessionAsProjectShort": "→ PROJECT",
-      "history": "YOUR LINES",
-      "backToSession": "← TODAY",
+      "saveSessionAsProjectShort": "→ Project",
+      "history": "Your lines",
+      "backToSession": "← Today",
       "defaultsAria": "Quick defaults — currency, unit and grade",
       "defaultsCurrency": "Currency",
       "defaultsUnit": "Default unit",
       "defaultsGrade": "Default grade",
-      "syntaxTitle": "COMMAND GRAMMAR",
+      "syntaxTitle": "Command grammar",
       "syntaxHeadline": "Type it the way you'd say it",
       "syntaxBeam": "EN beam · length · pieces · grade",
       "syntaxTube": "Hollow section with inline rate",
@@ -725,8 +724,6 @@
       "duplicate": "Duplicate",
       "edit": "Edit",
       "details": "Show details",
-      "noBreakdown": "no live breakdown for this entry",
-      "partCount": "{count, plural, one {# part} other {# parts}}",
       "parts": "Parts",
       "addPart": "Add a part",
       "removePart": "Remove {name} from this assembly",
@@ -743,7 +740,6 @@
         "table": "Compact view"
       },
       "select": "Select",
-      "clearTags": "Clear tags",
       "selectedCount": "{count, plural, one {# selected} other {# selected}}",
       "noMatchTitle": "No matches",
       "noMatchBody": "Nothing here matches that search or tag.",
@@ -807,7 +803,6 @@
         "delete": "Delete Selected",
         "exportCsv": "Export Combined CSV"
       },
-      "quickAdd": "Quick Add",
       "quickAddPlaceholder": "hea120 6m x2 s235 (Enter to add)",
       "laborHours": "Labor Hours",
       "hourlyRate": "Shop Rate",
@@ -833,14 +828,13 @@
       "unassigned": "Unassigned",
       "archived": "Archived",
       "columns": {
-        "project": "Project",
         "client": "Client",
-        "items": "Items",
-        "weight": "Weight",
-        "value": "Value"
+        "items": "Items"
       },
       "updatedAgo": "updated {ago}",
       "emptyRow": "empty — nothing added yet",
+      "openProject": "Open project",
+      "selectAll": "Select all projects",
       "openAria": "Open project {name}",
       "sortLabel": "Sort",
       "sort": {
@@ -863,6 +857,11 @@
         "done": "Completed"
       },
       "statusAria": "Status of {name}",
+      "selectAria": "Select {name}",
+      "split": {
+        "labour": "Labour",
+        "paint": "Paint, extras"
+      },
       "backToProjects": "Projects",
       "addItem": "Add item",
       "stats": {
@@ -879,11 +878,7 @@
         "due": "Due"
       },
       "itemColumns": {
-        "item": "Item",
-        "grade": "Grade",
-        "length": "Length",
-        "qty": "Qty",
-        "cost": "Cost"
+        "grade": "Grade"
       },
       "notesLabel": "Notes",
       "itemNotePlaceholder": "Note",
@@ -937,16 +932,7 @@
         "paint": "Paint"
       },
       "bom": {
-        "columns": {
-          "stock": "Stock",
-          "grade": "Grade",
-          "pcs": "Pcs",
-          "qty": "Qty",
-          "weight": "kg",
-          "amount": "Cost"
-        },
         "buy": "buy {units}",
-        "cutCount": "{count, plural, one {# cut} other {# cuts}}",
         "total": "Material",
         "summary": "{lines, plural, one {# stock line} other {# stock lines}} · {cuts, plural, one {# cut} other {# cuts}}",
         "lineAria": "{name}, {count, plural, one {# cut} other {# cuts}}"
@@ -987,10 +973,8 @@
       },
       "peek": {
         "title": "Quote peek",
-        "items": "{count} items",
         "material": "Material",
         "labour": "Labour · {hours} h",
-        "extras": "Extras",
         "paint": "Paint",
         "total": "Quoted total",
         "print": "Print quote"
@@ -1004,7 +988,6 @@
       "subtitle": "Specs you type often and assemblies you build repeatedly. Use one to load it into the bar, or drop it straight into a project.",
       "headerCount": "{parts} parts · {assemblies} assemblies",
       "pinnedLabel": "Pinned — always first in suggestions",
-      "pinPlaceholder": "Pin a part to keep it here",
       "columns": {
         "name": "Name",
         "spec": "Spec",
@@ -1013,6 +996,14 @@
       },
       "use": "Use",
       "useAria": "Load {name} into the bar",
+      "useInCalculator": "Use in calculator",
+      "detail": {
+        "perMetre": "Per metre",
+        "perPiece": "Per piece",
+        "rate": "Rate",
+        "saved": "Saved",
+        "less": "Hide details"
+      },
       "usedTimes": "{count}×",
       "assemblyBadge": "assembly · {count, plural, one {# part} other {# parts}}",
       "emptyPartsTitle": "No parts yet",
@@ -1251,15 +1242,17 @@
       "jobsCount": "{count, plural, one {# job} other {# jobs}}",
       "openCount": "{count} open",
       "overdueCount": "{count} overdue",
+      "openLabel": "open",
+      "lifetimeAmount": "{amount} lifetime",
       "noOpen": "no open jobs",
       "noMatch": "No customers match.",
       "emptyTitle": "No customers yet",
       "emptyBody": "Add one here, or type a client on a project and it becomes a customer.",
       "emptyArchived": "No archived customers.",
-      "selectPrompt": "Select a customer or add a new one.",
       "statusActive": "Active",
       "statusArchived": "Archived · hidden from new-project search",
       "newProject": "New project",
+      "newProjectFor": "New project for {name}",
       "archive": "Archive",
       "restore": "Restore",
       "kpi": {
@@ -1300,7 +1293,7 @@
       "toastArchived": "Customer archived",
       "toastRestored": "Customer restored",
       "toastDeleted": "Customer deleted",
-      "switchAria": "Projects or customers",
+      "switchAria": "Tape, saved, projects or customers",
       "preset": "New jobs are priced with",
       "presetShop": "Shop default ({name})"
     },
@@ -1462,7 +1455,11 @@
       "noRate": "no rate yet",
       "minApplied": "minimum {amount}",
       "youPayLine": "you pay {amount}",
-      "paintTitle": "Paint you buy, by coat",
+      "paintTitle": "Paint needed, by coat",
+      "paintBilled": "Bill paint separately",
+      "paintBilledOn": "The customer pays for this paint on top of the lines above.",
+      "paintBilledOff": "Your cost only. It comes off what you keep, not onto the price.",
+      "paintUnpaid": "No line per m² is charged yet. Put a price on Painting, or bill paint separately.",
       "net": "Net",
       "vat": "VAT",
       "addVat": "+ VAT",

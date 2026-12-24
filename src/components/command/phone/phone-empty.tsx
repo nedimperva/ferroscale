@@ -7,9 +7,10 @@ import { haptic } from "@/lib/haptics";
 import { CommandGlyph } from "../command-glyph";
 import { EXAMPLE_LINE } from "../command-constants";
 import { formatCommandParseName } from "../command-copy";
+import { SteelTile } from "../steel-bar";
 
 /**
- * The slab before there is a line: the readout at zero, one sentence on how
+ * The answer card before there is a line: the readout at zero, one sentence on how
  * the app works, and the example line ready to try. The same place the answer
  * will appear, so the first tap teaches where to look.
  */
@@ -26,7 +27,7 @@ export function PhoneEmptyDisplay({
       <span
         className="font-mono leading-none fs-display-num"
         style={{
-          fontSize: compact ? 26 : 52,
+          fontSize: compact ? 26 : 56,
           letterSpacing: compact ? -1 : -2.2,
           fontWeight: 500,
           color: "var(--muted-faint)",
@@ -34,7 +35,7 @@ export function PhoneEmptyDisplay({
       >
         0.0
       </span>
-      <span className="font-mono font-bold text-muted" style={{ fontSize: compact ? 12 : 17 }}>
+      <span className="font-mono font-medium text-muted" style={{ fontSize: compact ? 14 : 20 }}>
         {fsWeightUnit()}
       </span>
     </span>
@@ -44,9 +45,9 @@ export function PhoneEmptyDisplay({
     return (
       <div
         data-phone-empty=""
-        className="dark fs-display mx-3 px-3.5 py-2.5 flex items-center justify-between gap-3 flex-shrink-0"
+        className="fs-pal-card mx-3 px-4 py-2.5 flex items-center justify-between gap-3 flex-shrink-0"
       >
-        <span className="text-[12px] text-muted min-w-0 truncate">{t("phone.emptyPrompt")}</span>
+        <span className="text-[14px] text-muted min-w-0 truncate">{t("phone.emptyPrompt")}</span>
         {zero}
       </div>
     );
@@ -54,9 +55,9 @@ export function PhoneEmptyDisplay({
 
   const exampleText = EXAMPLE_LINE.map((part) => part.token).join(" ");
   return (
-    <div data-phone-empty="" className="dark fs-display mx-3 px-4 pt-4 pb-3.5 flex-shrink-0">
+    <div data-phone-empty="" className="fs-pal-card mx-3 px-5 pt-5 pb-4 flex-shrink-0">
       {zero}
-      <p className="m-0 mt-3 text-[14px] leading-snug text-foreground-secondary max-w-[300px]">
+      <p className="m-0 mt-3 text-[16px] leading-snug text-foreground-secondary max-w-[320px]">
         {t("phone.emptyPrompt")}
       </p>
       <button
@@ -67,13 +68,13 @@ export function PhoneEmptyDisplay({
           onTry();
         }}
         aria-label={t("anatomy.aria", { line: exampleText })}
-        className="mt-3 w-full flex items-center justify-between gap-3 min-h-[48px] px-3 cursor-pointer bg-transparent text-left active:bg-[var(--surface-inset)] transition-colors"
-        style={{ border: "1px dashed var(--border-strong)" }}
+        className="fs-pal-control mt-4 w-full flex items-center justify-between gap-3 min-h-[52px] px-4 border-0 cursor-pointer text-left active:opacity-85 transition-opacity"
+        style={{ background: "var(--surface-inset)" }}
       >
-        <span className="font-mono text-[14px] font-medium truncate" style={{ color: "var(--blueprint)" }}>
+        <span className="font-mono text-[16px] font-medium text-foreground truncate">
           {exampleText}
         </span>
-        <span className="flex-shrink-0 text-[13px] font-bold text-foreground whitespace-nowrap">
+        <span className="flex-shrink-0 text-[15px] font-semibold whitespace-nowrap" style={{ color: "var(--accent-text)" }}>
           {t("phone.tryIt")} <span aria-hidden="true">→</span>
         </span>
       </button>
@@ -106,14 +107,14 @@ export function PhoneShapeGrid({
   const t = useTranslations("command");
   return (
     <section data-testid="profile-discovery" className="px-3 pt-4">
-      <div className="flex items-baseline justify-between px-1 pb-2">
-        <span className="fs-track-label text-[10px] font-bold uppercase text-muted">
+      <div className="flex items-center justify-between px-2 pb-1">
+        <span className="text-[14px] font-medium text-muted">
           {t("phone.startWithShape")}
         </span>
         <button
           type="button"
           onClick={onAll}
-          className="min-h-[32px] p-0 bg-transparent border-0 cursor-pointer text-[12px] font-semibold text-foreground-secondary"
+          className="min-h-[36px] p-0 bg-transparent border-0 cursor-pointer text-[14px] font-medium text-foreground-secondary"
         >
           {t("phone.allShapes")} <span aria-hidden="true">→</span>
         </button>
@@ -127,13 +128,12 @@ export function PhoneShapeGrid({
               haptic("tap");
               onPick(shape.alias);
             }}
-            className="flex flex-col items-center justify-center gap-1.5 h-[68px] cursor-pointer rounded-none bg-[var(--surface-raised)] active:bg-[var(--surface-inset)] transition-colors"
-            style={{ border: "1px solid var(--border)" }}
+            className="flex flex-col items-center justify-center gap-1.5 h-[76px] cursor-pointer rounded-[20px] border-0 bg-[var(--surface-raised)] active:bg-[var(--surface-inset)] transition-colors"
           >
-            <span className="flex" style={{ color: "var(--accent)" }} aria-hidden="true">
-              <CommandGlyph fam={shape.fam} alias={shape.alias} size={24} />
+            <span className="flex text-foreground" aria-hidden="true">
+              <CommandGlyph fam={shape.fam} alias={shape.alias} size={26} />
             </span>
-            <span className="font-mono text-[12px] font-bold text-foreground">{shape.label}</span>
+            <span className="font-mono text-[14px] font-semibold text-foreground">{shape.label}</span>
           </button>
         ))}
       </div>
@@ -152,26 +152,25 @@ export function PhoneRecentLines({
   const t = useTranslations("command");
   if (rows.length === 0) return null;
   return (
-    <section className="px-5 pt-5 pb-4">
-      <div className="fs-track-label pb-1.5 text-[10px] font-bold uppercase text-muted">
-        {t("phone.yourLines")}
-      </div>
-      <ul className="m-0 p-0 list-none">
+    <section className="px-3 pt-4 pb-4">
+      <div className="px-2 pb-2 text-[14px] font-medium text-muted">{t("phone.yourLines")}</div>
+      <ul className="fs-pal-group m-0 p-0 list-none">
         {rows.map(({ q, rp }) => (
-          <li key={q} style={{ borderTop: "1px solid var(--border-faint)" }}>
+          <li key={q}>
             <button
               type="button"
               onClick={() => onLoad(q)}
               aria-label={t("phone.loadLine", { line: q })}
-              className="w-full flex items-center justify-between gap-3 min-h-[48px] p-0 bg-transparent border-0 text-left cursor-pointer text-foreground active:bg-[var(--surface-inset)] transition-colors"
+              className="fs-pal-row w-full flex items-center gap-3 min-h-[62px] px-3 bg-transparent border-0 text-left cursor-pointer text-foreground"
             >
-              <span className="min-w-0">
-                <span className="block text-[14px] font-semibold truncate">
+              {rp.calc && <SteelTile input={rp.calc.input} size={42} />}
+              <span className="min-w-0 flex-1">
+                <span className="block text-[16px] font-medium truncate">
                   {formatCommandParseName(t, rp) ?? rp.name ?? q}
                 </span>
-                <span className="block font-mono text-[11px] text-muted truncate mt-0.5">{q}</span>
+                <span className="block font-mono text-[14px] text-muted truncate">{q}</span>
               </span>
-              <span className="font-mono text-[13px] font-bold whitespace-nowrap">
+              <span className="font-mono text-[16px] font-medium whitespace-nowrap">
                 {fsWeight(rp.totalKg ?? 0)} {fsWeightUnit()}
               </span>
             </button>
@@ -195,7 +194,7 @@ export interface LastAdded {
 }
 
 /**
- * The slab right after Add: what went on the tape, and the likely next lines
+ * The answer card right after Add: what went on the tape, and the likely next lines
  * as one-tap starts. The input is already empty, so the same line can't be
  * added twice by a second tap.
  */
@@ -212,12 +211,12 @@ export function PhoneAddedDisplay({
 }) {
   const t = useTranslations("command");
   const chip =
-    "inline-flex items-center h-10 px-3 cursor-pointer bg-transparent text-[13px] font-semibold text-foreground active:bg-[var(--surface-inset)] transition-colors whitespace-nowrap";
+    "fs-pal-control inline-flex items-center h-11 px-4 border-0 cursor-pointer bg-[var(--surface-inset)] text-[15px] font-medium text-foreground active:opacity-85 transition-opacity whitespace-nowrap";
   return (
     <div
       data-phone-added=""
       role="status"
-      className="fs-drop dark fs-display mx-3 px-4 pt-3.5 pb-3.5 flex-shrink-0"
+      className="fs-drop fs-pal-card mx-3 px-5 pt-4 pb-4 flex-shrink-0"
     >
       <div className="flex items-start gap-2.5">
         <span
@@ -227,17 +226,16 @@ export function PhoneAddedDisplay({
         >
           ✓
         </span>
-        <span className="text-[16px] font-semibold text-foreground leading-snug">
+        <span className="text-[17px] font-semibold text-foreground leading-snug">
           {t("phone.onTheTape", { line: added.title })}
         </span>
       </div>
-      <p className="m-0 mt-2 text-[12px] text-muted">{t("phone.nextLine")}</p>
+      <p className="m-0 mt-1.5 text-[14px] text-muted">{t("phone.nextLine")}</p>
       <div className="mt-2.5 flex flex-wrap gap-2">
         <button
           type="button"
           onClick={onSameAgain}
           className={chip}
-          style={{ border: "1px solid var(--border-strong)" }}
         >
           {t("phone.sameAgain")}
         </button>
@@ -246,7 +244,6 @@ export function PhoneAddedDisplay({
             type="button"
             onClick={onOtherLength}
             className={chip}
-            style={{ border: "1px solid var(--border-strong)" }}
           >
             {t("phone.otherLength", { name: added.stemName })}
           </button>
@@ -255,8 +252,7 @@ export function PhoneAddedDisplay({
           <button
             type="button"
             onClick={onUndo}
-            className={`${chip} ml-auto text-muted`}
-            style={{ border: "1px solid transparent" }}
+            className={`${chip} ml-auto`}
           >
             {t("common.undo")}
           </button>

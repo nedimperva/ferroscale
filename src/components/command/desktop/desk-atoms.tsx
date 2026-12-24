@@ -106,7 +106,7 @@ export function DeskTokenChip({
   const shadowNote = shadowed ? t("token.shadowed") : (note ?? null);
   return (
     <span
-      className={`inline-flex items-stretch font-mono text-base font-semibold ${kindClass}`}
+      className={`inline-flex h-11 items-stretch overflow-hidden rounded-[14px] font-mono text-[18px] font-medium ${kindClass}`}
       style={shadowed ? { opacity: 0.55 } : undefined}
       title={shadowNote ?? undefined}
     >
@@ -115,7 +115,7 @@ export function DeskTokenChip({
         onClick={onEdit}
         aria-label={shadowNote ? `${t("token.edit", { token: tok })} — ${shadowNote}` : t("token.edit", { token: tok })}
         style={shadowed ? { textDecoration: "line-through" } : undefined}
-        className="pl-2.5 pr-1 py-1"
+        className="pl-3.5 pr-1"
       >
         {tok}
       </button>
@@ -184,6 +184,29 @@ export function DeskIcon({ name, stroke, size }: { name: string; stroke?: string
         <svg {...common}>
           <rect x="3" y="3" width="7" height="18" rx="1.5" />
           <rect x="14" y="3" width="7" height="18" rx="1.5" />
+        </svg>
+      );
+    case "cards":
+      return (
+        <svg {...common} strokeWidth={1.9}>
+          <rect x="4" y="4" width="6.5" height="6.5" rx="1.6" />
+          <rect x="13.5" y="4" width="6.5" height="6.5" rx="1.6" />
+          <rect x="4" y="13.5" width="6.5" height="6.5" rx="1.6" />
+          <rect x="13.5" y="13.5" width="6.5" height="6.5" rx="1.6" />
+        </svg>
+      );
+    case "list":
+      return (
+        <svg {...common}>
+          <path d="M4 6h16M4 12h16M4 18h10" />
+        </svg>
+      );
+    case "board":
+      return (
+        <svg {...common} strokeWidth={1.9}>
+          <rect x="3.5" y="4" width="4.6" height="16" rx="1.6" />
+          <rect x="9.7" y="4" width="4.6" height="10" rx="1.6" />
+          <rect x="15.9" y="4" width="4.6" height="13" rx="1.6" />
         </svg>
       );
     case "settings":

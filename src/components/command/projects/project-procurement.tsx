@@ -30,7 +30,7 @@ function StatTile({
 }) {
   return (
     <div
-      className="rounded-none min-w-0"
+      className="fs-soft-panel rounded-none min-w-0"
       style={{
         padding: "10px 14px",
         border: "1px solid var(--border-faint)",
@@ -135,7 +135,7 @@ export function ProjectProcurement({ project }: ProjectProcurementProps) {
 
       {/* Material Order Table Card */}
       <div
-        className="rounded-none p-4 space-y-3.5"
+        className="fs-soft-panel rounded-none p-4 space-y-3.5"
         style={{
           border: "1px solid var(--border-faint)",
           background: "var(--surface)",

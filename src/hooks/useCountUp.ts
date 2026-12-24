@@ -66,7 +66,9 @@ export function useCountUp(
     const from = currentRef.current;
     const start = performance.now();
     const step = (now: number) => {
-      const t = Math.min(1, (now - start) / durationMs);
+      // A frame can carry a time from before this effect ran. Unclamped, the
+      // easing would send the figure far below zero for that frame.
+      const t = Math.min(1, Math.max(0, (now - start) / durationMs));
       const eased = 1 - Math.pow(1 - t, 3);
       const cur = from + (target - from) * eased;
       currentRef.current = cur;

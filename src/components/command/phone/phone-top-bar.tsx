@@ -53,8 +53,8 @@ export function PhoneTopBar({
             ? `${t("aria.openSession")} · ${t("phone.tapeTotal", { count: sessionSummary.count })} · ${total}`
             : t("aria.openSession")
         }
-        className="fs-pal-pill ml-auto inline-flex items-center gap-2 h-9 px-3 flex-shrink-0 cursor-pointer text-foreground active:bg-[var(--surface-inset)] transition-colors"
-        style={{ border: "1px solid var(--border)", background: "var(--surface-raised)" }}
+        className="fs-pal-pill ml-auto inline-flex items-center gap-2 h-10 px-3.5 flex-shrink-0 cursor-pointer border-0 text-foreground active:bg-[var(--surface-inset)] transition-colors"
+        style={{ background: "var(--surface-raised)" }}
       >
         <span className="text-[12px] text-muted">
           {t("phone.tape")} {sessionSummary.count}
@@ -62,7 +62,7 @@ export function PhoneTopBar({
         {total && (
           <span
             key={total}
-            className="fs-pop font-mono text-[13px] font-medium whitespace-nowrap"
+            className="fs-pop font-mono text-[14px] font-semibold whitespace-nowrap"
             style={{ color: "var(--foreground)" }}
           >
             {total}
@@ -76,8 +76,8 @@ export function PhoneTopBar({
           ariaLabel={t("nav.parts")}
         >
           <svg
-            width="15"
-            height="15"
+            width="19"
+            height="19"
             viewBox="0 0 24 24"
             fill="none"
             stroke="currentColor"

@@ -239,7 +239,12 @@ export interface ProjectPrice {
   marginPercent: number;
   /** The steel at the customer's price: cost plus markup. */
   materialSell: number;
+  /** What the coats cost to buy, billed or not. */
   paintCost: number;
+  /** The part of it the customer pays: all of it, or nothing. */
+  paintCharged: number;
+  /** The job charges for the paint itself, on top of any painting line. */
+  paintBilled: boolean;
   paintKg: number;
   paintCoats: PaintCoatTotal[];
   lines: QuoteLineTotal[];
@@ -306,11 +311,17 @@ export function priceProject(
     ? totalPaint(quantities.m2, project.paintCoats)
     : { coats: [] as PaintCoatTotal[], kg: 0, cost: 0 };
 
+  // Painting is charged by its own line; the coats say what to buy. They only
+  // add to the price when the job bills the paint itself, as jobs saved before
+  // that choice existed always did.
+  const paintBilled = project.paintBilled ?? true;
+  const paintCharged = paintBilled ? paint.cost : 0;
+
   const lines = overrides?.lines ?? effectiveQuoteLines(project);
   const totals: QuoteLineTotal[] = new Array(lines.length);
 
   // Everything but "% of all" first, so those lines know what they are a share of.
-  let subtotal = materialSell + paint.cost;
+  let subtotal = materialSell + paintCharged;
   lines.forEach((line, i) => {
     if (line.unit === "pctAll") return;
     let qty: number;
@@ -360,7 +371,7 @@ export function priceProject(
   });
 
   const linesTotal = round2(totals.reduce((s, t) => s + t.amount, 0));
-  const netTotal = round2(materialSell + paint.cost + linesTotal);
+  const netTotal = round2(materialSell + paintCharged + linesTotal);
   const vatAmount = vatPercent != null ? round2((netTotal * vatPercent) / 100) : 0;
   const paidOut = round2(materialCost + paint.cost + totals.reduce((s, t) => s + t.paidOut, 0));
 
@@ -372,6 +383,8 @@ export function priceProject(
     marginPercent,
     materialSell,
     paintCost: paint.cost,
+    paintCharged,
+    paintBilled,
     paintKg: paint.kg,
     paintCoats: paint.coats,
     lines: totals,

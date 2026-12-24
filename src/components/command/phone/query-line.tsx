@@ -14,9 +14,9 @@ import { useRotatingExample } from "@/hooks/useRotatingExample";
 import { CommandGlyph } from "../command-glyph";
 import { placeholderExamples } from "../command-constants";
 
-/** 1 row = 22px line + 26px vertical padding = 48px; cap at 4 rows (114px). */
-const MIN_TEXTAREA_HEIGHT = 48;
-const MAX_TEXTAREA_HEIGHT = 114;
+/** 1 row = 24px line + 26px vertical padding = 50px; cap at 4 rows (122px). */
+const MIN_TEXTAREA_HEIGHT = 50;
+const MAX_TEXTAREA_HEIGHT = 122;
 
 /**
  * Bottom-docked full-width native mobile command bar:
@@ -83,26 +83,38 @@ export function PhoneQueryLine({
     >
     <div
       data-query-line=""
-      className={`fs-pal-card flex items-start gap-2 pr-1.5 ${isTyping ? "pl-3" : "pl-3.5"}`}
+      className={`fs-pal-card flex items-start gap-3 pr-1.5 ${isTyping ? "pl-4" : "pl-2"}`}
       style={{
-        minHeight: 50,
-        borderRadius: 16,
+        minHeight: 52,
+        borderRadius: 22,
         background: "var(--surface-raised)",
-        borderColor: isTyping ? "var(--accent)" : "var(--border)",
+        borderColor: isTyping ? "var(--accent)" : "transparent",
         transition: "border-color var(--motion-fast) ease",
       }}
     >
+      {/* The profile on an accent tile: the one filled thing on the screen, so
+          the eye lands where the next line starts. It steps aside while
+          typing, when the field needs the width and the answer card above
+          already draws the profile. */}
+      {!isTyping && (
       <span
-        className="flex items-center justify-center font-mono text-[17px] font-bold flex-shrink-0 mt-[14px]"
-        style={{ color: "var(--accent)", height: 20 }}
+        className="flex items-center justify-center font-mono text-[19px] font-bold flex-shrink-0 mt-[7px]"
+        style={{
+          width: 36,
+          height: 36,
+          borderRadius: 14,
+          background: "var(--accent)",
+          color: "var(--accent-contrast)",
+        }}
         aria-hidden="true"
       >
         {p.alias ? (
-          <CommandGlyph fam={p.alias.fam} alias={p.alias.alias} size={17} />
+          <CommandGlyph fam={p.alias.fam} alias={p.alias.alias} size={19} />
         ) : (
           "›"
         )}
       </span>
+      )}
 
       <textarea
         ref={inputRef}
@@ -159,7 +171,7 @@ export function PhoneQueryLine({
             e.currentTarget.blur();
           }
         }}
-        className="fs-bare-input flex-1 min-w-0 bg-transparent border-0 resize-none font-mono text-[16px] leading-[22px] py-[13px] font-medium text-foreground placeholder:text-muted-faint"
+        className="fs-bare-input flex-1 min-w-0 bg-transparent border-0 resize-none font-mono text-[17px] leading-[24px] py-[13px] font-medium text-foreground placeholder:text-muted-faint"
         style={{ height: MIN_TEXTAREA_HEIGHT }}
       />
 
@@ -172,7 +184,7 @@ export function PhoneQueryLine({
             onClear();
           }}
           aria-label={t("common.clear")}
-          className="fs-pal-control w-9 h-9 mt-[6px] flex items-center justify-center font-mono text-[18px] leading-none flex-shrink-0 cursor-pointer text-muted hover:text-foreground active:bg-[var(--surface-inset)] transition-colors"
+          className="fs-pal-control w-10 h-10 mt-[5px] flex items-center justify-center font-mono text-[18px] leading-none flex-shrink-0 cursor-pointer text-muted hover:text-foreground active:bg-[var(--surface-inset)] transition-colors"
         >
           ×
         </button>

@@ -146,7 +146,7 @@ export function ProjectQuote({
           ))}
 
           {price.paintCoats
-            .filter((row) => row.cost > 0)
+            .filter((row) => price.paintBilled && row.cost > 0)
             .map((row) => {
               const name =
                 row.coat.kind === "primer"

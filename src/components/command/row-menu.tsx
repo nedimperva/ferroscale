@@ -30,6 +30,9 @@ const MENU_WIDTH = 196;
 const VIEWPORT_MARGIN = 8;
 /** 9px padding above and below a 13px line, plus the panel's own border. */
 const ITEM_HEIGHT = 35;
+/** The phone's menu: wider, and every row a full thumb target. */
+const SOFT_MENU_WIDTH = 240;
+const SOFT_ITEM_HEIGHT = 46;
 
 export function RowMenu({
   items,
@@ -37,15 +40,20 @@ export function RowMenu({
   align = "end",
   size = 30,
   soft = false,
+  bare = false,
 }: {
   items: RowMenuItem[];
   ariaLabel?: string;
   align?: "start" | "end";
   size?: number;
-  /** Rounded trigger and panel, for the command palette's soft surfaces. */
+  /** The phone's menu: borderless round trigger, rounded panel, taller rows. */
   soft?: boolean;
+  /** With `soft`: no fill behind the dots, for a menu inside a list row. */
+  bare?: boolean;
 }) {
   const t = useTranslations("command");
+  const menuWidth = soft ? SOFT_MENU_WIDTH : MENU_WIDTH;
+  const itemHeight = soft ? SOFT_ITEM_HEIGHT : ITEM_HEIGHT;
   const [open, setOpen] = useState(false);
   const [position, setPosition] = useState<{ top: number; left: number } | null>(null);
   const triggerRef = useRef<HTMLButtonElement | null>(null);
@@ -65,18 +73,18 @@ export function RowMenu({
     const rect = triggerRef.current?.getBoundingClientRect();
     if (!rect) return null;
     if (rect.bottom < 0 || rect.top > window.innerHeight) return null;
-    const height = items.length * ITEM_HEIGHT + 2;
+    const height = items.length * itemHeight + (soft ? 12 : 2);
     const below = rect.bottom + 5;
     const flip = below + height > window.innerHeight - VIEWPORT_MARGIN;
-    const rawLeft = align === "end" ? rect.right - MENU_WIDTH : rect.left;
+    const rawLeft = align === "end" ? rect.right - menuWidth : rect.left;
     return {
       top: flip ? Math.max(VIEWPORT_MARGIN, rect.top - 5 - height) : below,
       left: Math.min(
         Math.max(VIEWPORT_MARGIN, rawLeft),
-        window.innerWidth - MENU_WIDTH - VIEWPORT_MARGIN,
+        window.innerWidth - menuWidth - VIEWPORT_MARGIN,
       ),
     };
-  }, [align, items.length]);
+  }, [align, items.length, itemHeight, menuWidth, soft]);
 
   const toggle = useCallback(() => {
     setOpen((wasOpen) => {
@@ -178,13 +186,14 @@ export function RowMenu({
         // the menu came out in the warm paper of the rest of the site.
         className="fs-palette text-foreground fixed z-[60] rounded-none overflow-hidden"
         style={{
-          borderRadius: soft ? 12 : 0,
+          borderRadius: soft ? 20 : 0,
           top: position.top,
           left: position.left,
-          width: MENU_WIDTH,
+          width: menuWidth,
+          padding: soft ? 5 : 0,
           border: "1px solid var(--border-faint)",
-          background: "var(--surface)",
-          boxShadow: "0 10px 30px rgba(0,0,0,0.16)",
+          background: soft ? "var(--surface-raised)" : "var(--surface)",
+          boxShadow: soft ? "0 16px 44px rgba(0,0,0,0.3)" : "0 10px 30px rgba(0,0,0,0.16)",
         }}
       >
         {items.map((item) => (
@@ -197,9 +206,13 @@ export function RowMenu({
               setOpen(false);
               item.onSelect();
             }}
-            className="flex w-full items-center text-left font-semibold text-[13px] whitespace-nowrap"
+            className={`flex w-full items-center text-left whitespace-nowrap ${
+              soft ? "text-[16px] font-medium" : "text-[13px] font-semibold"
+            }`}
             style={{
-              padding: "9px 14px",
+              height: soft ? SOFT_ITEM_HEIGHT : undefined,
+              padding: soft ? "0 13px" : "9px 14px",
+              borderRadius: soft ? 15 : 0,
               background: "transparent",
               color: item.danger ? "var(--red-text)" : "var(--foreground)",
               cursor: item.disabled ? "default" : "pointer",
@@ -227,13 +240,21 @@ export function RowMenu({
         style={{
           width: size,
           height: size,
-          borderRadius: soft ? 10 : 0,
-          border: size >= 40 ? "1px solid var(--border)" : "1px solid var(--border-faint)",
-          background: open ? "var(--surface-inset)" : "var(--surface)",
-          color: size >= 40 ? "var(--foreground-secondary)" : "var(--muted)",
+          borderRadius: soft ? 16 : 0,
+          border: soft ? 0 : size >= 40 ? "1px solid var(--border)" : "1px solid var(--border-faint)",
+          background: soft
+            ? open
+              ? "var(--border)"
+              : bare
+                ? "transparent"
+                : "var(--surface-inset)"
+            : open
+              ? "var(--surface-inset)"
+              : "var(--surface)",
+          color: soft ? (bare ? "var(--muted)" : "var(--foreground)") : size >= 40 ? "var(--foreground-secondary)" : "var(--muted)",
         }}
       >
-        <svg width="15" height="15" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+        <svg width={soft ? 19 : 15} height={soft ? 19 : 15} viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
           <circle cx="5" cy="12" r="1.7" />
           <circle cx="12" cy="12" r="1.7" />
           <circle cx="19" cy="12" r="1.7" />

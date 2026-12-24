@@ -2,7 +2,7 @@
 
 import { useEffect, useMemo, useState } from "react";
 import { useTranslations } from "next-intl";
-import { fsMoney, fsWeight, fsWeightUnit } from "@ferroscale/metal-core";
+import { fsMoney } from "@ferroscale/metal-core";
 import {
   exportProjectCsv,
   PROJECT_CATEGORIES,
@@ -16,7 +16,6 @@ import {
   collectProjectClients,
   countProjects,
   filterSortProjects,
-  getDueDateUrgency,
   PROJECT_SORTS,
   PROJECT_VIEWS,
   sameBucket,
@@ -25,291 +24,26 @@ import {
   type ProjectView,
 } from "@/lib/projects/query";
 import { EmptyState } from "../empty-state";
-import { RowMenu } from "../row-menu";
 import { SearchField } from "../search-field";
 import { DeskIcon } from "../desktop/desk-atoms";
-import { ClientLink } from "../customers/client-link";
 import { DeskViewHeader } from "../desktop/desk-rail";
-import { formatRelativeTime, projectSummary } from "./project-model";
+import { DESK_PRIMARY, SOFT_PILL_ROW, SOFT_PRIMARY, SoftFigure } from "../phone/soft";
 import type { ProjectActions } from "./project-actions";
-import {
-  BOARD_STATUSES,
-  AttentionStrip,
-  ProjectBoard,
-  ProjectCards,
-  ProjectPeekList,
-} from "./project-views";
+import { DeskProjectList, pipelineWeight } from "./project-desk";
+import { BOARD_STATUSES, ProjectBoard, ProjectCards } from "./project-views";
+import { PhoneProjectCard } from "./project-phone";
 
-const VIEW_KEY = "ferroscale-projects-view";
+/** Second version: the list became the view the page opens on. */
+const VIEW_KEY = "ferroscale-projects-view-2";
 
 /** The layout is a per-device habit, so it lives in localStorage, not sync. */
 function readStoredView(): ProjectView {
   try {
     const v = window.localStorage.getItem(VIEW_KEY);
-    return PROJECT_VIEWS.includes(v as ProjectView) ? (v as ProjectView) : "cards";
+    return PROJECT_VIEWS.includes(v as ProjectView) ? (v as ProjectView) : "list";
   } catch {
-    return "cards";
+    return "list";
   }
-}
-
-/**
- * One cell of the pipeline band. The four of them share a rule above and
- * below and a hairline between, the same shape the calculator's glance row
- * uses — four tiles meant four boxes for four numbers that belong together.
- */
-function PipelineStatTile({
-  label,
-  value,
-  tone,
-  first,
-}: {
-  label: string;
-  value: string;
-  tone?: "accent";
-  first?: boolean;
-}) {
-  return (
-    <div
-      className="min-w-0"
-      style={{
-        padding: first ? "11px 16px 11px 0" : "11px 16px",
-        borderLeft: first ? undefined : "1px solid var(--border-faint)",
-      }}
-    >
-      <div className="font-mono text-[10px] text-muted uppercase truncate" style={{ letterSpacing: 1.6 }}>
-        {label}
-      </div>
-      <div
-        className="font-mono mt-1 truncate text-[18px]"
-        style={{ color: tone === "accent" ? "var(--accent)" : "var(--foreground)" }}
-      >
-        {value}
-      </div>
-    </div>
-  );
-}
-
-function ClientChip({
-  label,
-  count,
-  active,
-  onClick,
-}: {
-  label: string;
-  count: number;
-  active: boolean;
-  onClick: () => void;
-}) {
-  return (
-    <button
-      type="button"
-      onClick={onClick}
-      aria-pressed={active}
-      className="flex items-center gap-1.5 rounded-none font-bold text-[12px] cursor-pointer whitespace-nowrap"
-      style={{
-        padding: "5px 11px",
-        border: `1px solid ${active ? "var(--accent-border)" : "var(--border-faint)"}`,
-        background: active ? "var(--accent-surface)" : "var(--surface)",
-        color: active ? "var(--accent-text)" : "var(--muted)",
-      }}
-    >
-      {label}
-      <span className="font-mono text-[10px] text-muted-faint">{count}</span>
-    </button>
-  );
-}
-
-function ProjectRow({
-  project,
-  marginPercent,
-  actions,
-  onOpen,
-  compact,
-  selected,
-  onToggleSelect,
-}: {
-  project: Project;
-  marginPercent: number;
-  actions: ProjectActions;
-  onOpen: () => void;
-  compact?: boolean;
-  selected?: boolean;
-  onToggleSelect?: () => void;
-}) {
-  const t = useTranslations("command");
-  const summary = projectSummary(project, marginPercent);
-  const sym = summary.currencySymbol;
-  const weightText = summary.isEmpty
-    ? "—"
-    : `${fsWeight(summary.totalWeightKg)} ${fsWeightUnit()}`;
-  const valueText = summary.isEmpty ? "—" : `${sym} ${fsMoney(summary.quotedTotal)}`;
-
-  const urgency = getDueDateUrgency(project.dueDate);
-
-  const menu = (
-    <RowMenu
-      ariaLabel={project.name}
-      items={[
-        { id: "open", label: t("common.open"), onSelect: onOpen },
-        {
-          id: "quote",
-          label: t("quote.short"),
-          disabled: summary.isEmpty,
-          onSelect: () => actions.onPrintQuote(project),
-        },
-        {
-          id: "duplicate",
-          label: t("projects.duplicate"),
-          onSelect: () => actions.onDuplicate(project.id),
-        },
-        {
-          id: "archive",
-          label: summary.status === "archived" ? t("common.unarchive") : t("common.archive"),
-          onSelect: () =>
-            actions.onUpdateMeta(project.id, {
-              status: summary.status === "archived" ? "draft" : "archived",
-            }),
-        },
-        {
-          id: "delete",
-          label: t("common.delete"),
-          danger: true,
-          onSelect: () => actions.onDelete(project.id),
-        },
-      ]}
-    />
-  );
-
-  const title = (
-    <button
-      type="button"
-      onClick={onOpen}
-      aria-label={t("projects.openAria", { name: project.name })}
-      className="flex-1 min-w-0 border-0 bg-transparent p-0 text-left cursor-pointer"
-    >
-      <div className="flex items-center gap-1.5 flex-wrap">
-        <span className="font-extrabold text-[14px] text-foreground truncate">
-          {project.name}
-        </span>
-        {project.category && (
-          <span className="px-1.5 py-0.2 rounded text-[10px] font-semibold bg-[var(--surface-inset)] text-muted border border-[var(--border-faint)]">
-            {t(`projects.categories.${project.category}`)}
-          </span>
-        )}
-      </div>
-      <span className="block font-mono text-[11px] text-muted-faint mt-0.5 truncate">
-        {summary.isEmpty
-          ? t("projects.emptyRow")
-          : t("projects.updatedAgo", { ago: formatRelativeTime(project.updatedAt, t) })}
-      </span>
-    </button>
-  );
-
-  if (compact) {
-    return (
-      <div
-        className="flex items-center gap-2 rounded-panel p-3"
-        style={{
-          border: `1px solid ${selected ? "var(--accent)" : "var(--border-faint)"}`,
-          background: selected ? "var(--accent-surface)" : "var(--surface)",
-        }}
-      >
-        {onToggleSelect && (
-          <input
-            type="checkbox"
-            checked={selected}
-            onChange={onToggleSelect}
-            className="accent-[var(--accent)] mr-1 cursor-pointer"
-            aria-label={`Select ${project.name}`}
-          />
-        )}
-        <div className="flex-1 min-w-0">{title}</div>
-        <div className="flex flex-col items-end gap-1 flex-shrink-0">
-          <div className="flex items-center gap-1.5">
-            {urgency.status === "overdue" && (
-              <span className="px-1.5 py-0.5 rounded text-[10px] font-bold bg-red-500/15 text-red-500 border border-red-500/30">
-                🔴 {t("projects.urgency.overdue", { days: Math.abs(urgency.daysDiff) })}
-              </span>
-            )}
-            {urgency.status === "today" && (
-              <span className="px-1.5 py-0.5 rounded text-[10px] font-bold bg-amber-500/15 text-amber-500 border border-amber-500/30">
-                🟠 {t("projects.urgency.today")}
-              </span>
-            )}
-            {urgency.status === "soon" && (
-              <span className="px-1.5 py-0.5 rounded text-[10px] font-bold bg-yellow-500/15 text-yellow-600 dark:text-yellow-400 border border-yellow-500/30">
-                🟡 {t("projects.urgency.soon", { days: urgency.daysDiff })}
-              </span>
-            )}
-            <span className="font-mono text-xs font-bold text-foreground">{valueText}</span>
-          </div>
-          <span className="font-mono text-[11px] text-muted">{weightText}</span>
-        </div>
-        {menu}
-      </div>
-    );
-  }
-
-  return (
-    <div
-      role="row"
-      className="flex items-center gap-3 border-b border-[var(--border-faint)] transition-colors hover:bg-[var(--surface-inset)]"
-      style={{
-        padding: "11px 0",
-        background: selected ? "var(--accent-surface)" : undefined,
-      }}
-    >
-      {onToggleSelect && (
-        <input
-          type="checkbox"
-          checked={selected}
-          onChange={onToggleSelect}
-          className="accent-[var(--accent)] cursor-pointer"
-          aria-label={`Select ${project.name}`}
-        />
-      )}
-      <div role="cell" className="flex-1 min-w-0">
-        {title}
-      </div>
-      <div role="cell" style={{ width: 140 }} className="flex flex-col min-w-0">
-        <ClientLink
-          project={project}
-          onOpenCustomer={actions.onOpenCustomer}
-          className="text-[13px] text-foreground truncate"
-        />
-        {urgency.status === "overdue" && (
-          <span className="text-[10px] font-bold text-red-500">
-            🔴 {t("projects.urgency.overdue", { days: Math.abs(urgency.daysDiff) })}
-          </span>
-        )}
-        {urgency.status === "today" && (
-          <span className="text-[10px] font-bold text-amber-500">
-            🟠 {t("projects.urgency.today")}
-          </span>
-        )}
-        {urgency.status === "soon" && (
-          <span className="text-[10px] font-bold text-yellow-600 dark:text-yellow-400">
-            🟡 {t("projects.urgency.soon", { days: urgency.daysDiff })}
-          </span>
-        )}
-        {urgency.status === "normal" && (
-          <span className="text-[11px] font-mono text-muted">{project.dueDate}</span>
-        )}
-      </div>
-      <div role="cell" style={{ width: 44 }} className="text-right font-mono text-[13px] text-foreground">
-        {summary.isEmpty ? "—" : summary.itemCount}
-      </div>
-      <div role="cell" style={{ width: 104 }} className="text-right font-mono text-[13px] text-foreground">
-        {weightText}
-      </div>
-      <div role="cell" style={{ width: 116 }} className="text-right font-mono text-[13px] font-bold text-foreground">
-        {valueText}
-      </div>
-      <div role="cell" style={{ width: 30 }} className="flex justify-end">
-        {menu}
-      </div>
-    </div>
-  );
 }
 
 export function ProjectList({
@@ -331,7 +65,9 @@ export function ProjectList({
   const [category, setCategory] = useState<string>("all");
   const [sort, setSort] = useState<ProjectSort>("updated");
   const [selectedIds, setSelectedIds] = useState<Set<string>>(new Set());
-  const [view, setView] = useState<ProjectView>("cards");
+  /** The phone picks jobs for the batch bar behind a Select pill. */
+  const [selecting, setSelecting] = useState(false);
+  const [view, setView] = useState<ProjectView>("list");
 
   // Read after mount so the server and first client render agree.
   useEffect(() => {
@@ -419,14 +155,7 @@ export function ProjectList({
     <button
       type="button"
       onClick={() => actions.onStartNewProject?.({ onCreated: (project) => onOpenProject(project.id) })}
-      className="inline-flex items-center gap-1.5 text-[12px] cursor-pointer whitespace-nowrap flex-shrink-0"
-      style={{
-        height: 28,
-        padding: "0 12px",
-        border: "none",
-        background: "var(--action)",
-        color: "var(--action-contrast)",
-      }}
+      className={compact ? SOFT_PRIMARY : DESK_PRIMARY}
     >
       <DeskIcon name="plus" stroke="var(--action-contrast)" />
       {t("library.newProject")}
@@ -435,11 +164,8 @@ export function ProjectList({
 
   const batchBar = selectedIds.size > 0 && (
     <div
-      className="flex items-center justify-between gap-3 p-2.5 rounded-xl mb-3 flex-wrap"
-      style={{
-        background: "var(--accent-surface)",
-        border: "1px solid var(--accent-border)",
-      }}
+      className="flex flex-shrink-0 flex-wrap items-center justify-between gap-3 rounded-2xl p-2.5 pl-4"
+      style={{ background: "var(--accent-surface)" }}
     >
       <div className="flex items-center gap-2">
         <span className="font-bold text-xs text-[var(--accent-text)]">
@@ -458,21 +184,21 @@ export function ProjectList({
         <button
           type="button"
           onClick={handleBatchArchive}
-          className="h-7 px-2.5 rounded-md text-xs font-semibold bg-[var(--surface)] hover:bg-[var(--surface-raised)] border border-[var(--border-faint)] text-foreground cursor-pointer"
+          className="h-10 px-3.5 rounded-md text-xs font-semibold bg-[var(--surface)] hover:bg-[var(--surface-raised)] border border-[var(--border-faint)] text-foreground cursor-pointer"
         >
           {t("projects.batch.archive")}
         </button>
         <button
           type="button"
           onClick={handleBatchExport}
-          className="h-7 px-2.5 rounded-md text-xs font-semibold bg-[var(--surface)] hover:bg-[var(--surface-raised)] border border-[var(--border-faint)] text-foreground cursor-pointer"
+          className="h-10 px-3.5 rounded-md text-xs font-semibold bg-[var(--surface)] hover:bg-[var(--surface-raised)] border border-[var(--border-faint)] text-foreground cursor-pointer"
         >
           {t("projects.batch.exportCsv")}
         </button>
         <button
           type="button"
           onClick={handleBatchDelete}
-          className="h-7 px-2.5 rounded-md text-xs font-semibold bg-red-500/10 hover:bg-red-500/20 text-red-500 border border-red-500/30 cursor-pointer"
+          className="h-10 px-3.5 rounded-md text-xs font-semibold bg-red-500/10 hover:bg-red-500/20 text-red-500 border border-red-500/30 cursor-pointer"
         >
           {t("projects.batch.delete")}
         </button>
@@ -480,147 +206,72 @@ export function ProjectList({
     </div>
   );
 
-  const categoryFilterStrip = (
-    <div className="flex items-center gap-1.5 overflow-x-auto pb-1 mb-3 no-scrollbar">
-      {["all", ...PROJECT_CATEGORIES].map((cat) => (
-        <button
-          key={cat}
-          type="button"
-          onClick={() => setCategory(cat)}
-          className="h-7 px-2.5 rounded-none text-xs font-semibold whitespace-nowrap transition-colors cursor-pointer"
-          style={{
-            background: category === cat ? "var(--accent-surface)" : "var(--surface)",
-            border: category === cat ? "1px solid var(--accent-border)" : "1px solid var(--border-faint)",
-            color: category === cat ? "var(--accent-text)" : "var(--muted)",
-          }}
-        >
-          {t(`projects.categories.${cat}`)}
-        </button>
-      ))}
-    </div>
+  const emptyState = search.trim() ? (
+    <EmptyState compact title={t("projects.noMatchTitle")} body={t("projects.noMatchBody")} />
+  ) : bucket.kind === "archived" ? (
+    <EmptyState
+      compact
+      title={t("projects.emptyArchivedTitle")}
+      body={t("projects.emptyArchivedBody")}
+    />
+  ) : (
+    <EmptyState
+      compact={compact}
+      icon={<DeskIcon name="projects" />}
+      title={t("projects.emptyTitle")}
+      body={t("projects.empty")}
+      action={newProjectButton}
+    />
   );
 
-  const table =
-    visible.length === 0 ? (
-      search.trim() ? (
-        <EmptyState compact title={t("projects.noMatchTitle")} body={t("projects.noMatchBody")} />
-      ) : bucket.kind === "archived" ? (
-        <EmptyState
-          compact
-          title={t("projects.emptyArchivedTitle")}
-          body={t("projects.emptyArchivedBody")}
-        />
-      ) : (
-        <EmptyState
-          compact={compact}
-          icon={<DeskIcon name="projects" />}
-          title={t("projects.emptyTitle")}
-          body={t("projects.empty")}
-          action={newProjectButton}
-        />
-      )
-    ) : (
-      <div
-        role="table"
-        aria-label={t("nav.projects")}
-      >
-        {!compact && (
-          <div
-            role="row"
-            className="flex items-center gap-3 font-mono text-[10px] text-muted uppercase"
-            style={{
-              padding: "9px 0",
-              letterSpacing: 1.4,
-              borderBottom: "1px solid var(--border-faint)",
-            }}
-          >
-            <input
-              type="checkbox"
-              checked={visible.length > 0 && selectedIds.size === visible.length}
-              onChange={toggleSelectAll}
-              className="accent-[var(--accent)] cursor-pointer"
-              aria-label="Select all"
-            />
-            <span role="columnheader" className="flex-1 min-w-0">{t("projects.columns.project")}</span>
-            <span role="columnheader" style={{ width: 140 }}>{t("projects.columns.client")}</span>
-            <span role="columnheader" style={{ width: 44 }} className="text-right">
-              {t("projects.columns.items")}
-            </span>
-            <span role="columnheader" style={{ width: 104 }} className="text-right">
-              {t("projects.columns.weight")}
-            </span>
-            <span role="columnheader" style={{ width: 116 }} className="text-right">
-              {t("projects.columns.value")}
-            </span>
-            <span role="columnheader" style={{ width: 30 }} aria-label={t("common.more")} />
-          </div>
-        )}
-        {visible.map((project) => (
-          <ProjectRow
-            key={project.id}
-            project={project}
-            marginPercent={marginPercent}
-            actions={actions}
-            compact={compact}
-            selected={selectedIds.has(project.id)}
-            onToggleSelect={() => toggleSelect(project.id)}
-            onOpen={() => onOpenProject(project.id)}
-          />
-        ))}
-      </div>
-    );
-
   const sortSelect = (
-    <label
-      className="flex items-center gap-1.5 px-2.5 flex-shrink-0"
-      style={{
-        height: compact ? 32 : 28,
-        border: "1px solid var(--border)",
-        background: "var(--surface)",
-      }}
+    <select
+      className="fs-pill"
+      value={sort}
+      onChange={(e) => setSort(e.target.value as ProjectSort)}
+      aria-label={t("projects.sortLabel")}
     >
-      <span className="font-mono text-[10px] text-muted uppercase" style={{ letterSpacing: 1.4 }}>
-        {t("projects.sortLabel")}
-      </span>
-      <select
-        value={sort}
-        onChange={(e) => setSort(e.target.value as ProjectSort)}
-        aria-label={t("projects.sortLabel")}
-        className="bg-transparent outline-none text-[13px] font-semibold text-foreground cursor-pointer"
-      >
-        {PROJECT_SORTS.map((value) => (
-          <option key={value} value={value}>
-            {t(`projects.sort.${value}`)}
-          </option>
-        ))}
-      </select>
-    </label>
+      {PROJECT_SORTS.map((value) => (
+        <option key={value} value={value}>
+          {t(`projects.sort.${value}`)}
+        </option>
+      ))}
+    </select>
+  );
+
+  const categorySelect = (
+    <select
+      className="fs-pill"
+      value={category}
+      onChange={(e) => setCategory(e.target.value)}
+      aria-label={t("projects.categoryLabel")}
+    >
+      {["all", ...PROJECT_CATEGORIES].map((value) => (
+        <option key={value} value={value}>
+          {t(`projects.categories.${value}`)}
+        </option>
+      ))}
+    </select>
   );
 
   const viewSwitch = (
-    <div role="group" aria-label={t("projects.view.label")} className="flex" style={{ border: "1px solid var(--border)" }}>
+    <div role="group" aria-label={t("projects.view.label")} className="fs-seg">
       {PROJECT_VIEWS.map((v) => (
         <button
           key={v}
           type="button"
           onClick={() => chooseView(v)}
           aria-pressed={view === v}
-          className="text-[12px] cursor-pointer"
-          style={{
-            height: 26,
-            padding: "0 13px",
-            border: 0,
-            background: view === v ? "var(--action)" : "transparent",
-            color: view === v ? "var(--action-contrast)" : "var(--foreground)",
-          }}
+          aria-label={t(`projects.view.${v}`)}
+          title={t(`projects.view.${v}`)}
+          className="flex items-center justify-center"
         >
-          {t(`projects.view.${v}`)}
+          <DeskIcon name={v} size={18} />
         </button>
       ))}
     </div>
   );
 
-  const emptyState = table;
   const boardStatuses: ProjectStatus[] = bucket.kind === "archived" ? ["archived"] : BOARD_STATUSES;
 
   const deskBody =
@@ -638,18 +289,17 @@ export function ProjectList({
           )
         : view === "list"
           ? (
-              <>
-                {bucket.kind !== "archived" && <AttentionStrip attention={attention} />}
-                <ProjectPeekList
-                  projects={visible}
-                  marginPercent={marginPercent}
-                  actions={actions}
-                  onOpenProject={onOpenProject}
-                  selectedIds={selectedIds}
-                  onToggleSelect={toggleSelect}
-                  onToggleSelectAll={toggleSelectAll}
-                />
-              </>
+              <DeskProjectList
+                projects={visible}
+                marginPercent={marginPercent}
+                actions={actions}
+                onOpenProject={onOpenProject}
+                attention={bucket.kind === "archived" ? null : attention}
+                pipeline={bucket.kind === "archived" ? null : pipeline}
+                selectedIds={selectedIds}
+                onToggleSelect={toggleSelect}
+                onToggleSelectAll={toggleSelectAll}
+              />
             )
           : (
               <ProjectCards
@@ -663,8 +313,22 @@ export function ProjectList({
             );
 
   if (compact) {
+    const places = [
+      ...buckets,
+      ...(counts.archived > 0
+        ? [
+            {
+              key: "archived",
+              label: t("projects.archived"),
+              count: counts.archived,
+              value: { kind: "archived" } as ProjectBucket,
+            },
+          ]
+        : []),
+    ];
+    const canSelect = visible.length > 0 && (actions.onBatchArchive || actions.onBatchDelete);
     return (
-      <div className="flex flex-col gap-2.5">
+      <div className="flex flex-col gap-2.5 pb-4">
         <div className="flex items-center gap-2">
           <div className="flex-1 min-w-0">
             <SearchField
@@ -677,37 +341,69 @@ export function ProjectList({
           </div>
           {newProjectButton}
         </div>
-        {batchBar}
-        {categoryFilterStrip}
-        {(clients.length > 0 || counts.archived > 0) && (
-          <div className="flex items-center gap-1.5 flex-wrap">
-            {buckets.map((entry) => (
-              <ClientChip
-                key={entry.key}
-                label={entry.label}
-                count={entry.count}
-                active={sameBucket(bucket, entry.value)}
-                onClick={() => setBucket(entry.value)}
-              />
-            ))}
-            {counts.archived > 0 && (
-              <ClientChip
-                label={t("projects.archived")}
-                count={counts.archived}
-                active={bucket.kind === "archived"}
-                onClick={() => setBucket({ kind: "archived" })}
-              />
+        {projects.length > 0 && (
+          <div className={SOFT_PILL_ROW}>
+            {places.length > 1 && (
+              <select
+                className="fs-pill"
+                value={places.find((place) => sameBucket(bucket, place.value))?.key ?? "all"}
+                onChange={(e) => {
+                  const place = places.find((entry) => entry.key === e.target.value);
+                  if (place) setBucket(place.value);
+                }}
+                aria-label={t("projects.clientLabel")}
+              >
+                {places.map((place) => (
+                  <option key={place.key} value={place.key}>
+                    {`${place.label} (${place.count})`}
+                  </option>
+                ))}
+              </select>
+            )}
+            {sortSelect}
+            {categorySelect}
+            {canSelect && (
+              <button
+                type="button"
+                className="fs-pill"
+                aria-pressed={selecting}
+                onClick={() => {
+                  setSelecting(!selecting);
+                  setSelectedIds(new Set());
+                }}
+              >
+                {selecting ? t("common.done") : t("saved.select")}
+              </button>
             )}
           </div>
         )}
-        {sortSelect}
-        {table}
+        {batchBar}
+        {visible.length === 0 ? (
+          emptyState
+        ) : (
+          <ul className="m-0 flex list-none flex-col gap-2 p-0">
+            {visible.map((project) => (
+              <PhoneProjectCard
+                key={project.id}
+                project={project}
+                marginPercent={marginPercent}
+                actions={actions}
+                onOpen={() => onOpenProject(project.id)}
+                selecting={selecting}
+                selected={selectedIds.has(project.id)}
+                onToggleSelect={() => toggleSelect(project.id)}
+              />
+            ))}
+          </ul>
+        )}
       </div>
     );
   }
 
+  const showKpis = view !== "list" && bucket.kind !== "archived" && projects.length > 0;
+
   return (
-    <div className="flex flex-1 min-w-0 flex-col overflow-hidden">
+    <div className="flex min-h-0 min-w-0 flex-1 flex-col gap-3">
       <DeskViewHeader
         title={t("nav.projects")}
         subtitle={t("projects.subtitleCounts", {
@@ -716,86 +412,73 @@ export function ProjectList({
         })}
         actions={
           <>
-          <div style={{ width: 220 }}>
-            <SearchField
-              value={search}
-              onChange={setSearch}
-              placeholder={t("projects.searchPlaceholder")}
-              ariaLabel={t("projects.searchAria")}
-            />
-          </div>
-          {viewSwitch}
-          {newProjectButton}
+            <div className="w-[260px]">
+              <SearchField
+                value={search}
+                onChange={setSearch}
+                placeholder={t("projects.searchPlaceholder")}
+                ariaLabel={t("projects.searchAria")}
+              />
+            </div>
+            {viewSwitch}
+            {newProjectButton}
           </>
         }
       />
 
-      <div className="flex flex-1 min-h-0">
-        <div className="flex-1 min-w-0 overflow-y-auto" style={{ padding: "0 20px 28px" }}>
-          <div className="min-w-0">
-            {/* Pipeline KPI Summary Strip */}
-            {bucket.kind !== "archived" && (
-              <div
-                className="grid grid-cols-2 sm:grid-cols-4 mb-4"
-                style={{
-                  borderTop: "1px solid var(--border-faint)",
-                  borderBottom: "1px solid var(--border-faint)",
-                }}
-              >
-                <PipelineStatTile
-                  first
-                  label={t("projects.pipeline.active")}
-                  value={t("customers.jobsCount", { count: pipeline.activeCount })}
-                />
-                <PipelineStatTile
-                  label={t("projects.pipeline.steel")}
-                  value={
-                    pipeline.totalWeightKg >= 1000
-                      ? `${(pipeline.totalWeightKg / 1000).toFixed(2)} t`
-                      : `${fsWeight(pipeline.totalWeightKg)} kg`
-                  }
-                />
-                <PipelineStatTile
-                  label={t("projects.pipeline.value")}
-                  value={`€ ${fsMoney(pipeline.totalQuotedValue)}`}
-                  tone="accent"
-                />
-                <PipelineStatTile
-                  label={t("projects.pipeline.margin")}
-                  value={pipeline.avgMarginPercent === null ? "—" : `${pipeline.avgMarginPercent.toFixed(1)}%`}
-                />
-              </div>
-            )}
-
-            {batchBar}
-
-            <div className="flex flex-wrap items-center gap-1.5" style={{ padding: "4px 0 6px" }}>
-              {buckets.map((entry) => (
-                <ClientChip
-                  key={entry.key}
-                  label={entry.label}
-                  count={entry.count}
-                  active={sameBucket(bucket, entry.value)}
-                  onClick={() => setBucket(entry.value)}
-                />
-              ))}
-              {counts.archived > 0 && (
-                <ClientChip
-                  label={t("projects.archived")}
-                  count={counts.archived}
-                  active={bucket.kind === "archived"}
-                  onClick={() => setBucket({ kind: "archived" })}
-                />
-              )}
-              <span className="flex-1" />
-              {sortSelect}
-            </div>
-            {categoryFilterStrip}
-            {deskBody}
-          </div>
+      {projects.length > 0 && (
+        <div className="flex flex-shrink-0 flex-wrap items-center gap-2">
+          {buckets.map((entry) => (
+            <button
+              key={entry.key}
+              type="button"
+              className="fs-pill"
+              onClick={() => setBucket(entry.value)}
+              aria-pressed={sameBucket(bucket, entry.value)}
+            >
+              {entry.label} <span className="opacity-60">{entry.count}</span>
+            </button>
+          ))}
+          <span className="flex-1" />
+          {counts.archived > 0 && (
+            <button
+              type="button"
+              className="fs-pill"
+              onClick={() => setBucket({ kind: "archived" })}
+              aria-pressed={bucket.kind === "archived"}
+            >
+              {t("projects.archived")} <span className="opacity-60">{counts.archived}</span>
+            </button>
+          )}
+          {categorySelect}
+          {sortSelect}
         </div>
-      </div>
+      )}
 
+      {batchBar}
+
+      {showKpis && (
+        <div className="flex flex-shrink-0 flex-wrap gap-2 rounded-[24px] p-2" style={{ background: "var(--surface-raised)" }}>
+          <SoftFigure
+            label={t("projects.pipeline.active")}
+            value={t("customers.jobsCount", { count: pipeline.activeCount })}
+          />
+          <SoftFigure label={t("projects.pipeline.steel")} value={pipelineWeight(pipeline)} />
+          <SoftFigure label={t("projects.pipeline.value")} value={`€ ${fsMoney(pipeline.totalQuotedValue)}`} />
+          <SoftFigure
+            label={t("projects.pipeline.margin")}
+            value={pipeline.avgMarginPercent === null ? "—" : `${pipeline.avgMarginPercent.toFixed(1)}%`}
+          />
+        </div>
+      )}
+
+      {/* The list fills the window and scrolls inside its cards; the other
+          two are as long as their jobs, and scroll as one. */}
+      {view === "list" && visible.length > 0 ? (
+        deskBody
+      ) : (
+        <div className="flex min-h-0 flex-1 flex-col overflow-y-auto">{deskBody}</div>
+      )}
     </div>
   );
 }

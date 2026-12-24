@@ -1,5 +1,5 @@
 import { CURRENCY_SYMBOLS } from "@ferroscale/metal-core";
-import type { CurrencyCode } from "@/lib/calculator/types";
+import type { CalculationInput, CurrencyCode } from "@/lib/calculator/types";
 import type { NormalizedProfileSnapshot } from "@/lib/profiles/normalize";
 import { priceProject, type ProjectPrice } from "@/lib/projects/pricing";
 import {
@@ -115,6 +115,7 @@ export interface ProjectSummary {
   additionalCostsTotal: number;
   hasAdditionalCosts: boolean;
   paintKgNeeded: number;
+  /** Paint the customer pays for; 0 when the coats are only bought. */
   paintingCost: number;
   totalSurfaceAreaM2: number;
   paintCoatTotals: ReturnType<typeof computeAggregates>["paintCoatTotals"];
@@ -138,7 +139,7 @@ export function projectSummary(project: Project, globalMarginPercent: number): P
   const laborHours = Math.round(hourly.reduce((s, l) => s + l.qty, 0) * 100) / 100;
   const laborCost = Math.round(hourly.reduce((s, l) => s + l.amount, 0) * 100) / 100;
   const additionalCostsTotal = Math.round((price.linesTotal - laborCost) * 100) / 100;
-  const hasPainting = (project.paintCoats?.length ?? 0) > 0 && price.paintCost > 0;
+  const hasPainting = (project.paintCoats?.length ?? 0) > 0 && price.paintCharged > 0;
 
   return {
     project,
@@ -155,10 +156,10 @@ export function projectSummary(project: Project, globalMarginPercent: number): P
     additionalCostsTotal,
     hasAdditionalCosts: additionalCostsTotal !== 0,
     paintKgNeeded: price.paintKg,
-    paintingCost: price.paintCost,
+    paintingCost: price.paintCharged,
     totalSurfaceAreaM2: price.quantities.m2,
     paintCoatTotals: price.paintCoats,
-    quotedWithPaint: Math.round((price.materialSell + price.paintCost) * 100) / 100,
+    quotedWithPaint: Math.round((price.materialSell + price.paintCharged) * 100) / 100,
     quotedTotal: price.netTotal,
     grossTotal: price.grossTotal,
     hasPainting,
@@ -194,6 +195,18 @@ export interface ProjectMixSlice {
   label: string;
   /** Whole percent of the project's steel by weight. */
   pct: number;
+}
+
+/**
+ * Every section in the job, heaviest line first, for drawing what it is made
+ * of. An assembly stands for the parts inside it.
+ */
+export function projectSections(project: Project): CalculationInput[] {
+  return [...project.calculations]
+    .sort((a, b) => b.result.totalWeightKg - a.result.totalWeightKg)
+    .flatMap((calc) =>
+      calc.templateParts?.length ? calc.templateParts.map((part) => part.input) : calc.input ? [calc.input] : [],
+    );
 }
 
 /** "HEA 120" → "HEA", "L 50×50×5" → "L": the family a buyer thinks in. */

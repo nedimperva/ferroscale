@@ -5,6 +5,29 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ---
 
+## [3.39.0] - 2026-12-24
+
+### Changed
+
+- FerroScale has a new font. Barlow, the lettering of road signs and machine plates, replaces the three it used before, everywhere: words, titles and figures. Digits still line up in columns, and every Bosnian letter is there
+- The phone is made of soft cards. The answer card shows the steel you are weighing, drawn as cut bars beside the figure, with the price and Breakdown as two full-size buttons under it; today's tape draws each line's section, and the line you are on waits on its own tray with Add. The command bar works as before
+- On the phone, the breakdown keeps its figures and its order, but weight and cost are each a card, with the total on a tray instead of between ruled lines
+- Projects on the phone are cards: the job's steel drawn, what it is made of as one bar, its status, a pill when it is due soon or late, its weight and its value. Client, sort and category are pills in one row, and Select picks several jobs at once
+- A project's page on the phone opens on one card with the steel, the price, where the money goes (material, labour, paint and extras, markup), and weight, items and markup. The bill of material is one card with each section drawn, and the field for the next item stays at the foot of the screen. Print quote is at the top of the page; inserting an assembly is under ···
+- Customers on the phone are cards with what is open against what they have ever ordered. A customer's page has their numbers, jobs, quote defaults and details in a card each; Archive and Delete are under ···
+- Saved parts on the phone are drawn tiles, two to a row, pinned ones first. Tap one to load it; edit, add to a project and the rest are on the tile
+- Tape, Saved, Projects and Customers are four tabs by name at the top of the phone's library. Inside a project or a customer, Back goes up to the list instead of closing the library
+- On the computer every page has the same soft cards. Home keeps the layout you know, command bar on top, the answer and today's session on the left and the breakdown on the right, with the steel drawn beside the figure
+- Projects on the computer open as a list with the picked job beside it: its steel, value, weight, margin and status, and Open project. Cards and board are still there. A project's page starts with the steel, the price and where the money goes, then the bill of material with each section drawn, and the field for the next item stays at the foot
+- Customers on the computer are rows with their jobs drawn beside the name, and a customer opens on a page of its own: numbers, jobs, quote defaults and details
+- Saved on the computer shows drawn tiles with the picked part open beside them. The old table is still there as Compact view
+- Painting and paint no longer count twice. On a project, the Painting line is what the customer pays, and Paint needed shows the kilograms to buy for each coat and takes their cost off what you keep. Bill paint separately adds the paint to the price again; it stays on for projects that already had coats, so their totals do not change
+
+### Fixed
+
+- On an iPhone, tapping a field in a project, a customer or Settings no longer zooms the page in
+- FerroScale on the Home Screen of an iPhone with iOS 26 or 27 no longer leaves an empty strip at the bottom, and the top is no longer blurred under the clock. iOS reads one of the settings only when the icon is added: if the top still looks blurred after the update, back up or sync first, then add FerroScale to the Home Screen again
+
 ## [3.38.1] - 2026-12-24
 
 ### Changed

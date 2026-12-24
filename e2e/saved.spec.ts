@@ -28,14 +28,9 @@ const saveButton = (page: Page) =>
 const savedTab = (page: Page, count?: number) =>
   page.getByRole("button", { name: new RegExp(`^Parts\\s*${count ?? ""}$`) });
 
-/** The Parts list opens as a table; the card grid is one toggle away. */
-async function showCards(page: Page) {
-  await page.getByRole("button", { name: "Card view" }).click();
-}
-
-/** Saved cards — the dev overlay also has an "Open …" button, so match the
- *  card's own label ending. */
-const savedCards = (page: Page) => page.getByRole("button", { name: /in the calculator$/ });
+/** The saved tiles; the picked one opens in the card beside them. */
+const savedTiles = (page: Page) =>
+  page.getByRole("list", { name: "Everything" }).getByRole("listitem");
 
 test.describe("Saved library", () => {
   test.beforeEach(async ({ page }) => {
@@ -71,12 +66,11 @@ test.describe("Saved library", () => {
     await saveButton(page).click();
 
     await savedTab(page, 1).click();
-    await showCards(page);
-    const card = page.getByRole("button", { name: /^Open SHS 40×40×3/ });
-    await expect(card).toBeVisible();
-    // Spec line under the title, and the rate stated in the footer.
-    await expect(card).toContainText("4 m × 10");
-    await expect(page.getByText("@ €1.2/kg").first()).toBeVisible();
+    const tile = savedTiles(page).first();
+    await expect(tile).toContainText("SHS 40×40×3");
+    // Spec line under the name, and the rate stated in the open part.
+    await expect(tile).toContainText("4 m × 10");
+    await expect(page.getByText("€ 1.20/kg").first()).toBeVisible();
   });
 
   test("an entry saved at another rate is repriced, and says what it cost", async ({ page }) => {
@@ -84,7 +78,6 @@ test.describe("Saved library", () => {
     await saveButton(page).click();
 
     await savedTab(page, 1).click();
-    await showCards(page);
     // Repriced at today's 1.20/kg (286.44), with the saved total called out.
     await expect(page.getByText("€ 286.44").first()).toBeVisible();
     await expect(page.getByText(/was € 1,193.51/)).toBeVisible();
@@ -96,16 +89,28 @@ test.describe("Saved library", () => {
       await saveButton(page).click();
     }
     await savedTab(page, 3).click();
-    await expect(savedCards(page)).toHaveCount(3);
+    await expect(savedTiles(page)).toHaveCount(3);
 
     await page.getByPlaceholder("Search name, tag, profile…").fill("shs");
-    await expect(savedCards(page)).toHaveCount(1);
-    await expect(page.getByRole("button", { name: /^Open SHS 40×40×3/ })).toBeVisible();
+    await expect(savedTiles(page)).toHaveCount(1);
+    await expect(page.getByRole("button", { name: /^Load SHS 40×40×3/ })).toBeVisible();
 
     await page.getByPlaceholder("Search name, tag, profile…").fill("nothing here");
     await expect(page.getByText("No matches")).toBeVisible();
     await page.getByRole("button", { name: "Clear filters" }).click();
-    await expect(savedCards(page)).toHaveCount(3);
+    await expect(savedTiles(page)).toHaveCount(3);
+  });
+
+  test("the compact view lists every entry with its own actions", async ({ page }) => {
+    for (const query of ["hea120 6m x2 ", "shs40x40x3 4m x10 "]) {
+      await typeQuery(page, query);
+      await saveButton(page).click();
+    }
+    await savedTab(page, 2).click();
+    await page.getByRole("button", { name: "Compact view" }).click();
+    await expect(page.getByRole("button", { name: /in the calculator$/ })).toHaveCount(2);
+    await page.getByRole("button", { name: "Load HEA 120 into the bar" }).click();
+    await expect(page.getByText("LIVE", { exact: true })).toBeVisible();
   });
 
   test("renaming keeps the spec visible and makes the entry findable by name", async ({ page }) => {
@@ -117,12 +122,11 @@ test.describe("Saved library", () => {
     await page.getByLabel(/Name/).fill("Gate post");
     await page.getByRole("button", { name: "Save changes" }).click();
 
-    const card = page.getByRole("button", { name: /^Open Gate post/ });
-    await expect(card).toBeVisible();
-    // The name overrides the title; the spec it restores stays on the row.
+    await expect(page.getByRole("button", { name: /^Load Gate post/ })).toBeVisible();
+    // The name overrides the title; the spec it restores stays beside it.
     await expect(page.getByText("hea120 6000mm x2").first()).toBeVisible();
     await page.getByPlaceholder("Search name, tag, profile…").fill("gate");
-    await expect(savedCards(page)).toHaveCount(1);
+    await expect(savedTiles(page)).toHaveCount(1);
   });
 
   test("the empty state points at the shortcut that fills it", async ({ page }) => {

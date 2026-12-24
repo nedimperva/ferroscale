@@ -17,22 +17,18 @@ export function SearchField({
   onChange: (value: string) => void;
   placeholder: string;
   ariaLabel: string;
+  /** The phone: a step larger. */
   compact?: boolean;
   autoFocus?: boolean;
 }) {
   return (
     <label
-      className="flex items-center gap-2 px-2.5 w-full"
-      style={{
-        height: compact ? 30 : 28,
-        border: "1px solid var(--border)",
-        background: "var(--background)",
-      }}
+      className={`fs-search flex w-full items-center gap-2.5 px-3.5 ${compact ? "h-[46px]" : "h-11"}`}
     >
       <span className="flex text-muted flex-shrink-0" aria-hidden="true">
         <svg
-          width="13"
-          height="13"
+          width={compact ? 18 : 16}
+          height={compact ? 18 : 16}
           viewBox="0 0 24 24"
           fill="none"
           stroke="currentColor"
@@ -50,7 +46,7 @@ export function SearchField({
         placeholder={placeholder}
         aria-label={ariaLabel}
         autoFocus={autoFocus}
-        className="flex-1 min-w-0 bg-transparent outline-none text-[13px] text-foreground placeholder:text-muted-faint"
+        className={`flex-1 min-w-0 bg-transparent outline-none text-foreground placeholder:text-muted-faint ${compact ? "text-[16px]" : "text-[15px]"}`}
       />
     </label>
   );

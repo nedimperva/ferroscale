@@ -3,7 +3,7 @@
 import { useEffect, useState } from "react";
 
 export interface VisualViewportState {
-  /** Live visual viewport height in px, or null when falling back to CSS inset-0. */
+  /** Height to pin the shell to in px, or null to leave it to CSS inset-0. */
   height: number | null;
   /** Top offset reported by iOS Safari while the keyboard shifts the visual viewport. */
   offsetTop: number;
@@ -32,6 +32,27 @@ export function isKeyboardOpen(
 }
 
 /**
+ * The height the shell is pinned to.
+ *
+ * An app opened from the iPhone Home Screen can start one status bar short
+ * (WebKit bug 301108) and grow to the full screen a moment later. A height
+ * measured at launch would hold it at the short size and leave an empty band
+ * under the command bar, so there the shell follows the page by itself and is
+ * pinned only while the keyboard is up.
+ */
+export function pinnedHeight(vvHeight: number, keyboardOpen: boolean, homeScreenApp: boolean): number | null {
+  return homeScreenApp && !keyboardOpen ? null : Math.round(vvHeight);
+}
+
+/** Opened from the Home Screen rather than in a browser tab. */
+function isHomeScreenApp(): boolean {
+  return (
+    (window.navigator as Navigator & { standalone?: boolean }).standalone === true ||
+    (window.matchMedia?.("(display-mode: standalone)").matches ?? false)
+  );
+}
+
+/**
  * Tracks `window.visualViewport` on phones so the bottom-docked command bar
  * rides flush on top of the native iOS/Android keyboard instead of sliding
  * underneath it or leaving a gap.
@@ -52,6 +73,7 @@ export function useVisualViewport(enabled: boolean): VisualViewportState {
     // and with it the height the keyboard is measured against.
     let baselineWidth = Math.round(vv.width);
     let baseline = vv.height;
+    const homeScreenApp = isHomeScreenApp();
 
     const update = () => {
       const width = Math.round(vv.width);
@@ -62,9 +84,9 @@ export function useVisualViewport(enabled: boolean): VisualViewportState {
       // Pinch zoom shrinks the visual viewport too; that is not a keyboard.
       if (vv.scale <= 1.01) baseline = Math.max(baseline, vv.height);
 
-      const height = Math.round(vv.height);
       const offsetTop = Math.max(0, Math.round(vv.offsetTop));
       const shrunk = isKeyboardOpen(vv.height, window.innerHeight, baseline);
+      const height = pinnedHeight(vv.height, shrunk, homeScreenApp);
       setState((prev) =>
         prev.height === height && prev.offsetTop === offsetTop && prev.keyboardOpen === shrunk
           ? prev

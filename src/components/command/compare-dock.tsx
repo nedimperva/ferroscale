@@ -254,7 +254,7 @@ export function CompareDock({ live, itemIndex, assembly = false, actions, varian
                     gap: 8,
                     padding: "12px 14px",
                     border: "1px dashed var(--border-strong)",
-                    borderRadius: "var(--radius-md)",
+                    borderRadius: 18,
                   }}
                 >
                   <span className="text-[12.5px] font-semibold text-foreground">
@@ -291,11 +291,11 @@ function DockFrame({ sheet, children }: { sheet: boolean; children: React.ReactN
       aria-label={t("nav.compare")}
       data-testid="compare-dock"
       className="flex-shrink-0"
-      style={{
-        marginTop: sheet ? 20 : 24,
-        paddingTop: 12,
-        borderTop: "2px solid var(--foreground)",
-      }}
+      style={
+        sheet
+          ? { marginTop: 10, padding: 16, borderRadius: 24, background: "var(--surface-raised)" }
+          : { marginTop: 20, padding: 16, borderRadius: 22, background: "var(--surface-inset)" }
+      }
     >
       {children}
     </section>
@@ -407,9 +407,8 @@ function CompareCard({
         width: sheet ? 216 : 236,
         gap: 8,
         padding: "12px 14px",
-        background: "var(--surface-raised)",
-        border: "1px solid var(--border-faint)",
-        borderRadius: "var(--radius-md)",
+        background: sheet ? "var(--surface-inset)" : "var(--surface-raised)",
+        borderRadius: 18,
       }}
     >
       <div className="flex items-end" style={{ gap: 10 }}>

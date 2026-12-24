@@ -51,7 +51,7 @@ export function PhoneSuggestionGrid({
         className="fs-pal-card flex flex-col p-1.5"
       >
         {sug.hint && (
-          <div className="px-2.5 pt-1.5 pb-1 text-[12px] font-medium text-foreground-secondary">
+          <div className="px-3 pt-1.5 pb-1 text-[12px] font-medium text-foreground-secondary">
             {formatCommandHint(t, sug.hint)}
           </div>
         )}
@@ -85,7 +85,7 @@ export function PhoneSuggestionGrid({
                 }
               }}
               data-first={i === 0 ? "" : undefined}
-              className="fs-pal-row fs-pal-control flex items-center justify-between gap-3 min-h-[44px] px-2.5 py-1.5 text-left cursor-pointer border-0"
+              className="fs-pal-row fs-pal-control flex items-center justify-between gap-3 min-h-[44px] px-3 py-1.5 text-left cursor-pointer border-0"
               style={{
                 background: i === 0 ? "var(--surface-inset)" : "transparent",
                 boxShadow: i === 0 ? "inset 0 0 0 1px var(--border-strong)" : undefined,
@@ -93,12 +93,12 @@ export function PhoneSuggestionGrid({
               }}
             >
               <span
-                className={`min-w-0 truncate text-[16px] ${mono ? "font-mono" : "font-medium"}`}
+                className={`min-w-0 truncate text-[17px] ${mono ? "font-mono" : "font-medium"}`}
               >
                 {formatCommandSuggestionLabel(t, it)}
               </span>
               {it.sub && (
-                <span className="flex-shrink-0 font-mono text-[13px] text-foreground-secondary">
+                <span className="flex-shrink-0 font-mono text-[14px] text-foreground-secondary">
                   {it.sub}
                 </span>
               )}
@@ -144,7 +144,7 @@ export function PhoneOperatorRow({ onOperator }: { onOperator: (op: PhoneOperato
             onOperator(op);
           }}
           className="fs-pal-control flex-1 inline-flex items-center justify-center gap-1.5 cursor-pointer active:opacity-70 transition-opacity text-foreground"
-          style={{ background: "var(--surface-raised)", border: "1px solid var(--border)" }}
+          style={{ background: "var(--surface-raised)", border: 0 }}
         >
           <span className="font-mono text-[16px] font-bold" aria-hidden="true">
             {OPERATOR_GLYPH[op]}

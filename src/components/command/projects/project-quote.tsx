@@ -14,6 +14,7 @@ import {
 } from "@/lib/projects/pricing";
 import { pricingLabel } from "@/lib/projects/rate-card";
 import { defaultPaintCoverageStore, defaultPaintPriceStore } from "@/lib/settings-stores";
+import { SettingsSwitch } from "../settings/settings-controls";
 import type { ProjectActions } from "./project-actions";
 import type { projectSummary } from "./project-model";
 import { DraftNumber, QUOTE_INPUT, QuoteLinesList } from "./quote-lines";
@@ -23,7 +24,7 @@ import { saveLineAsRate, useRateCard } from "./use-rate-card";
  * The quote, built up line by line — and the place every number on top of
  * the steel is entered. The steel and its markup, then the job's cost lines
  * (each charged its own way: per kg, m², hour, metre, piece, fixed or %),
- * the paint bought by the coat, VAT, and what is paid out against what is
+ * the paint to buy by the coat, VAT, and what is paid out against what is
  * kept. Options price the same job other ways, side by side.
  */
 
@@ -76,6 +77,9 @@ function PaintEditor({
     defaultPaintCoverageStore.getServerSnapshot,
   );
   const coats = project.paintCoats ?? [];
+  const { paintBilled, paintCost, lines } = summary.price;
+  // Nothing charged by the square metre: the paint would go out unpaid.
+  const unpaid = !paintBilled && paintCost > 0 && !lines.some((l) => l.line.unit === "m2" && l.amount > 0);
   const defaults = { pricePerKg: defaultPrice, coverageM2PerKg: defaultCoverage };
   const hasKind = (kind: PaintCoatKind) => coats.some((coat) => coat.kind === kind);
   const setCoats = (next: ProjectPaintCoat[]) => actions.onSetPaintCoats(project.id, next);
@@ -158,6 +162,26 @@ function PaintEditor({
         {addBtn("finish", t("projects.paintAddFinish"), hasKind("finish"))}
         {addBtn("custom", t("projects.paintAddCustom"))}
       </div>
+      {coats.length > 0 && (
+        <div className="flex items-center justify-between gap-3 py-1">
+          <span className="flex min-w-0 flex-col gap-0.5">
+            <span className="text-[13px] text-foreground">{t("pricing.paintBilled")}</span>
+            <span className="text-[12px] text-muted">
+              {t(paintBilled ? "pricing.paintBilledOn" : "pricing.paintBilledOff")}
+            </span>
+          </span>
+          <SettingsSwitch
+            on={paintBilled}
+            onChange={(on) => actions.onUpdateQuote?.(project.id, { paintBilled: on })}
+            ariaLabel={t("pricing.paintBilled")}
+          />
+        </div>
+      )}
+      {unpaid && (
+        <p className="m-0 text-[12px]" style={{ color: "var(--red-text)" }} data-paint-unpaid="">
+          {t("pricing.paintUnpaid")}
+        </p>
+      )}
     </div>
   );
 }
@@ -387,7 +411,7 @@ export function ProjectQuote({
       <span className={LABEL}>{t("projects.stats.grandTotalQuote")}</span>
       <span
         className="font-mono fs-display-num truncate"
-        style={{ fontSize: 38, lineHeight: 1.15, letterSpacing: -0.9, color: "var(--accent-text)", marginTop: 6 }}
+        style={{ fontSize: 38, fontWeight: 600, lineHeight: 1.15, letterSpacing: -0.9, color: "var(--accent)", marginTop: 6 }}
         data-quote-total=""
       >
         {sym} {fsMoney(price.grossTotal)}
@@ -400,7 +424,7 @@ export function ProjectQuote({
         </span>
       )}
 
-      <div className="mt-4" style={{ borderTop: "1px solid var(--foreground)" }}>
+      <div className="fs-quote-lines mt-4" style={{ borderTop: "1px solid var(--foreground)" }}>
         <Line label={t("pricing.material")} value={fsMoney(price.materialCost)} />
 
         <Line
@@ -464,7 +488,10 @@ export function ProjectQuote({
           }}
         />
 
-        <Line label={t("pricing.paintTitle")} value={fsMoney(price.paintCost)}>
+        <Line
+          label={t("pricing.paintTitle")}
+          value={price.paintBilled && price.paintCost > 0 ? fsMoney(price.paintCost) : price.paintKg > 0 ? `${price.paintKg} kg` : "—"}
+        >
           <PaintEditor project={project} actions={actions} summary={summary} />
         </Line>
 
@@ -499,7 +526,7 @@ export function ProjectQuote({
         </div>
 
         <div
-          className="flex items-baseline justify-between gap-3 py-3"
+          className="fs-ledger-total flex items-baseline justify-between gap-3 py-3"
           style={{ borderBottom: "3px double var(--foreground)" }}
         >
           <span className="text-[13px] font-semibold">{t("quote.total")}</span>

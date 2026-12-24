@@ -1,5 +1,5 @@
 import type { Metadata, Viewport } from "next";
-import { Geist, Instrument_Serif, JetBrains_Mono } from "next/font/google";
+import { Barlow } from "next/font/google";
 import { getLocale, getTranslations } from "next-intl/server";
 import "./globals.css";
 
@@ -9,22 +9,12 @@ import "./globals.css";
 // stayed correct.
 const siteUrl = process.env.NEXT_PUBLIC_SITE_URL ?? "https://ferroscale.nedimp.com";
 
-const geist = Geist({
-  variable: "--font-geist",
-  subsets: ["latin", "latin-ext"],
-});
-
-const jetbrainsMono = JetBrains_Mono({
-  variable: "--font-jetbrains-mono",
+// One family for everything: titles, labels and figures. Barlow is narrow, so
+// a long size or price fits a phone row, and it carries tabular figures, which
+// every number asks for in globals.css. latin-ext has the Bosnian letters.
+const barlow = Barlow({
+  variable: "--font-barlow",
   weight: ["400", "500", "600", "700"],
-  subsets: ["latin", "latin-ext"],
-});
-
-// Headings only — view titles, profile and project names. Never a number and
-// never body copy; see .fs-title in globals.css.
-const instrumentSerif = Instrument_Serif({
-  variable: "--font-instrument-serif",
-  weight: "400",
   subsets: ["latin", "latin-ext"],
 });
 
@@ -58,7 +48,12 @@ export async function generateMetadata(): Promise<Metadata> {
     },
     appleWebApp: {
       capable: true,
-      statusBarStyle: "black-translucent",
+      // Not "black-translucent": iOS 26 and 27 blur the top of an app that
+      // draws under the status bar, and lay it out one status bar short, which
+      // leaves an empty band at the bottom (WebKit bugs 301108, 317153). iOS
+      // reads this when the icon is added, so an older icon keeps the old
+      // style; the standalone rule in globals.css covers its bottom band.
+      statusBarStyle: "default",
       title: t("applicationName"),
       startupImage: [
         { url: "/splash/apple-splash-2048-2732.jpg", media: "(device-width: 1024px) and (device-height: 1366px) and (-webkit-device-pixel-ratio: 2) and (orientation: portrait)" },
@@ -126,8 +121,8 @@ export const viewport: Viewport = {
   viewportFit: "cover",
   interactiveWidget: "overlays-content",
   themeColor: [
-    { media: "(prefers-color-scheme: light)", color: "#e9e5dc" },
-    { media: "(prefers-color-scheme: dark)", color: "#11100e" },
+    { media: "(prefers-color-scheme: light)", color: "#f2f2f4" },
+    { media: "(prefers-color-scheme: dark)", color: "#0b0c0e" },
   ],
 };
 
@@ -174,7 +169,7 @@ export default async function RootLayout({
         />
       </head>
       <body
-        className={`${geist.variable} ${jetbrainsMono.variable} ${instrumentSerif.variable} antialiased min-h-dvh bg-surface md:bg-background text-foreground`}
+        className={`${barlow.variable} antialiased min-h-dvh bg-surface md:bg-background text-foreground`}
         suppressHydrationWarning
       >
         {children}

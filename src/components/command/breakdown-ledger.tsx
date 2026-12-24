@@ -186,7 +186,7 @@ function PartStrip({
       <div
         role="group"
         aria-label={t("ledger.scope")}
-        className="flex overflow-x-auto [scrollbar-width:none]"
+        className="fs-ledger-tabs flex overflow-x-auto [scrollbar-width:none]"
         style={RULE_FAINT}
       >
         {tab("assembly", t("ledger.backToAssembly"), scope === "assembly", onAssembly)}
@@ -221,7 +221,7 @@ function PartStrip({
                   name: `${groupLabel(t, active)} ${member.cut}`,
                 })}
                 onClick={() => onPart(member.index)}
-                className="inline-flex min-h-9 flex-shrink-0 cursor-pointer items-center gap-2 whitespace-nowrap px-3 font-mono text-[13px]"
+                className="fs-ledger-cut inline-flex min-h-9 flex-shrink-0 cursor-pointer items-center gap-2 whitespace-nowrap px-3 font-mono text-[13px]"
                 style={{
                   border: `1px solid ${on ? "var(--foreground)" : "var(--border)"}`,
                   background: on ? "var(--surface-inset)" : "transparent",
@@ -246,10 +246,10 @@ const Chevron = ({ dir }: { dir: "left" | "right" }) => (
   </svg>
 );
 
-/** The sheet's heading: a serif title, the spec under it, anything on the right. */
+/** The sheet's heading: the title, the spec under it, anything on the right. */
 function SheetHeader({ title, sub, children }: { title: string; sub: string; children?: React.ReactNode }) {
   return (
-    <div className="flex items-end justify-between gap-4 pb-3" style={RULE_INK}>
+    <div className="fs-ledger-head flex items-end justify-between gap-4 pb-3" style={RULE_INK}>
       <div className="flex min-w-0 flex-col gap-1">
         <h3 className="fs-title m-0 break-words text-[22px] leading-[1.05] text-foreground @[40rem]:text-[26px]">{title}</h3>
         <span className="font-mono text-[13px] leading-[1.5] text-foreground-secondary">{sub}</span>
@@ -328,7 +328,7 @@ function PartSheet({
     after: find("sellPrice"),
   };
   const step =
-    "inline-flex h-9 w-9 cursor-pointer items-center justify-center border text-foreground disabled:pointer-events-none disabled:opacity-30";
+    "fs-pal-control inline-flex h-10 w-10 cursor-pointer items-center justify-center border text-foreground disabled:pointer-events-none disabled:opacity-30";
 
   // Wide: the drawing and what describes the section on the left, the ledger
   // on the right, the drawing column scaling with the sheet. Narrow (a phone):
@@ -366,7 +366,7 @@ function PartSheet({
 
       {p.availability && (
         <p
-          className="m-0 px-3 py-2 text-[12px] leading-[1.45]"
+          className="fs-pal-control m-0 px-3 py-2 text-[12px] leading-[1.45]"
           style={{
             background: "var(--amber-surface)",
             color: "var(--amber-text)",
@@ -526,9 +526,9 @@ function LedgerTable({
     <div className="@container">
       <div className={`grid gap-x-4 ${single ? COLS_SINGLE : COLS_TWIN}`}>
         {groups.map((group, index) => (
-          <section key={group.id} aria-label={group.title} className={`${ROW} items-stretch`}>
-            <div className={`${ROW} pb-1.5 ${index === 0 ? "" : "pt-6"}`} style={RULE_INK}>
-              <span className={`${C_LABEL} ${CAPTION} font-semibold text-foreground`}>{group.title}</span>
+          <section key={group.id} aria-label={group.title} className={`fs-ledger-group ${ROW} items-stretch`}>
+            <div className={`fs-ledger-cap ${ROW} pb-1.5 ${index === 0 ? "" : "pt-6"}`} style={RULE_INK}>
+              <span className={`fs-ledger-title ${C_LABEL} ${CAPTION} font-semibold text-foreground`}>{group.title}</span>
               <span aria-hidden="true" className={`${C_BASIS} ${CAPTION} hidden @[34rem]:block`}>
                 {t("ledger.basis")}
               </span>
@@ -545,7 +545,7 @@ function LedgerTable({
             </div>
             {group.rows.map((row) => line(row, "plain"))}
             {group.total && (
-              <div data-row={group.total.id} className={`${ROW} mt-1.5 pb-2.5 pt-3`} style={TOTAL_RULES}>
+              <div data-row={group.total.id} className={`fs-ledger-total ${ROW} mt-1.5 pb-2.5 pt-3`} style={TOTAL_RULES}>
                 <span className={`${C_LABEL} text-[15px] font-bold text-foreground`}>{group.total.label}</span>
                 {basis[group.total.id] && <span className={C_BASIS}>{basis[group.total.id]}</span>}
                 {figures(group.total, true, group.accent)}
@@ -849,8 +849,8 @@ function BillOfMaterial({
       <SheetHeader title={t("ledger.billOfMaterial")} sub={sub} />
 
       <div className="@container">
-        <div className={`grid ${BOM_COLS}`}>
-          <div aria-hidden="true" className={`${BOM_ROW} px-1.5 pb-1.5`} style={RULE_INK}>
+        <div className={`fs-ledger-group grid ${BOM_COLS}`}>
+          <div aria-hidden="true" className={`fs-ledger-cap ${BOM_ROW} px-1.5 pb-1.5`} style={RULE_INK}>
             <span className={CAPTION}>#</span>
             <span className={`${CAPTION} ${WIDE_ONLY}`} />
             <span className={CAPTION}>{t("ledger.part")}</span>
@@ -877,7 +877,7 @@ function BillOfMaterial({
             )}
           </ol>
 
-          <div className={`${BOM_ROW} mt-1.5 items-baseline px-1.5 pb-2.5 pt-3`} style={TOTAL_RULES}>
+          <div className={`fs-ledger-total ${BOM_ROW} mt-1.5 items-baseline px-1.5 pb-2.5 pt-3`} style={TOTAL_RULES}>
             <span />
             <span className={WIDE_ONLY} />
             <span className="flex flex-col gap-0.5">
@@ -924,9 +924,9 @@ function WeightByPart({ line, groups, picked }: { line: CommandLine; groups: Bom
   if (!line.totalKg) return null;
   const total = line.totalKg;
   return (
-    <section aria-label={t("ledger.weightByPart")} className="flex flex-col">
-      <div className="pb-1.5" style={RULE_INK}>
-        <span className={`${CAPTION} font-semibold text-foreground`}>{t("ledger.weightByPart")}</span>
+    <section aria-label={t("ledger.weightByPart")} className="fs-ledger-group flex flex-col">
+      <div className="fs-ledger-cap pb-1.5" style={RULE_INK}>
+        <span className={`fs-ledger-title ${CAPTION} font-semibold text-foreground`}>{t("ledger.weightByPart")}</span>
       </div>
       {groups.map((group, index) => {
         const kg = group.totalKg ?? 0;
@@ -936,7 +936,7 @@ function WeightByPart({ line, groups, picked }: { line: CommandLine; groups: Bom
         return (
           <div
             key={group.key}
-            className="grid grid-cols-[minmax(0,9rem)_minmax(0,1fr)_auto] items-center gap-3 py-2"
+            className="fs-ledger-share grid grid-cols-[minmax(0,9rem)_minmax(0,1fr)_auto] items-center gap-3 py-2"
             style={RULE_FAINT}
           >
             <span
@@ -945,7 +945,7 @@ function WeightByPart({ line, groups, picked }: { line: CommandLine; groups: Bom
             >
               {numbers} · {groupLabel(t, group)}
             </span>
-            <span aria-hidden="true" className="flex h-2.5" style={{ background: "var(--surface-inset)" }}>
+            <span aria-hidden="true" className="flex h-2.5 overflow-hidden rounded-[5px]" style={{ background: "var(--surface-inset)" }}>
               <span style={{ width: `${share}%`, background: shade(index) }} />
             </span>
             <span className="whitespace-nowrap font-mono text-[13px] tabular-nums text-foreground">
@@ -997,9 +997,9 @@ function CostBuildUp({ line }: { line: CommandLine }) {
   ];
   if (rows.length < 2) return null;
   return (
-    <section aria-label={t("ledger.costBuildUp")} className="flex flex-col">
-      <div className="pb-1.5" style={RULE_INK}>
-        <span className={`${CAPTION} font-semibold text-foreground`}>{t("ledger.costBuildUp")}</span>
+    <section aria-label={t("ledger.costBuildUp")} className="fs-ledger-group flex flex-col">
+      <div className="fs-ledger-cap pb-1.5" style={RULE_INK}>
+        <span className={`fs-ledger-title ${CAPTION} font-semibold text-foreground`}>{t("ledger.costBuildUp")}</span>
       </div>
       {rows.map((row) => (
         <div

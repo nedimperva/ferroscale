@@ -39,12 +39,14 @@ import { resolveCommandKey } from "../command-keys";
 import { CommandKeyHints } from "../command-key-hints";
 import { groupedSuggestions } from "../suggestion-groups";
 import type { CommandDesktopProps } from "./desktop-props";
-import { CloseIcon, DeskIcon, DeskTokenChip, SectionLabel } from "./desk-atoms";
+import { CloseIcon, DeskIcon, DeskTokenChip } from "./desk-atoms";
 import { AvailabilityBadge, PricingBadge, StockBadge, TargetBadge, InlineIssue } from "../command-atoms";
 import { commandTargetNote } from "../target-note";
 import { massBand } from "../mass-band";
 import { ProfileDiscoveryTiles } from "../profile-discovery-tiles";
 import { SaveControl } from "../save-control";
+import { DESK_PRIMARY, DESK_QUIET } from "../phone/soft";
+import { SteelBars, SteelTile } from "../steel-bar";
 import { useRotatingExample } from "@/hooks/useRotatingExample";
 import {
   editLineToken,
@@ -313,6 +315,11 @@ export function DeskCalcView({
     ? (isW ? line.totalKg : line.totalAmount) ?? null
     : (isW ? p.totalKg : p.totalAmount) ?? null;
   const heroAnim = useCountUp(heroTarget, isW ? "w-kg" : "price");
+  // The steel beside the figure: every finished item of the line.
+  const drawnInputs = useMemo(
+    () => line.items.flatMap((item) => (item.parse.valid && item.parse.calc ? [item.parse.calc.input] : [])),
+    [line.items],
+  );
   // The band belongs to the weight, so it only shows when weight is the hero.
   const band = isW ? massBand(heroTarget, massTolerancePercent) : null;
   const heroVal =
@@ -360,9 +367,9 @@ export function DeskCalcView({
   // Docked suggestion strip — lives right beneath the full-width command bar
   // inside the unified Command Deck whenever the bar is active.
   const suggestionStrip = query.trim() !== "" && (
-    <div className="mt-2.5">
+    <div className="mt-2.5 px-1">
       <div className="flex items-center gap-3 flex-wrap mb-1.5">
-        <h2 className="fs-track-label text-[10px] font-bold text-muted uppercase">
+        <h2 className="m-0 text-[14px] font-medium text-muted">
           {formatCommandHint(t, sug.hint)}
         </h2>
         <span className="ml-auto">
@@ -380,8 +387,7 @@ export function DeskCalcView({
           <div key={group.group ?? "all"} className="flex items-center gap-[7px] flex-wrap">
             {group.group && (
               <span
-                className="text-[10px] font-bold text-muted-faint uppercase"
-                style={{ letterSpacing: 1 }}
+                className="text-[14px] text-muted"
               >
                 {t(`suggest.group.${group.group}`)}
               </span>
@@ -419,11 +425,12 @@ export function DeskCalcView({
                     focusInputAtEnd();
                   }
                 }}
-                className="fs-pop flex items-center gap-[7px] cursor-pointer hover:border-[var(--border-strong)] transition-colors focus:outline-none focus:ring-2 focus:ring-[var(--accent)] focus:ring-offset-2 focus:ring-offset-[var(--background)]"
+                className={`fs-pop flex min-h-10 items-center gap-2 rounded-full border-0 cursor-pointer transition-colors focus:outline-none focus:ring-2 focus:ring-[var(--accent)] focus:ring-offset-2 focus:ring-offset-[var(--background)] ${
+                  it.kind === "save" ? "" : "hover:bg-[var(--surface-inset)]"
+                }`}
                 style={{
-                  padding: it.sub ? "6px 12px" : "7px 13px",
-                  border: it.kind === "save" ? "none" : "1px solid var(--border)",
-                  background: it.kind === "save" ? "var(--action)" : "var(--background)",
+                  padding: it.sub ? "4px 16px" : "7px 16px",
+                  background: it.kind === "save" ? "var(--action)" : "var(--surface-raised)",
                   color: it.kind === "save" ? "var(--action-contrast)" : "var(--foreground)",
                 }}
               >
@@ -438,7 +445,7 @@ export function DeskCalcView({
                 )}
                 <span className="flex flex-col items-start" style={{ lineHeight: 1.15 }}>
                   <span
-                    className={`font-bold text-[13px] ${
+                    className={`text-[15px] font-medium ${
                       it.kind === "size" || it.kind === "length" || it.kind === "qty"
                         ? "font-mono"
                         : ""
@@ -447,14 +454,14 @@ export function DeskCalcView({
                     {formatCommandSuggestionLabel(t, it)}
                   </span>
                   {it.sub && (
-                    <span className="text-[10px] text-muted font-semibold">{it.sub}</span>
+                    <span className="text-[13px] text-muted">{it.sub}</span>
                   )}
                 </span>
                 {/* The ⌥-digit that picks this chip, so the shortcut is
                     learnable by looking rather than by being told. */}
                 {i < 9 && it.kind !== "save" && (
                   <span
-                    className="font-mono text-[10px] font-bold"
+                    className="font-mono text-[13px]"
                     style={{ color: "var(--muted-faint)" }}
                     aria-hidden="true"
                   >
@@ -486,7 +493,7 @@ export function DeskCalcView({
   );
 
   return (
-    <div className="flex flex-1 min-w-0 flex-col overflow-hidden">
+    <div className="flex min-h-0 min-w-0 flex-1 flex-col gap-3">
       {/* The calculator opens straight on the unified Command Deck rather than
           spending 42px on a title bar; keep an accessible h1 for the page outline. */}
       <h1 className="sr-only">{t("nav.calculator")}</h1>
@@ -495,16 +502,9 @@ export function DeskCalcView({
       <div
         data-command-deck=""
         className="flex-shrink-0"
-        style={{
-          padding: compact ? "12px 16px 12px" : "14px 20px 12px",
-          background: "var(--surface)",
-          borderBottom: "1px solid var(--border)",
-        }}
       >
-        {/* An ink edge, not an accent glow. The bar is the one thing on the
-            screen you always type into, so it is drawn like a rule rather
-            than lit like a notification — which leaves the accent free to
-            mean "this is the answer" a few centimetres below. */}
+        {/* A quiet edge, not an accent glow: the accent is kept for the
+            section's own tile and for the answer a few centimetres below. */}
         {/* A div, not a label: a label with no `for` labels its first
             labelable descendant, which is the first chip — so a click on the
             bar's empty space used to edit that chip. */}
@@ -514,34 +514,25 @@ export function DeskCalcView({
             e.preventDefault();
             focusInputAtEnd();
           }}
-          className="relative flex items-center gap-2 flex-wrap cursor-text"
-          style={{
-            minHeight: 50,
-            border: "1px solid var(--border-strong)",
-            borderRadius: 12,
-            background: "var(--surface-raised)",
-            boxShadow: "0 1px 2px rgba(16,17,20,0.05), 0 6px 18px -12px rgba(16,17,20,0.25)",
-            padding: "8px 12px",
-          }}
+          className="relative flex min-h-[68px] flex-wrap items-center gap-2 rounded-[26px] py-2.5 pr-2.5 pl-2.5 cursor-text"
+          style={{ border: "1px solid var(--border)", background: "var(--surface-raised)" }}
         >
           {/* Quiet 2px stage-progress rail along the bottom edge of the command bar */}
           {stageProgress > 0 && (
-            <span
-              aria-hidden="true"
-              className="pointer-events-none absolute left-0 bottom-0 h-[2px] transition-[width] duration-150"
-              style={{
-                width: `${(stageProgress / 4) * 100}%`,
-                background: "var(--accent)",
-              }}
-            />
+            <span aria-hidden="true" className="pointer-events-none absolute inset-x-7 bottom-[-1px] h-[2px]">
+              <span
+                className="block h-full rounded-full transition-[width] duration-150"
+                style={{ width: `${(stageProgress / 4) * 100}%`, background: "var(--accent)" }}
+              />
+            </span>
           )}
           <span
-            className="flex items-center justify-center font-mono font-bold text-[19px] mr-0.5 shrink-0"
-            style={{ color: "var(--accent)" }}
+            className="mr-1 flex h-[46px] w-[46px] shrink-0 items-center justify-center rounded-[17px] text-[22px] font-semibold"
+            style={{ background: "var(--accent)", color: "var(--accent-contrast)" }}
             aria-hidden="true"
           >
             {leadAlias ? (
-              <CommandGlyph fam={leadAlias.fam} alias={leadAlias.alias} size={20} />
+              <CommandGlyph fam={leadAlias.fam} alias={leadAlias.alias} size={24} />
             ) : (
               "›"
             )}
@@ -576,19 +567,19 @@ export function DeskCalcView({
                     <InlineTokenEditor
                       key={`edit-${tok}-${i}`}
                       tok={tok}
-                      kindClass={KIND_BG[cmdClassifyToken(tok)]}
+                      kindClass={tokenClass(tok)}
                       onCommit={(next) => commitEdit(group.item, i, next)}
                       onCancel={() => {
                         setEditing(null);
                         focusInputAtEnd();
                       }}
-                      className="text-base px-2.5 py-1"
+                      className="h-11 rounded-[14px] px-3.5 text-[18px]"
                     />
                   ) : (
                   <DeskTokenChip
                     key={`${tok}-${i}`}
                     tok={tok}
-                    kindClass={KIND_BG[cmdClassifyToken(tok)]}
+                    kindClass={tokenClass(tok)}
                     shadowed={line.items[group.item]?.parse.shadowedTokenIndexes.includes(i)}
                     note={(() => {
                       const issue = issueForToken(line.items[group.item]?.parse.issues ?? [], tok);
@@ -601,12 +592,8 @@ export function DeskCalcView({
                 )
               ) : group.tokens.length === 0 ? null : (
                 <span
-                  className="inline-flex items-stretch flex-shrink-0 font-mono text-[14px] font-semibold whitespace-nowrap"
-                  style={{
-                    border: "1px solid var(--border-faint)",
-                    background: "var(--surface-inset)",
-                    color: "var(--foreground-secondary)",
-                  }}
+                  className="inline-flex h-11 flex-shrink-0 items-stretch overflow-hidden rounded-[14px] font-mono text-[16px] font-medium whitespace-nowrap"
+                  style={{ background: "var(--surface-inset)", color: "var(--foreground-secondary)" }}
                 >
                   <button
                     type="button"
@@ -616,11 +603,11 @@ export function DeskCalcView({
                       name: collapsedItemLabel(group),
                     })}
                     className="inline-flex items-center gap-1.5 cursor-pointer"
-                    style={{ padding: "5px 6px 5px 10px" }}
+                    style={{ padding: "0 4px 0 12px" }}
                   >
-                    <span className="text-[11px] text-muted-faint">{group.item + 1}</span>
+                    <span className="text-[13px] text-muted-faint">{group.item + 1}</span>
                     {collapsedItemLabel(group)}
-                    <span className="text-[10px] text-muted-faint">▸</span>
+                    <span className="text-[13px] text-muted-faint">▸</span>
                   </button>
                   <button
                     type="button"
@@ -746,8 +733,8 @@ export function DeskCalcView({
             placeholder={placeholderShown ? t("query.placeholderExample", { example: placeholderExample }) : ""}
             aria-label={t("query.aria")}
             wrapperClassName="flex-1 min-w-[120px]"
-            inputClassName="bg-transparent font-mono text-base font-semibold text-foreground placeholder:text-muted-faint"
-            mirrorClassName="font-mono text-base font-semibold"
+            inputClassName="fs-bare-input bg-transparent font-mono text-[18px] font-medium text-foreground placeholder:text-muted-faint"
+            mirrorClassName="font-mono text-[18px] font-medium"
             // The command-line box carries the permanent accent glow; the
             // global :focus-visible ring on the inner input is just noise.
             style={{ outline: "none" }}
@@ -757,10 +744,9 @@ export function DeskCalcView({
               <button
                 type="button"
                 onClick={onNew}
-                className="bg-transparent border-0 text-muted hover:text-foreground text-[11px] font-bold cursor-pointer px-1.5 py-1"
-                style={{ letterSpacing: 0.4 }}
+                className="h-11 cursor-pointer rounded-2xl border-0 bg-transparent px-3 text-[15px] font-medium text-muted hover:text-foreground"
               >
-                {t("common.clear")}
+                <span className="fs-calm">{t("common.clear")}</span>
               </button>
             )}
 
@@ -773,33 +759,25 @@ export function DeskCalcView({
                 aria-haspopup="dialog"
                 aria-label={t("desktop.defaultsAria")}
                 title={t("desktop.defaultsAria")}
-                className="inline-flex items-center gap-1 font-mono text-[11px] font-semibold cursor-pointer whitespace-nowrap hover:border-[var(--border-strong)] transition-colors"
-                style={{
-                  padding: "4px 8px",
-                  border: `1px solid ${defaultsOpen ? "var(--foreground)" : "var(--border-faint)"}`,
-                  background: "var(--surface)",
-                  color: "var(--foreground-secondary)",
-                }}
+                className="inline-flex h-11 cursor-pointer items-center gap-2 rounded-2xl border-0 px-4 text-[15px] font-medium whitespace-nowrap text-foreground-secondary hover:text-foreground"
+                style={{ background: defaultsOpen ? "var(--border)" : "var(--surface-inset)" }}
               >
                 <span>{settingsSummary}</span>
-                <span aria-hidden="true" className="text-[9px] text-muted-faint">▾</span>
+                <span aria-hidden="true" className="text-[13px] text-muted">▾</span>
               </button>
               {defaultsOpen && (
                 <div
                   role="dialog"
                   aria-label={t("desktop.defaultsAria")}
-                  className="absolute right-0 top-full mt-1.5 z-30 w-[264px] p-3 flex flex-col gap-3"
-                  style={{
-                    border: "1px solid var(--foreground)",
-                    background: "var(--surface)",
-                  }}
+                  className="fs-pal-card absolute right-0 top-full z-30 mt-2 flex w-[340px] flex-col gap-3.5 p-4"
+                  style={{ borderRadius: 24, boxShadow: MENU_SHADOW }}
                 >
                   <div>
-                    <div className="fs-track-label text-[10px] font-bold uppercase text-muted mb-1.5">
+                    <div className="mb-1.5 text-[14px] text-muted">
                       {t("desktop.defaultsCurrency")}
                     </div>
-                    <div className="grid grid-cols-5" style={{ border: "1px solid var(--border)" }}>
-                      {CURRENCIES.map((cur, idx) => {
+                    <div className="fs-seg">
+                      {CURRENCIES.map((cur) => {
                         const active = shared.currency === cur;
                         return (
                           <button
@@ -807,12 +785,7 @@ export function DeskCalcView({
                             type="button"
                             aria-pressed={active}
                             onClick={() => onUpdateShared({ currency: cur })}
-                            className="py-1.5 font-mono text-[11px] font-bold cursor-pointer border-0"
-                            style={{
-                              borderLeft: idx === 0 ? undefined : "1px solid var(--border-faint)",
-                              background: active ? "var(--foreground)" : "transparent",
-                              color: active ? "var(--background)" : "var(--foreground-secondary)",
-                            }}
+                            style={{ padding: "0 6px" }}
                           >
                             {cur}
                           </button>
@@ -821,11 +794,11 @@ export function DeskCalcView({
                     </div>
                   </div>
                   <div>
-                    <div className="fs-track-label text-[10px] font-bold uppercase text-muted mb-1.5">
+                    <div className="mb-1.5 text-[14px] text-muted">
                       {t("desktop.defaultsUnit")}
                     </div>
-                    <div className="grid grid-cols-5" style={{ border: "1px solid var(--border)" }}>
-                      {UNIT_OPTIONS.map((unit, idx) => {
+                    <div className="fs-seg">
+                      {UNIT_OPTIONS.map((unit) => {
                         const active = defaultUnit === unit;
                         return (
                           <button
@@ -833,12 +806,7 @@ export function DeskCalcView({
                             type="button"
                             aria-pressed={active}
                             onClick={() => onSetDefaultUnit(unit)}
-                            className="py-1.5 font-mono text-[11px] font-bold cursor-pointer border-0"
-                            style={{
-                              borderLeft: idx === 0 ? undefined : "1px solid var(--border-faint)",
-                              background: active ? "var(--foreground)" : "transparent",
-                              color: active ? "var(--background)" : "var(--foreground-secondary)",
-                            }}
+                            style={{ padding: "0 6px" }}
                           >
                             {unit}
                           </button>
@@ -847,10 +815,10 @@ export function DeskCalcView({
                     </div>
                   </div>
                   <div>
-                    <div className="fs-track-label text-[10px] font-bold uppercase text-muted mb-1.5">
+                    <div className="mb-1.5 text-[14px] text-muted">
                       {t("desktop.defaultsGrade")}
                     </div>
-                    <div className="flex flex-wrap gap-1">
+                    <div className="flex flex-wrap gap-1.5">
                       {quickGrades.map((grade) => {
                         const active = shared.defaultGradeId === grade.id;
                         return (
@@ -859,12 +827,8 @@ export function DeskCalcView({
                             type="button"
                             aria-pressed={active}
                             onClick={() => onUpdateShared({ defaultGradeId: grade.id })}
-                            className="px-2 py-1 font-mono text-[11px] font-semibold cursor-pointer"
-                            style={{
-                              border: `1px solid ${active ? "var(--foreground)" : "var(--border)"}`,
-                              background: active ? "var(--foreground)" : "var(--background)",
-                              color: active ? "var(--background)" : "var(--foreground)",
-                            }}
+                            className="fs-pill"
+                            style={{ height: 36 }}
                           >
                             {grade.label}
                           </button>
@@ -885,13 +849,9 @@ export function DeskCalcView({
                 }}
                 title={t("aria.addToSession")}
                 aria-label={t("aria.addToSession")}
-                className="inline-flex items-center gap-1 font-mono text-[11px] font-bold cursor-pointer border-0"
-                style={{
-                  padding: "4px 9px",
-                  background: "var(--action)",
-                  color: "var(--action-contrast)",
-                }}
+                className={DESK_PRIMARY}
               >
+                {t("common.add")}
                 <span aria-hidden="true">↵</span>
               </button>
             )}
@@ -903,60 +863,51 @@ export function DeskCalcView({
       </div>
 
       {/* ───────── dashboard grid ─────────
-          The aside is flush to the edge with a rule down its left, not a card
-          floating in a gutter — so the two columns read as one sheet split,
-          and the answer column keeps the width the gutter was using. */}
+          Three cards on the ground: the answer, the session under it, and
+          the breakdown beside both. */}
       <div
-        className={`flex flex-1 min-h-0 ${compact ? "flex-col overflow-y-auto" : ""}`}
-        style={{ padding: compact ? "14px 16px 20px" : undefined }}
+        className={`flex min-h-0 flex-1 gap-3 ${compact ? "flex-col overflow-y-auto" : ""}`}
       >
-        {/* LEFT column — elevated answer spec sheet + adding-machine session ledger */}
         <div
-          className="relative flex flex-col gap-4 min-w-0"
-          style={{
-            flex: compact ? undefined : ANSWER_FLEX,
-            minWidth: compact ? undefined : ANSWER_MIN,
-            padding: compact ? undefined : "18px clamp(14px, 1.6vw, 24px) 18px",
-          }}
+          className={`relative flex min-w-0 flex-col gap-3 ${compact ? "flex-shrink-0" : "min-h-0"} ${
+            // The empty screen's shapes can be taller than a laptop's window.
+            !compact && query.trim() === "" ? "overflow-y-auto" : ""
+          }`}
+          style={compact ? undefined : { flex: ANSWER_FLEX, minWidth: ANSWER_MIN }}
         >
           {discoveryTiles}
 
-          {/* ELEVATED ANSWER SPEC SHEET — 2px ink datum rule on crisp paper over
-              the drafting ground. No redundant [WEIGHT | PRICE] box: tapping the
-              paired secondary readout swaps modes directly. */}
+          {/* THE ANSWER: the figure beside the bar it weighs. Tapping the paired
+              secondary readout swaps weight and price. */}
           {query.trim() !== "" && (
           <div
             data-palette-answer=""
             className="flex-shrink-0 flex flex-col fs-pal-card"
-            style={{
-              overflow: "visible",
-              boxShadow: "0 1px 2px rgba(16,17,20,0.04), 0 10px 28px -18px rgba(16,17,20,0.3)",
-            }}
+            style={{ overflow: "visible" }}
           >
-            <div className="px-5 pt-4 pb-4">
-              {/* Quiet profile heading in Instrument Serif + inline LIVE/WAITING LED */}
+            <div className="px-5 pt-5 pb-3">
+              {/* The section, and whether the line has an answer yet */}
               <div className="flex items-baseline justify-between gap-3 mb-2">
                 <div className="flex items-baseline gap-2.5 min-w-0">
-                  <h2 className="fs-title m-0 text-[25px] leading-[1.06] text-foreground truncate">
+                  <h2 className="fs-title m-0 text-[26px] leading-8 text-foreground truncate">
                     {line.multi
                       ? t("result.assembly", { count: line.items.length })
                       : formatCommandParseName(t, p) ?? p.name ?? "—"}
                   </h2>
                   {!line.multi && p.gradeLabel && (
-                    <span className="font-mono text-[11px] text-muted whitespace-nowrap flex-shrink-0">
+                    <span className="font-mono text-[15px] text-muted whitespace-nowrap flex-shrink-0">
                       {p.gradeLabel}
                     </span>
                   )}
                 </div>
                 <span className="flex items-center gap-[6px] flex-shrink-0">
                   <span
-                    className="w-1.5 h-1.5"
+                    className="h-2 w-2 rounded-full"
                     style={{ background: p.valid ? "var(--accent)" : "var(--muted-faint)" }}
                   />
                   <span
-                    className="font-mono text-[10px] uppercase"
+                    className="fs-calm text-[15px] font-medium"
                     style={{
-                      letterSpacing: 1.5,
                       color: p.valid ? "var(--accent-text)" : "var(--muted-faint)",
                     }}
                   >
@@ -965,21 +916,21 @@ export function DeskCalcView({
                 </span>
               </div>
 
-              {/* Hero figure (JetBrains Mono medium 500) paired with tap-to-swap secondary */}
-              <div className="flex items-baseline justify-between gap-4 flex-wrap pt-0.5">
+              {/* The figure, and the steel itself beside it */}
+              <div className="flex min-h-[112px] items-end justify-between gap-4">
                 <button
                   type="button"
                   onClick={onCopyAnswer}
                   disabled={!p.valid}
                   title={p.valid ? t("aria.clickToCopy") : undefined}
                   aria-label={p.valid ? `${heroVal} — ${t("aria.clickToCopy")}` : undefined}
-                  className="flex items-baseline gap-2.5 p-0 m-0 bg-transparent border-0 text-left"
+                  className="flex flex-shrink-0 items-baseline gap-2 p-0 pb-1 m-0 bg-transparent border-0 text-left"
                   style={{ cursor: p.valid ? "copy" : "default", color: "inherit" }}
                 >
                   {!isW && p.totalAmount != null && (
                     <span
                       className="font-mono leading-none"
-                      style={{ fontSize: 34, fontWeight: 500, color: "var(--muted)" }}
+                      style={{ fontSize: 30, fontWeight: 500, color: "var(--muted)" }}
                     >
                       {sym}
                     </span>
@@ -987,25 +938,35 @@ export function DeskCalcView({
                   <span
                     className="font-mono fs-display-num"
                     style={{
-                      fontSize: compact ? "clamp(46px, 10vw, 68px)" : "clamp(46px, 4.2vw, 72px)",
-                      fontWeight: 500,
+                      fontSize: compact ? "clamp(46px, 10vw, 68px)" : "clamp(46px, 4.8vw, 80px)",
+                      fontWeight: 600,
                       lineHeight: 0.88,
-                      letterSpacing: "-0.045em",
-                      color: heroVal === "—" ? "var(--muted-faint)" : "var(--accent-text)",
+                      letterSpacing: "-0.03em",
+                      color: heroVal === "—" ? "var(--muted-faint)" : "var(--accent)",
                     }}
                   >
                     {heroVal}
                   </span>
                   {isW && p.totalKg != null && (
                     <span
-                      className="font-mono text-[21px] font-semibold"
-                      style={{ color: "var(--accent-text)" }}
+                      className="font-mono text-[24px] font-medium text-muted"
                     >
                       {fsWeightUnit()}
                     </span>
                   )}
                 </button>
 
+                {drawnInputs.length > 0 && (
+                  <span className="flex min-w-0 flex-1 justify-end">
+                    <SteelBars inputs={drawnInputs} width={210} height={112} align="end" className="max-w-full !flex-shrink min-w-0" />
+                  </span>
+                )}
+              </div>
+
+              <div className="mt-3 flex min-h-[28px] flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
+                <span className="font-mono text-[15px] text-foreground-secondary">
+                  {band && `${band.percentLabel} · ${band.rangeLabel}`}
+                </span>
                 {p.valid && secondaryMetricVal && (
                   <button
                     type="button"
@@ -1016,35 +977,24 @@ export function DeskCalcView({
                     title={t("preview.swapMetric", {
                       metric: (isW ? t("settings.price") : t("settings.weight")).toLowerCase(),
                     })}
-                    className="group flex flex-col items-end p-0 m-0 bg-transparent border-0 cursor-pointer text-right"
+                    className="inline-flex cursor-pointer items-baseline gap-2 rounded-md border-0 bg-transparent p-0 text-foreground hover:text-[var(--accent-text)]"
                   >
-                    <span
-                      className="font-mono text-[20px] font-bold text-foreground-secondary group-hover:text-foreground transition-colors whitespace-nowrap"
-                      style={{ borderBottom: "1px dashed var(--border-strong)", paddingBottom: 2 }}
-                    >
-                      {secondaryMetricVal}
-                    </span>
-                    <span className="font-mono text-[10px] text-muted-faint group-hover:text-muted mt-1">
-                      ⇄ {(isW ? t("settings.price") : t("settings.weight")).toLowerCase()}
+                    <span className="font-mono text-[20px] font-semibold whitespace-nowrap">{secondaryMetricVal}</span>
+                    <span aria-hidden="true" className="text-[16px] text-muted">
+                      ⇄
                     </span>
                   </button>
                 )}
               </div>
 
-              {band && (
-                <div className="font-mono text-[12px] text-foreground-secondary mt-2">
-                  {band.percentLabel} · {band.rangeLabel}
-                </div>
-              )}
-
               {/* Descriptive equation / issue / hint line */}
-              <div className="mt-3.5 min-h-[20px]">
+              <div className="mt-1.5 min-h-[22px]">
                 {line.multi ? (
-                  <span className="font-mono text-[13px] text-muted">
+                  <span className="font-mono text-[15px] text-muted">
                     {t("result.assembly", { count: line.items.length })}
                   </span>
                 ) : p.valid && p.kgm != null ? (
-                  <span className="font-mono text-[13px] text-muted flex items-center gap-1.5 flex-wrap">
+                  <span className="font-mono text-[15px] text-muted flex items-center gap-1.5 flex-wrap">
                     <span>
                       <span className="text-foreground-secondary">{fsKgm(p.kgm)}</span> kg/m ×{" "}
                       <span className="text-foreground-secondary">{fsLength(p.lengthM ?? 0)}</span> m ×{" "}
@@ -1102,7 +1052,7 @@ export function DeskCalcView({
                   </span>
                 ) : p.issues.length > 0 ? (
                   <span
-                    className="fs-drop font-mono text-[13px] flex items-center gap-2 flex-wrap"
+                    className="fs-drop font-mono text-[15px] flex items-center gap-2 flex-wrap"
                     style={{ color: "var(--amber-text)" }}
                     role="status"
                   >
@@ -1129,7 +1079,7 @@ export function DeskCalcView({
                     )}
                   </span>
                 ) : (
-                  <span className="font-mono text-[13px] text-muted-faint">
+                  <span className="font-mono text-[15px] text-muted-faint">
                     {p.alias
                       ? p.hasSize
                         ? t("hint.addLength")
@@ -1148,8 +1098,7 @@ export function DeskCalcView({
             {/* ACTION STRIP — the two everyday actions, then every action
                 in one palette list (⌘J). */}
             <div
-              className="flex items-center gap-2 flex-wrap px-4 py-2.5"
-              style={{ borderTop: "1px solid var(--border-faint)" }}
+              className="flex items-center gap-1.5 px-4 pt-1 pb-4"
             >
               <SaveControl
                 projectName={currentProjectName}
@@ -1165,17 +1114,13 @@ export function DeskCalcView({
                 disabled={!p.valid}
                 title={t("common.copySummary")}
                 aria-label={t("common.copySummary")}
-                className="fs-pal-control inline-flex items-center gap-[7px] text-[13px] font-medium whitespace-nowrap"
-                style={{
-                  padding: "7px 14px",
-                  border: "1px solid var(--border)",
-                  background: "var(--surface-raised)",
-                  color: p.valid ? "var(--foreground)" : "var(--muted)",
-                  cursor: p.valid ? "pointer" : "default",
-                }}
+                className={DESK_QUIET}
+                style={{ padding: "0 14px" }}
               >
                 <DeskIcon name="copy" stroke="currentColor" />
-                {t("common.copySummary")}
+                {/* With a project open the save button carries its name and
+                    needs the room. */}
+                {!currentProjectName && t("common.copySummary")}
               </button>
 
               <button
@@ -1187,20 +1132,13 @@ export function DeskCalcView({
                 disabled={!p.valid}
                 title={t("desktop.addAnotherItem")}
                 aria-label={t("desktop.addAnotherItem")}
-                className="fs-pal-control inline-flex items-center justify-center font-mono text-[15px] font-bold"
-                style={{
-                  width: 34,
-                  height: 34,
-                  border: "1px dashed var(--border-strong)",
-                  background: "var(--surface-raised)",
-                  color: p.valid ? "var(--foreground-secondary)" : "var(--muted)",
-                  cursor: p.valid ? "pointer" : "default",
-                }}
+                className={DESK_QUIET}
+                style={{ width: 44, padding: 0, fontSize: 20 }}
               >
                 +
               </button>
 
-              <div ref={moreMenuRef} className="relative ml-auto">
+              <div ref={moreMenuRef} className="relative ml-auto flex-shrink-0">
                 <button
                   type="button"
                   onClick={() => setMoreOpen((v) => !v)}
@@ -1209,21 +1147,13 @@ export function DeskCalcView({
                   aria-label={t("common.more")}
                   aria-expanded={moreOpen}
                   aria-keyshortcuts="Meta+J Control+J"
-                  className="fs-pal-control inline-flex items-center gap-2 text-[13px] font-medium"
-                  style={{
-                    height: 34,
-                    padding: "0 10px 0 12px",
-                    border: "1px solid var(--border)",
-                    background: moreOpen ? "var(--surface-inset)" : "var(--surface-raised)",
-                    color: p.valid ? "var(--foreground)" : "var(--muted)",
-                    cursor: p.valid ? "pointer" : "default",
-                  }}
+                  className={DESK_QUIET}
+                  style={{ padding: "0 14px", ...(moreOpen ? { background: "var(--border)" } : null) }}
                 >
                   <span aria-hidden="true">{t("palette.actions")}</span>
                   <kbd
                     aria-hidden="true"
-                    className="fs-pal-pill font-mono text-[10.5px] text-muted"
-                    style={{ padding: "1px 7px", background: "var(--surface-inset)" }}
+                    className="font-mono text-[14px] text-muted"
                   >
                     ⌘J
                   </kbd>
@@ -1232,9 +1162,7 @@ export function DeskCalcView({
                   <div
                     data-palette-actions=""
                     className="fs-pal-card absolute right-0 bottom-full mb-2 flex flex-col p-1.5 z-20 min-w-[260px]"
-                    style={{
-                      boxShadow: "0 18px 40px -16px rgba(16,17,20,0.35), 0 2px 6px rgba(16,17,20,0.08)",
-                    }}
+                    style={{ borderRadius: 22, boxShadow: MENU_SHADOW }}
                     onKeyDown={(e) => {
                       if (e.key !== "ArrowDown" && e.key !== "ArrowUp") return;
                       e.preventDefault();
@@ -1247,8 +1175,7 @@ export function DeskCalcView({
                     }}
                   >
                     <span
-                      className="px-2.5 pt-1.5 pb-1 font-mono text-[10px] uppercase text-muted-faint"
-                      style={{ letterSpacing: 1.2 }}
+                      className="px-2.5 pt-1.5 pb-1 text-[14px] text-muted"
                     >
                       {t("palette.actions")}
                     </span>
@@ -1266,12 +1193,12 @@ export function DeskCalcView({
                         type="button"
                         data-palette-action={a.id}
                         onClick={() => runPaletteAction(a.id)}
-                        className="fs-pal-row fs-pal-control flex items-center gap-2.5 px-2.5 py-2 text-[13px] text-left text-[var(--foreground)] border-0 bg-transparent cursor-pointer"
+                        className="fs-pal-row fs-pal-control flex items-center gap-2.5 px-2.5 py-2 text-[15px] text-left text-[var(--foreground)] border-0 bg-transparent cursor-pointer"
                       >
                         <span
                           aria-hidden="true"
                           className="fs-pal-tile inline-flex items-center justify-center flex-shrink-0 text-muted"
-                          style={{ width: 26, height: 26 }}
+                          style={{ width: 32, height: 32 }}
                         >
                           {a.id === "compare" ? (
                             <DeskIcon name="compare" />
@@ -1285,7 +1212,7 @@ export function DeskCalcView({
                         {a.keys && (
                           <kbd
                             aria-hidden="true"
-                            className="font-mono text-[10.5px] text-muted-faint"
+                            className="font-mono text-[14px] text-muted"
                           >
                             {a.keys}
                           </kbd>
@@ -1304,25 +1231,19 @@ export function DeskCalcView({
             <span className="sr-only">{t("status.waiting")}</span>
           )}
 
-          {/* ADDING-MACHINE SESSION LEDGER — elevated paper sheet with 2px ink
-              header rule and double-ruled accounting total footer. */}
+          {/* THE SESSION: today's lines, and what they come to. */}
           <div
-            className={`fs-pal-card flex flex-col overflow-hidden ${compact ? "flex-shrink-0" : "flex-1 min-h-0"}`}
+            className={`fs-pal-card flex flex-col overflow-hidden ${compact ? "flex-shrink-0" : "min-h-[150px] flex-1"}`}
           >
             <div
-              className="flex items-baseline gap-2.5 px-4 py-2.5 flex-shrink-0"
-              style={{ borderBottom: "1px solid var(--border)" }}
+              className="flex flex-shrink-0 flex-wrap items-baseline gap-x-3.5 gap-y-0.5 px-5 pt-4 pb-1.5"
             >
-              <SectionLabel as="h2">{t("desktop.session")}</SectionLabel>
-              <span className="font-mono text-[10px] text-muted-faint">
-                {t("desktop.sessionSub")}
-              </span>
+              <h2 className="m-0 text-[18px] font-semibold text-foreground">{t("desktop.session")}</h2>
               <button
                 type="button"
                 onClick={() => setShowHistory(true)}
                 aria-haspopup="dialog"
-                className="ml-auto bg-transparent border-0 text-muted text-[10px] font-bold cursor-pointer hover:text-foreground"
-                style={{ letterSpacing: 0.4 }}
+                className="ml-auto cursor-pointer rounded-md border-0 bg-transparent p-0 text-[15px] font-medium text-foreground-secondary hover:text-foreground"
               >
                 {t("desktop.history")}
               </button>
@@ -1330,8 +1251,8 @@ export function DeskCalcView({
                 <button
                   type="button"
                   onClick={onSaveSessionAsProject}
-                  className="bg-transparent border-0 text-[10px] font-bold cursor-pointer"
-                  style={{ letterSpacing: 0.4, color: "var(--accent-text)" }}
+                  className="cursor-pointer rounded-md border-0 bg-transparent p-0 text-[15px] font-medium"
+                  style={{ color: "var(--accent-text)" }}
                 >
                   {t("desktop.saveSessionAsProject")}
                 </button>
@@ -1340,31 +1261,25 @@ export function DeskCalcView({
                 <button
                   type="button"
                   onClick={onClearTape}
-                  className="bg-transparent border-0 text-muted-faint text-[10px] font-bold cursor-pointer hover:text-foreground"
-                  style={{ letterSpacing: 0.4 }}
+                  className="cursor-pointer rounded-md border-0 bg-transparent p-0 text-[15px] font-medium text-muted hover:text-foreground"
                 >
-                  {t("common.clear")}
+                  <span className="fs-calm">{t("common.clear")}</span>
                 </button>
               )}
             </div>
             {tapeRows.length === 0 ? (
               <div
-                className="flex-1 min-h-0 flex items-center font-mono text-[12px] text-muted-faint px-4 py-3"
+                className="min-h-0 flex-1 px-5 pt-1 pb-5 text-[15px] text-muted"
               >
                 {t("desktop.emptyTape")}
               </div>
             ) : (
               <>
-                <div className={compact ? "" : "flex-1 min-h-0 overflow-y-auto"}>
+                <div className={`px-2 ${compact ? "" : "flex-1 min-h-0 overflow-y-auto"}`}>
                   {tapeRows.map(({ q, rp }, i) => (
                     <div
                       key={`${q}-${i}`}
-                      className="fs-rise group flex items-center gap-3 px-4 hover:bg-[var(--surface-raised)] transition-colors"
-                      style={{
-                        paddingTop: 8,
-                        paddingBottom: 8,
-                        borderBottom: "1px solid var(--border-faint)",
-                      }}
+                      className="fs-rise group flex min-h-[58px] items-center gap-2 rounded-2xl px-3 hover:bg-[var(--surface-inset)] transition-colors"
                     >
                       <button
                         type="button"
@@ -1375,25 +1290,19 @@ export function DeskCalcView({
                         }}
                         className="flex-1 min-w-0 flex items-center gap-3 border-0 cursor-pointer text-left bg-transparent p-0"
                       >
-                        <span className="flex flex-shrink-0 text-muted">
-                          {rp.alias && <CommandGlyph fam={rp.alias.fam} alias={rp.alias.alias} size={15} />}
+                        {rp.calc && <SteelTile input={rp.calc.input} size={40} />}
+                        <span className="min-w-0 flex-1">
+                          <span className="block truncate text-[16px] font-semibold text-foreground">
+                            {formatCommandParseName(t, rp)}
+                          </span>
+                          <span className="block truncate font-mono text-[14px] text-muted">
+                            {fsLength(rp.lengthM ?? 0)} m × {rp.realQty}
+                          </span>
                         </span>
-                        <span className="flex-1 min-w-0 font-bold text-[13px] text-foreground truncate">
-                          {formatCommandParseName(t, rp)}
-                        </span>
-                        <span className="font-mono text-[11px] text-muted flex-shrink-0">
-                          {fsLength(rp.lengthM ?? 0)} m × {rp.realQty}
-                        </span>
-                        <span
-                          className="font-mono text-[13px] font-bold text-foreground text-right flex-shrink-0 whitespace-nowrap"
-                          style={{ minWidth: 82 }}
-                        >
+                        <span className="min-w-[82px] flex-shrink-0 text-right font-mono text-[16px] font-semibold whitespace-nowrap text-foreground">
                           {fsWeight(rp.totalKg!)} {fsWeightUnit()}
                         </span>
-                        <span
-                          className="font-mono text-[13px] font-semibold text-muted text-right flex-shrink-0 whitespace-nowrap"
-                          style={{ minWidth: 92 }}
-                        >
+                        <span className="min-w-[88px] flex-shrink-0 text-right font-mono text-[16px] whitespace-nowrap text-foreground-secondary">
                           {sym} {fsMoney(rp.totalAmount!)}
                         </span>
                       </button>
@@ -1404,8 +1313,7 @@ export function DeskCalcView({
                         aria-label={t("desktop.removeFromTapeAria", {
                           name: formatCommandParseName(t, rp) ?? q,
                         })}
-                        className="flex items-center justify-center rounded-none border-0 cursor-pointer flex-shrink-0 text-muted opacity-0 group-hover:opacity-100 focus-visible:opacity-100"
-                        style={{ width: 20, height: 20, background: "var(--surface-inset)" }}
+                        className="flex h-6 w-6 flex-shrink-0 cursor-pointer items-center justify-center rounded-full border-0 bg-[var(--border)] text-muted opacity-0 group-hover:opacity-100 focus-visible:opacity-100"
                       >
                         <CloseIcon />
                       </button>
@@ -1413,30 +1321,23 @@ export function DeskCalcView({
                   ))}
                 </div>
                 <div
-                  className="fs-double-rule flex items-center gap-3 flex-shrink-0 px-4 pb-2.5 pt-3"
-                  style={{ background: "var(--surface-raised)" }}
+                  className="m-2 mt-1 flex flex-shrink-0 items-baseline gap-3 rounded-[18px] px-3 py-3.5"
+                  style={{ background: "var(--surface-inset)" }}
                 >
-                  <span className="font-mono text-xs font-bold text-muted">Σ</span>
-                  <span
-                    className="flex-1 text-[11px] font-bold text-muted"
-                    style={{ letterSpacing: 0.8 }}
-                  >
+                  <span className="min-w-0 flex-1 truncate text-[15px] text-muted">
                     {t("desktop.runningTotal", { count: validTape.length })}
                   </span>
                   <span
-                    className="font-mono text-[14px] font-bold text-right whitespace-nowrap flex-shrink-0"
-                    style={{ minWidth: 82, color: "var(--accent-text)" }}
+                    className="min-w-[82px] flex-shrink-0 text-right font-mono text-[18px] font-semibold whitespace-nowrap"
+                    style={{ color: "var(--accent)" }}
                   >
                     {fsWeight(sumKg)} {fsWeightUnit()}
                   </span>
-                  <span
-                    className="font-mono text-[14px] font-bold text-right whitespace-nowrap flex-shrink-0"
-                    style={{ minWidth: 92, color: "var(--foreground)" }}
-                  >
+                  <span className="min-w-[88px] flex-shrink-0 text-right font-mono text-[17px] font-semibold whitespace-nowrap text-foreground">
                     {sym} {fsMoney(sumAmount)}
                   </span>
-                  {/* spacer mirroring the per-row × button keeps columns aligned */}
-                  <span className="flex-shrink-0" style={{ width: 20 }} />
+                  {/* As wide as a row's × button, so the columns stay aligned. */}
+                  <span className="w-5 flex-shrink-0" />
                 </div>
               </>
             )}
@@ -1449,10 +1350,7 @@ export function DeskCalcView({
               role="dialog"
               aria-label={t("history.title")}
               className="absolute inset-0 z-10 flex flex-col"
-              style={{
-                background: "var(--screen)",
-                padding: compact ? undefined : "20px clamp(14px, 1.6vw, 24px) 0",
-              }}
+              style={{ background: "var(--screen)" }}
               onKeyDown={(e) => {
                 if (e.key === "Escape") {
                   e.stopPropagation();
@@ -1461,16 +1359,14 @@ export function DeskCalcView({
               }}
             >
               <div
-                className="flex items-baseline gap-2.5 mb-2 flex-shrink-0"
-                style={{ borderTop: "1px solid var(--foreground)", paddingTop: 10 }}
+                className="mb-2 flex flex-shrink-0 items-baseline gap-2.5 px-2 pt-1"
               >
-                <SectionLabel as="h2">{t("desktop.history")}</SectionLabel>
+                <h2 className="m-0 text-[18px] font-semibold text-foreground">{t("desktop.history")}</h2>
                 <button
                   type="button"
                   autoFocus
                   onClick={() => setShowHistory(false)}
-                  className="ml-auto bg-transparent border-0 text-muted text-[10px] font-bold cursor-pointer hover:text-foreground"
-                  style={{ letterSpacing: 0.4 }}
+                  className="ml-auto cursor-pointer rounded-md border-0 bg-transparent p-0 text-[15px] font-medium text-foreground-secondary hover:text-foreground"
                 >
                   {t("desktop.backToSession")}
                 </button>
@@ -1499,22 +1395,13 @@ export function DeskCalcView({
           )}
         </div>
 
-        {/* RIGHT column — the breakdown as a ledger sheet. It takes the
-            larger share of the page — the drawing, the ledger with its basis
-            column and the bill of material all want the width — but both
-            columns give way together as the window narrows, rather than the
-            answer column alone being squeezed against a fixed-width sheet. */}
+        {/* RIGHT: the breakdown. It takes the larger share, because the drawing,
+            the ledger with its basis column and the bill of material all want
+            the width, but both columns give way together as the window
+            narrows. */}
         <div
-          className={`flex flex-col ${compact ? "flex-shrink-0 mt-4" : "min-h-0 min-w-0 overflow-y-auto"}`}
-          style={{
-            flex: compact ? "0 0 auto" : SHEET_FLEX,
-            width: compact ? "100%" : undefined,
-            maxWidth: compact ? undefined : SHEET_MAX,
-            padding: compact ? "16px clamp(14px, 3vw, 22px)" : "18px clamp(14px, 1.8vw, 28px)",
-            background: "var(--surface)",
-            borderLeft: compact ? undefined : "1px solid var(--border-faint)",
-            borderTop: compact ? "1px solid var(--border-faint)" : undefined,
-          }}
+          className={`fs-pal-card flex flex-col p-6 ${compact ? "flex-shrink-0" : "min-h-0 min-w-0 overflow-y-auto"}`}
+          style={compact ? undefined : { flex: SHEET_FLEX }}
         >
           <DeskBreakdown
             p={focusParse}
@@ -1547,13 +1434,21 @@ export function DeskCalcView({
 
 /* ───────────────────────── breakdown rail ───────────────────────── */
 
-// The answer column and the sheet share the width 1 : 1.6 from a zero basis,
-// so both shrink in proportion. The answer column keeps a floor for the hero
-// and the tape; the sheet stops growing where its tables stop needing room.
+// The answer column and the breakdown share the width 1 : 1.6 from a zero
+// basis, so both shrink in proportion. The answer column keeps a floor for
+// the figure and the session's rows.
 const ANSWER_FLEX = "1 1 0";
-const ANSWER_MIN = 300;
+const ANSWER_MIN = 320;
 const SHEET_FLEX = "1.6 1 0";
-const SHEET_MAX = 940;
+
+const MENU_SHADOW = "0 18px 40px -16px rgba(16,17,20,0.45), 0 2px 6px rgba(16,17,20,0.12)";
+
+/** A token on its own quiet tile. Only what needs reading twice is tinted: a
+ *  word the parser did not take, and a target it solved for. */
+function tokenClass(tok: string): string {
+  const kind = cmdClassifyToken(tok);
+  return kind === "unknown" || kind === "target" ? KIND_BG[kind] : "bg-[var(--surface-inset)] text-foreground";
+}
 
 const SYNTAX_EXAMPLES: { query: string; descKey: string }[] = [
   { query: "hea120 6m x2 s235", descKey: "desktop.syntaxBeam" },
@@ -1588,28 +1483,27 @@ function DeskBreakdown({
     if (query.trim() === "") {
       return (
         <div className="flex flex-1 flex-col justify-center max-w-[520px] mx-auto w-full py-4">
-          <span className="fs-track-label text-[10px] font-bold uppercase text-muted">
+          <span className="text-[15px] text-muted">
             {t("desktop.syntaxTitle")}
           </span>
           <h2 className="fs-title m-0 mt-1.5 text-[24px] leading-tight text-foreground">
             {t("desktop.syntaxHeadline")}
           </h2>
-          <div className="mt-5 flex flex-col" style={{ borderTop: "1px solid var(--foreground)" }}>
+          <div className="mt-4 flex flex-col gap-1.5">
             {SYNTAX_EXAMPLES.map((row) => (
               <button
                 key={row.query}
                 type="button"
                 onClick={() => onLoadExample(row.query)}
-                className="group flex flex-col items-start gap-0.5 py-3 px-1 text-left bg-transparent border-0 cursor-pointer hover:bg-[var(--background)] transition-colors"
-                style={{ borderBottom: "1px solid var(--border-faint)" }}
+                className="flex cursor-pointer flex-col items-start gap-0.5 rounded-[18px] border-0 bg-[var(--surface-inset)] px-4 py-3 text-left hover:bg-[var(--border)] transition-colors"
               >
                 <span
-                  className="font-mono text-[13px] font-bold group-hover:underline"
+                  className="font-mono text-[16px] font-semibold"
                   style={{ color: "var(--accent-text)" }}
                 >
                   {row.query}
                 </span>
-                <span className="text-[12px] text-muted">{t(row.descKey)}</span>
+                <span className="text-[14px] text-muted">{t(row.descKey)}</span>
               </button>
             ))}
           </div>
@@ -1624,7 +1518,7 @@ function DeskBreakdown({
         <span className="text-muted-faint">
           <CommandGlyph fam="beam" size={26} />
         </span>
-        <span className="font-mono text-[12px] text-muted-faint" style={{ lineHeight: 1.5 }}>
+        <span className="text-[15px] text-muted">
           {t("desktop.breakdownEmpty")}
         </span>
       </div>

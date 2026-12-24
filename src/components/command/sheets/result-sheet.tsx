@@ -70,7 +70,7 @@ export function CommandResultBreakdown({
     return null;
   }
   const secondaryBtn =
-    "flex-1 h-11 rounded-button border border-border bg-[var(--surface)] font-semibold text-sm text-foreground";
+    "flex-1 h-[50px] rounded-2xl border-0 bg-[var(--surface-raised)] font-semibold text-[15px] text-foreground cursor-pointer";
 
   return (
     <>
@@ -113,6 +113,8 @@ export function CommandResultBreakdown({
           />
         </div>
         <RowMenu
+          soft
+          size={50}
           ariaLabel={t("common.more")}
           items={[
             { id: "value", label: t("common.copyValue"), onSelect: onCopyValue },

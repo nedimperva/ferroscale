@@ -33,7 +33,7 @@ export function SaveControl({
   disabled?: boolean;
   onPrimary: () => void;
   onOpenPicker: () => void;
-  /** Phone sizing: 44px targets, label allowed to shrink. */
+  /** Phone sizing: 50px tall and rounded, label allowed to shrink. */
   compact?: boolean;
 }) {
   const t = useTranslations("command");
@@ -44,10 +44,11 @@ export function SaveControl({
       ? t("common.saved")
       : t("save.toLibrary");
 
-  const height = compact ? 44 : 34;
+  const height = compact ? 50 : 44;
 
   return (
-    <div className="flex items-stretch min-w-0" style={{ height }}>
+    <div className={`flex items-stretch min-w-0 ${compact ? "overflow-hidden rounded-2xl" : ""}`}
+      style={{ height }}>
       <button
         type="button"
         onClick={onPrimary}
@@ -55,7 +56,7 @@ export function SaveControl({
         title={label}
         aria-pressed={filing ? undefined : saved}
         className={`inline-flex items-center gap-[7px] min-w-0 font-bold whitespace-nowrap cursor-pointer disabled:cursor-default ${
-          compact ? "flex-1 justify-center text-[13px] px-3" : "text-[13px] px-4"
+          compact ? "flex-1 justify-center text-[15px] px-3" : "rounded-l-[16px] rounded-r-none pr-2.5 pl-3.5 text-[15px]"
         }`}
         style={{
           border: "none",
@@ -66,7 +67,9 @@ export function SaveControl({
             : filing
               ? "var(--action)"
               : saved
-                ? "var(--surface-raised)"
+                ? compact
+                  ? "var(--surface-raised)"
+                  : "var(--surface-inset)"
                 : "var(--action)",
           color: disabled
             ? "var(--muted)"
@@ -102,13 +105,15 @@ export function SaveControl({
         aria-label={t("save.elsewhere")}
         title={t("save.elsewhere")}
         aria-haspopup="dialog"
-        className="inline-flex items-center justify-center flex-shrink-0 cursor-pointer disabled:cursor-default"
+        className={`inline-flex flex-shrink-0 cursor-pointer items-center justify-center rounded-l-none border-0 ${compact ? "" : "rounded-r-[16px]"} disabled:cursor-default`}
         style={{
-          width: compact ? 44 : 30,
+          width: compact ? 44 : 38,
           borderLeft: "1px solid var(--border-faint)",
-          border: "1px solid var(--border)",
-          borderLeftWidth: 0,
-          background: disabled ? "var(--border)" : "var(--surface)",
+          background: disabled
+            ? "var(--border)"
+            : compact
+              ? "var(--surface-raised)"
+              : "var(--surface-inset)",
           color: disabled ? "var(--muted)" : "var(--foreground)",
         }}
       >
