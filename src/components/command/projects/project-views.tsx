@@ -46,7 +46,7 @@ function weightText(s: ProjectSummary): string {
 }
 
 /** Due label and the one colour it earns: red when late, terracotta when close. */
-function dueDisplay(t: CommandT, project: Project) {
+export function dueDisplay(t: CommandT, project: Project) {
   const urgency = getDueDateUrgency(project.dueDate);
   const closed = isClosedProject(project);
   if (closed || urgency.status === "none") {
@@ -70,6 +70,7 @@ export function ProjectMenu({
   actions,
   onOpen,
   moveTo,
+  bare,
 }: {
   project: Project;
   summary: ProjectSummary;
@@ -77,10 +78,15 @@ export function ProjectMenu({
   onOpen: () => void;
   /** Board only: the keyboard route for what dragging does. */
   moveTo?: ProjectStatus[];
+  /** The phone: its larger menu, on a trigger with no fill. */
+  bare?: boolean;
 }) {
   const t = useTranslations("command");
   return (
     <RowMenu
+      soft={bare}
+      bare={bare}
+      size={bare ? 40 : undefined}
       ariaLabel={project.name}
       items={[
         { id: "open", label: t("common.open"), onSelect: onOpen },
@@ -118,7 +124,7 @@ export function MixBar({ project, height, showLabels }: { project: Project; heig
   }
   return (
     <>
-      <div className="flex" style={{ height, gap: 1 }} aria-hidden>
+      <div className="fs-mix flex" style={{ height, gap: 1 }} aria-hidden>
         {mix.map((m, i) => (
           <div key={m.label} style={{ height, width: `${m.pct}%`, background: MIX_COLORS[i] }} />
         ))}

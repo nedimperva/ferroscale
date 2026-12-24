@@ -53,6 +53,13 @@ interface SheetShellProps {
   headerAction?: React.ReactNode;
   /** Pinned action row along the bottom; scrolls nothing, always reachable. */
   footer?: React.ReactNode;
+  /** Full pages only: the way up one level, when Back should not close. */
+  onBack?: () => void;
+  /**
+   * Full pages only: what stands beside the back button in place of the
+   * written title (the library's tabs). The title still names the dialog.
+   */
+  titleSlot?: React.ReactNode;
   /** The body manages its own scrolling and padding (two-pane layouts). */
   bare?: boolean;
 }
@@ -66,6 +73,8 @@ export function SheetShell({
   subtitle,
   headerAction,
   footer,
+  onBack,
+  titleSlot,
   bare,
 }: SheetShellProps) {
   const t = useTranslations("command");
@@ -93,30 +102,34 @@ export function SheetShell({
           role="dialog"
           aria-modal="true"
           aria-labelledby={titleId}
-          className="flex min-h-0 flex-1 flex-col px-5"
+          className="flex min-h-0 flex-1 flex-col"
           style={{
             paddingTop: "max(env(safe-area-inset-top, 0px), 12px)",
-            paddingBottom: "max(env(safe-area-inset-bottom, 0px), 16px)",
+            paddingBottom: "env(safe-area-inset-bottom, 0px)",
           }}
         >
-          <div className="flex items-center gap-2 mb-3 flex-shrink-0">
+          <div className="flex items-center gap-2 px-3 pb-2.5 flex-shrink-0">
             <button
               type="button"
-              onClick={onClose}
+              onClick={onBack ?? onClose}
               aria-label={t("common.back")}
-              className="flex h-9 w-9 flex-shrink-0 items-center justify-center rounded-button border border-border-faint bg-[var(--surface-raised)] text-foreground-secondary"
+              className="flex h-12 w-12 flex-shrink-0 cursor-pointer items-center justify-center rounded-full border-0 bg-[var(--surface-raised)] text-foreground"
             >
-              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2.2} strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
                 <path d="M15 18l-6-6 6-6" />
               </svg>
             </button>
-            <h2 id={titleId} className="text-base font-bold text-foreground min-w-0 truncate">
+            <h2
+              id={titleId}
+              className={titleSlot ? "sr-only" : "text-[19px] font-semibold text-foreground min-w-0 truncate"}
+            >
               {title}
             </h2>
-            <div className="ml-auto flex items-center gap-2.5">{headerAction}</div>
+            {titleSlot && <div className="min-w-0 flex-1">{titleSlot}</div>}
+            {headerAction && <div className="ml-auto flex items-center gap-2.5">{headerAction}</div>}
           </div>
-          <div className="min-h-0 flex-1 overflow-y-auto -mx-1 px-1">{children}</div>
-          {footer && <div className="flex-shrink-0 pt-3">{footer}</div>}
+          <div className="min-h-0 flex-1 overflow-y-auto px-3">{children}</div>
+          {footer && <div className="flex-shrink-0 px-3 py-3">{footer}</div>}
         </div>
       </div>
     );
@@ -143,18 +156,18 @@ export function SheetShell({
         role="dialog"
         aria-modal="true"
         aria-labelledby={titleId}
-        className="relative w-full flex flex-col bg-[var(--surface)] border border-border-faint rounded-none sm:rounded-2xl overflow-hidden"
+        className="fs-sheet-panel relative w-full flex flex-col bg-[var(--surface)] border border-border-faint rounded-none sm:rounded-2xl overflow-hidden"
         style={{ maxWidth: width, maxHeight: SIZE_HEIGHT[resolved], margin: "0 auto" }}
       >
         {/* The grab handle belongs to the phone, where the sheet slides up. */}
         <div className="flex flex-col items-center pt-2 sm:hidden flex-shrink-0">
-          <span className="w-9 h-1 rounded-none bg-border" />
+          <span className="w-9 h-1 rounded-full bg-border-strong" />
         </div>
 
-        <div className="flex items-start gap-3 px-5 pt-3 pb-3 sm:pt-4 border-b border-border-faint bg-[var(--surface-raised)] flex-shrink-0">
+        <div className="fs-sheet-head flex items-start gap-3 px-5 pt-3 pb-3 sm:pt-4 border-b border-border-faint bg-[var(--surface-raised)] flex-shrink-0">
           {icon && <div className="flex-shrink-0 mt-0.5">{icon}</div>}
           <div className="flex-1 min-w-0">
-            <h2 id={titleId} className="text-[15px] font-extrabold text-foreground truncate">
+            <h2 id={titleId} className="fs-sheet-title text-[15px] font-extrabold text-foreground truncate">
               {title}
             </h2>
             {subtitle}

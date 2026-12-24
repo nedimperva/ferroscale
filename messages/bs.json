@@ -863,6 +863,11 @@
         "done": "Završeno"
       },
       "statusAria": "Status projekta {name}",
+      "selectAria": "Označi {name}",
+      "split": {
+        "labour": "Rad",
+        "paint": "Boja, dodatno"
+      },
       "backToProjects": "Projekti",
       "addItem": "Dodaj stavku",
       "stats": {
@@ -1251,6 +1256,8 @@
       "jobsCount": "{count, plural, one {# posao} few {# posla} other {# poslova}}",
       "openCount": "{count} otvoreno",
       "overdueCount": "{count} kasni",
+      "openLabel": "otvoreno",
+      "lifetimeAmount": "ukupno {amount}",
       "noOpen": "nema otvorenih poslova",
       "noMatch": "Nijedan kupac ne odgovara.",
       "emptyTitle": "Još nema kupaca",
@@ -1300,7 +1307,7 @@
       "toastArchived": "Kupac arhiviran",
       "toastRestored": "Kupac vraćen",
       "toastDeleted": "Kupac obrisan",
-      "switchAria": "Projekti ili kupci",
+      "switchAria": "Traka, sačuvano, projekti ili kupci",
       "preset": "Novi poslovi se računaju po",
       "presetShop": "Zadano u radnji ({name})"
     },

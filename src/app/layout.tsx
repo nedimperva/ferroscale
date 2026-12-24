@@ -1,5 +1,5 @@
 import type { Metadata, Viewport } from "next";
-import { Geist, Instrument_Serif, JetBrains_Mono } from "next/font/google";
+import { Barlow } from "next/font/google";
 import { getLocale, getTranslations } from "next-intl/server";
 import "./globals.css";
 
@@ -9,22 +9,12 @@ import "./globals.css";
 // stayed correct.
 const siteUrl = process.env.NEXT_PUBLIC_SITE_URL ?? "https://ferroscale.nedimp.com";
 
-const geist = Geist({
-  variable: "--font-geist",
-  subsets: ["latin", "latin-ext"],
-});
-
-const jetbrainsMono = JetBrains_Mono({
-  variable: "--font-jetbrains-mono",
+// One family for everything: titles, labels and figures. Barlow is narrow, so
+// a long size or price fits a phone row, and it carries tabular figures, which
+// every number asks for in globals.css. latin-ext has the Bosnian letters.
+const barlow = Barlow({
+  variable: "--font-barlow",
   weight: ["400", "500", "600", "700"],
-  subsets: ["latin", "latin-ext"],
-});
-
-// Headings only — view titles, profile and project names. Never a number and
-// never body copy; see .fs-title in globals.css.
-const instrumentSerif = Instrument_Serif({
-  variable: "--font-instrument-serif",
-  weight: "400",
   subsets: ["latin", "latin-ext"],
 });
 
@@ -174,7 +164,7 @@ export default async function RootLayout({
         />
       </head>
       <body
-        className={`${geist.variable} ${jetbrainsMono.variable} ${instrumentSerif.variable} antialiased min-h-dvh bg-surface md:bg-background text-foreground`}
+        className={`${barlow.variable} antialiased min-h-dvh bg-surface md:bg-background text-foreground`}
         suppressHydrationWarning
       >
         {children}

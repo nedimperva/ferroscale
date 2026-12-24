@@ -10,6 +10,8 @@ import { DeskIcon } from "../desktop/desk-atoms";
 import { SearchField } from "../search-field";
 import { EmptyState } from "../empty-state";
 import { CustomerFilterChips, CustomerRows } from "./customer-list";
+import { PhoneCustomerCards } from "./customer-phone";
+import { SOFT_PRIMARY } from "../phone/soft";
 import { CustomerDetail } from "./customer-detail";
 import type { CustomerActions } from "./customer-actions";
 
@@ -68,8 +70,16 @@ export function CustomersView({
     <button
       type="button"
       onClick={addCustomer}
-      className="inline-flex items-center gap-1.5 text-[12px] cursor-pointer whitespace-nowrap flex-shrink-0"
-      style={{ height: 28, padding: "0 12px", border: 0, background: "var(--action)", color: "var(--action-contrast)" }}
+      className={
+        compact
+          ? SOFT_PRIMARY
+          : "inline-flex items-center gap-1.5 text-[12px] cursor-pointer whitespace-nowrap flex-shrink-0"
+      }
+      style={
+        compact
+          ? undefined
+          : { height: 28, padding: "0 12px", border: 0, background: "var(--action)", color: "var(--action-contrast)" }
+      }
     >
       <DeskIcon name="plus" stroke="var(--action-contrast)" />
       {t("customers.newCustomer")}
@@ -98,6 +108,13 @@ export function CustomersView({
   const rows =
     visible.length === 0 ? (
       emptyList
+    ) : compact ? (
+      <PhoneCustomerCards
+        customers={visible}
+        projects={projects}
+        marginPercent={marginPercent}
+        onSelect={onSelect}
+      />
     ) : (
       <CustomerRows
         customers={visible}
@@ -108,7 +125,7 @@ export function CustomersView({
       />
     );
 
-  const detail = (customer: Customer, onBack?: () => void) => (
+  const detail = (customer: Customer) => (
     <CustomerDetail
       key={customer.id}
       customer={customer}
@@ -116,21 +133,23 @@ export function CustomersView({
       marginPercent={marginPercent}
       actions={actions}
       onOpenProject={onOpenProject}
-      onBack={onBack}
       compact={compact}
     />
   );
 
   if (compact) {
-    if (selected) return detail(selected, () => onSelect(null));
+    // The way back is the page's own Back button, in the sheet's header.
+    if (selected) return detail(selected);
     return (
-      <div className="flex flex-col gap-2.5">
+      <div className="flex flex-col gap-2.5 pb-4">
         <div className="flex items-center gap-2">
           <div className="flex-1 min-w-0">{searchField}</div>
           {newButton}
         </div>
-        <CustomerFilterChips archived={archivedFilter} onChange={setArchivedFilter} />
-        <div style={{ borderTop: "1px solid var(--border-faint)" }}>{rows}</div>
+        {customers.length > 0 && (
+          <CustomerFilterChips compact archived={archivedFilter} onChange={setArchivedFilter} />
+        )}
+        {rows}
       </div>
     );
   }

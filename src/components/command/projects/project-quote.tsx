@@ -400,7 +400,7 @@ export function ProjectQuote({
         </span>
       )}
 
-      <div className="mt-4" style={{ borderTop: "1px solid var(--foreground)" }}>
+      <div className="fs-quote-lines mt-4" style={{ borderTop: "1px solid var(--foreground)" }}>
         <Line label={t("pricing.material")} value={fsMoney(price.materialCost)} />
 
         <Line
@@ -499,7 +499,7 @@ export function ProjectQuote({
         </div>
 
         <div
-          className="flex items-baseline justify-between gap-3 py-3"
+          className="fs-ledger-total flex items-baseline justify-between gap-3 py-3"
           style={{ borderBottom: "3px double var(--foreground)" }}
         >
           <span className="text-[13px] font-semibold">{t("quote.total")}</span>

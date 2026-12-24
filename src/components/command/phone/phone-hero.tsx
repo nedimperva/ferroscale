@@ -1,7 +1,7 @@
 "use client";
 
 import type React from "react";
-import { useRef } from "react";
+import { useMemo, useRef } from "react";
 import { useTranslations } from "next-intl";
 import {
   fsKgm,
@@ -28,9 +28,11 @@ import {
 import type { MassBand } from "../mass-band";
 import type { TargetNote } from "../target-note";
 import { CommandGlyph } from "../command-glyph";
+import { SteelBars } from "../steel-bar";
+import { Chev } from "./phone-atoms";
 
-// JetBrains Mono at medium 500 carries authoritative instrument weight at
-// display scale without looking heavy or reflowing during count-up.
+// Medium carries the figure at display scale without looking heavy, and
+// tabular figures keep it from reflowing while it counts up.
 const HERO_FONT_WEIGHT = 500;
 const LONG_PRESS_MS = 500;
 
@@ -218,12 +220,11 @@ export function PhoneHero({
                 applyIssueSuggestion(query, p.issues[0].token, p.issues[0].suggestion!),
               )
             }
-            className="rounded-none font-bold cursor-pointer"
+            className="fs-pal-pill font-semibold cursor-pointer border-0"
             style={{
-              padding: "2px 9px",
+              padding: "6px 12px",
               background: "var(--accent-surface)",
               color: "var(--accent-text)",
-              border: "1px solid var(--accent-border)",
             }}
           >
             {t("issues.didYouMean", { suggestion: p.issues[0].suggestion })}
@@ -246,14 +247,27 @@ export function PhoneHero({
       ? `${fsKgm(p.kgm)} kg/m × ${fsLength(p.lengthM ?? 0)} m × ${p.realQty}`
       : null;
 
+  // What the line is made of, drawn beside the figure. A joined line shows its
+  // first three sections.
+  const steel = useMemo(
+    () => line.items.flatMap((item) => (item.parse.calc ? [item.parse.calc.input] : [])),
+    [line.items],
+  );
+
   // The figure takes the width it has: a long number steps down a size
   // instead of running under the drawing.
   const digits = heroVal.length + (!isW ? 1 : 0);
-  const figureSize = (base: number) =>
-    digits <= 6 ? base : digits <= 8 ? Math.round(base * 0.8) : Math.round(base * 0.64);
+  const figureSize = (large: boolean) =>
+    large
+      ? Math.max(32, Math.min(64, Math.floor(168 / (0.54 * digits + 0.26))))
+      : digits <= 6
+        ? 28
+        : digits <= 8
+          ? 23
+          : 19;
 
   const figure = (size: "lg" | "sm") => {
-    const px = figureSize(size === "lg" ? 58 : 30);
+    const px = figureSize(size === "lg");
     return (
       <span className="flex items-baseline gap-1.5 min-w-0 whitespace-nowrap">
         {!isW && totalAmount != null && (
@@ -281,8 +295,8 @@ export function PhoneHero({
         </span>
         {isW && totalKg != null && (
           <span
-            className="font-mono font-bold"
-            style={{ color: "var(--muted)", fontSize: size === "lg" ? 18 : 13 }}
+            className="font-mono font-medium"
+            style={{ color: "var(--muted)", fontSize: size === "lg" ? 20 : 14 }}
           >
             {fsWeightUnit()}
           </span>
@@ -299,19 +313,13 @@ export function PhoneHero({
       aria-label={t("preview.swapMetric", {
         metric: (isW ? t("settings.price") : t("settings.weight")).toLowerCase(),
       })}
-      className="inline-flex items-baseline gap-1.5 p-0 m-0 bg-transparent border-0 cursor-pointer flex-shrink-0 min-h-[32px]"
+      className="fs-pal-control flex-1 min-w-0 inline-flex items-center justify-between gap-2 h-12 px-4 border-0 cursor-pointer active:opacity-85 transition-opacity"
+      style={{ background: "var(--surface-inset)", color: "var(--foreground)" }}
     >
-      <span
-        className="font-mono text-[15px] font-bold whitespace-nowrap"
-        style={{
-          color: "var(--foreground-secondary)",
-          borderBottom: "1px dashed var(--border-strong)",
-          paddingBottom: 1,
-        }}
-      >
+      <span className="font-mono text-[16px] font-medium whitespace-nowrap truncate">
         {secondaryText}
       </span>
-      <span className="font-mono text-[12px] text-muted" aria-hidden="true">
+      <span className="text-[16px] text-muted" aria-hidden="true">
         ⇄
       </span>
     </button>
@@ -339,9 +347,9 @@ export function PhoneHero({
         data-valid={p.valid ? "true" : "false"}
         className="fs-pal-card mx-3 px-3 py-2.5 flex items-center gap-3 flex-shrink-0"
       >
-        {glyphTile(34)}
+        {glyphTile(38)}
         <div className="flex-1 min-w-0">
-          <div className="text-[14px] font-semibold text-foreground truncate">
+          <div className="text-[15px] font-semibold text-foreground truncate">
             {profileTitle ?? t("status.waiting")}
           </div>
           <div className="mt-0.5 font-mono text-[11px] truncate">
@@ -369,17 +377,16 @@ export function PhoneHero({
     <div
       data-phone-hero="full"
       data-valid={p.valid ? "true" : "false"}
-      className="fs-pal-card mx-3 px-4 pt-3 pb-3.5 flex-shrink-0"
+      className="fs-pal-card mx-3 pl-5 pr-4 pt-4 pb-4 flex-shrink-0"
     >
       <div className="flex items-center gap-3">
-        {glyphTile(36)}
         <span className="flex-1 min-w-0">
-          <span className="block text-[15px] font-semibold text-foreground truncate">
+          <span className="block text-[19px] leading-6 font-semibold text-foreground truncate">
             {profileTitle ?? t("status.waiting")}
           </span>
-          {spec && <span className="block text-[12px] text-muted truncate">{spec}</span>}
+          {spec && <span className="block text-[14px] leading-5 text-muted truncate">{spec}</span>}
         </span>
-        <span className="flex-shrink-0 -mr-2 flex items-center gap-1">
+        <span className="flex-shrink-0 -mr-1 flex items-center gap-1">
           <PhoneSaveButton
             projectName={projectName}
             saved={saved}
@@ -392,49 +399,61 @@ export function PhoneHero({
 
       {p.valid ? (
         <>
-          <button
-            type="button"
-            {...pressHandlers}
-            onClick={() => {
-              if (consumeLongPress()) return;
-              onOpenResult();
-            }}
-            aria-haspopup="dialog"
-            aria-label={`${t("aria.openBreakdown")}. ${t("aria.holdToCopy")}`}
-            className="mt-3 block max-w-full text-left p-0 m-0 bg-transparent border-0 select-none cursor-pointer"
-            style={{ WebkitTouchCallout: "none" }}
-          >
-            {figure("lg")}
-          </button>
-          {/* The formula gets its own line and wraps: squeezed beside the
-              swap and Breakdown it was cut off mid-number on a phone. Ink,
-              not blueprint blue — that colour is for the drawing's
-              dimensions. */}
-          <div
-            className="mt-2 font-mono text-[12px] text-foreground-secondary"
-            style={{ lineHeight: 1.45, overflowWrap: "anywhere" }}
-          >
-            {formula ?? null}
-            {band ? <span className="text-muted"> · {band.percentLabel}</span> : null}
-            {/* The rate only matters when the answer is a price. */}
-            {!isW && (
-              <span className="text-muted">
-                {` · @ ${fsMoney(p.pricing.unitPrice)}/${p.pricing.priceUnit}${
-                  !rateIsUserSupplied ? ` ${t("result.defaultRate")}` : ""
-                }`}
-              </span>
-            )}
+          {/* The figure and its working on the left, the steel it weighs on
+              the right. The formula wraps: cut off mid-number it says nothing. */}
+          <div className="mt-3 flex items-end justify-between gap-3">
+            <div className="min-w-0 flex-1">
+              <button
+                type="button"
+                {...pressHandlers}
+                onClick={() => {
+                  if (consumeLongPress()) return;
+                  onOpenResult();
+                }}
+                aria-haspopup="dialog"
+                aria-label={`${t("aria.openBreakdown")}. ${t("aria.holdToCopy")}`}
+                className="block max-w-full text-left p-0 m-0 bg-transparent border-0 select-none cursor-pointer"
+                style={{ WebkitTouchCallout: "none" }}
+              >
+                {figure("lg")}
+              </button>
+              <div
+                className="mt-2.5 font-mono text-[14px] text-foreground-secondary"
+                style={{ lineHeight: 1.4, overflowWrap: "anywhere" }}
+              >
+                {formula ?? null}
+                {band ? <span className="text-muted"> · {band.percentLabel}</span> : null}
+                {/* The rate only matters when the answer is a price. */}
+                {!isW && (
+                  <span className="text-muted">
+                    {` · @ ${fsMoney(p.pricing.unitPrice)}/${p.pricing.priceUnit}${
+                      !rateIsUserSupplied ? ` ${t("result.defaultRate")}` : ""
+                    }`}
+                  </span>
+                )}
+              </div>
+            </div>
+            <SteelBars
+              inputs={steel}
+              width={116}
+              height={100}
+              className="max-[359px]:hidden"
+            />
           </div>
-          <div className="mt-1 flex items-center gap-3 min-w-0">
+          <div className="mt-4 -ml-1 flex items-center gap-2 min-w-0">
             {swap}
             <button
               type="button"
               data-phone-breakdown=""
               onClick={onOpenResult}
               aria-haspopup="dialog"
-              className="fs-pal-control ml-auto flex-shrink-0 min-h-[32px] px-2 -mr-2 bg-transparent border-0 cursor-pointer text-[12px] font-medium text-muted hover:text-foreground"
+              className="fs-pal-control flex-1 min-w-0 inline-flex items-center justify-between gap-2 h-12 px-4 border-0 cursor-pointer text-[15px] font-medium text-foreground active:opacity-85 transition-opacity"
+              style={{ background: "var(--surface-inset)" }}
             >
-              {t("palette.breakdown")} →
+              <span className="truncate">{t("palette.breakdown")}</span>
+              <span className="flex-shrink-0 text-muted" aria-hidden="true">
+                <Chev />
+              </span>
             </button>
           </div>
           {hasBadges && (
@@ -487,8 +506,11 @@ function PhoneSaveButton({
       disabled={disabled}
       title={label}
       aria-pressed={filing ? undefined : saved}
-      className="inline-flex items-center gap-1.5 h-10 px-2.5 max-w-[150px] font-semibold text-[13px] whitespace-nowrap cursor-pointer disabled:cursor-default disabled:opacity-40 bg-transparent border-0 active:bg-[var(--surface-inset)]"
-      style={{ color: saved ? "var(--accent)" : "var(--foreground-secondary)" }}
+      className="fs-pal-control inline-flex items-center gap-1.5 h-10 px-3.5 max-w-[160px] font-semibold text-[14px] whitespace-nowrap cursor-pointer disabled:cursor-default disabled:opacity-40 border-0 active:opacity-85 transition-opacity"
+      style={{
+        background: "var(--surface-inset)",
+        color: saved ? "var(--accent-text)" : "var(--foreground)",
+      }}
     >
       <svg
         className="flex-shrink-0"

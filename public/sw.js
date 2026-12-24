@@ -1,4 +1,4 @@
-const CACHE_NAME = "ferroscale-v3.38.1-ds2026.09.5";
+const CACHE_NAME = "ferroscale-v3.39.0-ds2026.09.5";
 const OFFLINE_FALLBACK_URL = "/offline.html";
 // Not "/": it is a locale redirect, and a cached redirect cannot answer a
 // navigation (Safari rejects it outright).

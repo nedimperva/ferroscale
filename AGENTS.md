@@ -62,18 +62,28 @@ pages that render their own content.
 
 ### Design language
 
-Direction 1a — "a precision instrument, not a dashboard". Warm paper, hairline
-rules instead of cards and shadows, square corners, mono tabular figures for
-every number, a serif for headings only, and terracotta as the single signal
-colour marking one thing per screen: the figure that is the answer.
+One family, Barlow, for words, titles and figures, with tabular figures for
+every number (`font-mono` no longer changes the face; it marks "this is a
+number"), and terracotta as the single signal colour marking one thing per
+screen: the figure that is the answer.
+
+The two shells differ in how much they are made of. The desk is a workspace:
+hairline rules, square corners, dense tables. The phone is layers: soft cards
+on a flat ground, sentence-case labels, nothing under 13px, no ruled boxes, and
+the steel itself drawn as cut bars (`steel-bar.tsx`) wherever a job, a part or
+an answer is named. A screen that renders on both takes `compact` for the
+phone; its phone pieces are in `phone/soft.tsx`, `projects/project-phone.tsx`,
+`customers/customer-phone.tsx` and `parts/part-tile.tsx`.
 
 Nearly all of it lives in `src/app/globals.css`, which is the place to change
-it: the palette (light + `.dark`), the zeroed radius scale (every `rounded-*`
-utility resolves through it), the nulled shadow vars, `.fs-title` for the
-serif, and `--action`/`--action-contrast` for the ink primary button — kept
-separate from `--accent` so buttons never compete with the result. The blue
-and purple token families still exist so call sites did not have to churn, but
-both now resolve to ink.
+it: the palettes (light + `.dark`, and `.fs-palette` for the calculator), the
+zeroed radius scale (every `rounded-*` utility resolves through it on the
+desk), `.fs-title` for titles, `--action`/`--action-contrast` for the ink
+primary button — kept separate from `--accent` so buttons never compete with
+the result — and the `.fs-phone` block, which softens every sheet the phone
+opens: its rules are unlayered so they win over the utilities they replace.
+The blue and purple token families still exist so call sites did not have to
+churn, but both now resolve to ink.
 
 Desktop chrome is two pieces, both in `desktop/desk-rail.tsx`: `DeskRail` (the
 56px icon rail that replaced the top tabs) and `DeskViewHeader` (the 42px bar

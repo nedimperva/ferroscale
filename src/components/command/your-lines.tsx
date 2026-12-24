@@ -108,7 +108,7 @@ export function YourLines({
 
   const heading = (label: string, sub: string) => (
     <div
-      className="flex items-baseline justify-between gap-3"
+      className="fs-day-head flex items-baseline justify-between gap-3"
       style={{ paddingBottom: 6, borderBottom: "1px solid var(--foreground)" }}
     >
       <h3 className="fs-track-label text-[10px] font-bold uppercase text-muted m-0">{label}</h3>
@@ -129,7 +129,7 @@ export function YourLines({
               key={query}
               type="button"
               onClick={() => onLoad(query)}
-              className="flex flex-col gap-1 text-left cursor-pointer min-w-0"
+              className="fs-often flex flex-col gap-1 text-left cursor-pointer min-w-0"
               style={{
                 minHeight: compact ? 52 : 64,
                 padding: "10px 12px",
@@ -217,7 +217,7 @@ export function YourLines({
       <button
         type="button"
         onClick={() => setShowAll(true)}
-        className="self-start bg-transparent border-0 p-0 text-[13px] font-semibold cursor-pointer"
+        className="self-start bg-transparent border-0 px-2 py-0 text-[15px] font-semibold cursor-pointer"
         style={{ minHeight: 44, color: "var(--accent-text)" }}
       >
         {t("history.everything")}

@@ -2,6 +2,7 @@
 
 import { useTranslations } from "next-intl";
 import { SAVED_SORTS, type SavedSort } from "@/lib/saved/query";
+import { SearchField } from "../search-field";
 
 export type SavedDensity = "grid" | "table";
 
@@ -60,8 +61,21 @@ export function SavedToolbar({
   compact?: boolean;
 }) {
   const t = useTranslations("command");
+  if (compact) {
+    // The phone keeps the search on top and everything that narrows the list
+    // in one row of pills, which the caller builds (filters, sort, tags).
+    return (
+      <SearchField
+        compact
+        value={state.search}
+        onChange={(search) => onChange({ search })}
+        placeholder={t("saved.searchPlaceholder")}
+        ariaLabel={t("saved.searchPlaceholder")}
+      />
+    );
+  }
   const controlStyle: React.CSSProperties = {
-    height: compact ? 32 : 30,
+    height: 30,
     border: "1px solid var(--border)",
     background: "var(--surface)",
     color: "var(--foreground)",

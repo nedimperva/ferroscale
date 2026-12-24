@@ -205,7 +205,7 @@ export function DeskRail({
 }
 
 /**
- * The 42px bar at the top of every non-calculator view: serif name, mono
+ * The 42px bar at the top of every non-calculator view: its name, a
  * standfirst, actions pushed right.
  */
 export function DeskViewHeader({

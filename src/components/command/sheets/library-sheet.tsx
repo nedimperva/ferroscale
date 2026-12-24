@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useState, useSyncExternalStore } from "react";
+import { useMemo, useState, useSyncExternalStore } from "react";
 import { createPortal } from "react-dom";
 import { useTranslations } from "next-intl";
 import type { CommandParserSettings } from "@ferroscale/metal-core";
@@ -11,6 +11,7 @@ import type { SavedEntry } from "@/hooks/useSaved";
 import type { Project } from "@/hooks/useProjects";
 import { YourLines } from "../your-lines";
 import { SessionToday } from "../session-today";
+import { SOFT_QUIET } from "../phone/soft";
 import { SheetShell } from "./sheet-shell";
 import { PartsView } from "../parts/parts-view";
 import { ProjectList } from "../projects/project-list";
@@ -23,10 +24,9 @@ import type { CustomerActions } from "../customers/customer-actions";
 import { marginPercentStore } from "@/lib/settings-stores";
 
 /* ──────────────────────────────────────────────────────────────
- *  Library sheet: Today · Parts · Projects
+ *  Library sheet: Tape · Saved · Projects · Customers
  * ────────────────────────────────────────────────────────────── */
 
-/** "customers" is the Projects tab opened on its Customers side. */
 type LibraryTab = "session" | "saved" | "projects" | "customers";
 
 interface CommandLibrarySheetProps {
@@ -49,7 +49,6 @@ interface CommandLibrarySheetProps {
   onRemovePartSaved: (entry: SavedEntry, partId: string) => void;
   onAddSavedToProject: (entry: SavedEntry) => void;
   projectActions: ProjectActions;
-  /** The session tape, newest first — the phone's only view of it. */
   /** Every logged line, newest first. */
   history: string[];
   /** When each line in `history` was logged (epoch ms). */
@@ -67,36 +66,18 @@ interface CommandLibrarySheetProps {
   initialTab?: LibraryTab | null;
 }
 
-export function CommandLibrarySheet(props: CommandLibrarySheetProps) {
-  const t = useTranslations("command");
-  // The title names the tab that is open; it said "Parts" over the tape,
-  // Compare and Projects alike.
-  const [tab, setTab] = useState<LibraryTab | null>(props.initialTab ?? null);
-  const title =
-    tab === "session"
-      ? t("history.title")
-      : tab === "projects" || tab === "customers"
-          ? t("nav.projects")
-          : t("sheets.library");
-  return (
-    <SheetShell size="full" title={title} onClose={props.onClose}>
-      <CommandLibraryWorkspace {...props} onTabChange={setTab} />
-    </SheetShell>
-  );
-}
-
-type CommandLibraryWorkspaceProps = Omit<CommandLibrarySheetProps, "onClose"> & {
-  onTabChange?: (tab: LibraryTab) => void;
-};
-
-/** The tabbed Library body — used inside the mobile/medium sheet AND as the
- *  always-visible right pane on wide-desktop. */
-export function CommandLibraryWorkspace({
+/**
+ * Everything the phone keeps, one page with four tabs beside its Back button.
+ * Inside a project or a customer the tabs step aside: Back, and the name of
+ * the list next to it, go up to the list instead of closing the page.
+ */
+export function CommandLibrarySheet({
   settings,
   defaultUnit,
   mode,
   saved,
   projects,
+  onClose,
   onLoadSaved,
   onRemoveSaved,
   onAddCompareSaved,
@@ -118,8 +99,7 @@ export function CommandLibraryWorkspace({
   onClearSession,
   onSaveSessionAsProject,
   initialTab,
-  onTabChange,
-}: CommandLibraryWorkspaceProps) {
+}: CommandLibrarySheetProps) {
   const t = useTranslations("command");
   const marginPercent = useSyncExternalStore(
     marginPercentStore.subscribe,
@@ -127,49 +107,122 @@ export function CommandLibraryWorkspace({
     marginPercentStore.getServerSnapshot,
   );
   // Asked for a tab (palette navigation), else the first non-empty section.
-  const openOn: LibraryTab =
-    initialTab ??
-    (saved.length > 0
-      ? "saved"
-      : projects.length > 0
-          ? "projects"
-          : "saved");
-  const [tab, setTab] = useState<LibraryTab>(openOn);
-  useEffect(() => {
-    onTabChange?.(tab);
-  }, [tab, onTabChange]);
+  const [tab, setTab] = useState<LibraryTab>(
+    initialTab ?? (saved.length === 0 && projects.length > 0 ? "projects" : "saved"),
+  );
+  const [openProjectId, setOpenProjectId] = useState<string | null>(null);
+  const [openCustomerId, setOpenCustomerId] = useState<string | null>(null);
   const now = useDayClock();
   const sessionToday = useMemo(
     () => todaysHistory(history, historyTimes, now),
     [history, historyTimes, now],
   );
+  const { printing, printQuote } = useQuotePrinting(projectActions.onPrintQuote);
+
+  const openProject = openProjectId
+    ? (projects.find((project) => project.id === openProjectId) ?? null)
+    : null;
+  const customers = projectActions.customers ?? [];
+  const openCustomer = openCustomerId
+    ? (customers.find((customer) => customer.id === openCustomerId) ?? null)
+    : null;
+
+  const goToProject = (projectId: string) => {
+    setOpenProjectId(projectId);
+    setTab("projects");
+  };
+  const sheetActions: ProjectActions = {
+    ...projectActions,
+    onPrintQuote: printQuote,
+    onDelete: (id) => {
+      projectActions.onDelete(id);
+      setOpenProjectId((current) => (current === id ? null : current));
+    },
+    onOpenCustomer: (customerId) => {
+      setOpenCustomerId(customerId);
+      setTab("customers");
+    },
+  };
+  const baseCustomerActions = projectActions.customerActions;
+  const customerActions: CustomerActions | undefined = baseCustomerActions && {
+    ...baseCustomerActions,
+    onNewProject: (customerId) =>
+      baseCustomerActions.onNewProject(customerId, (project) => goToProject(project.id)),
+  };
+
+  const tabs: { id: LibraryTab; label: string }[] = [
+    { id: "session", label: t("phone.tape") },
+    { id: "saved", label: t("common.saved") },
+    { id: "projects", label: t("nav.projects") },
+    ...(customerActions ? [{ id: "customers" as const, label: t("nav.customers") }] : []),
+  ];
+  // The title names the page for a screen reader; the open tab shows it.
+  const title =
+    tab === "session"
+      ? t("history.title")
+      : tab === "projects"
+        ? t("nav.projects")
+        : tab === "customers"
+          ? t("nav.customers")
+          : t("sheets.library");
+  const up =
+    tab === "projects" && openProject
+      ? { label: t("projects.allProjects"), go: () => setOpenProjectId(null) }
+      : tab === "customers" && openCustomer
+        ? { label: t("customers.back"), go: () => setOpenCustomerId(null) }
+        : null;
 
   return (
-    <>
-      <div className="flex gap-1 mb-3" role="tablist">
-        <LibraryTabPill
-          active={tab === "session"}
-          count={sessionToday.length}
-          onClick={() => setTab("session")}
-          icon={<TabIconSession />}
-          label={t("history.title")}
-        />
-        <LibraryTabPill
-          active={tab === "saved"}
-          count={saved.length}
-          onClick={() => setTab("saved")}
-          icon={<TabIconSaved />}
-          label={t("nav.parts")}
-        />
-        <LibraryTabPill
-          active={tab === "projects" || tab === "customers"}
-          count={projects.length}
-          onClick={() => setTab("projects")}
-          icon={<TabIconProjects />}
-          label={t("nav.projects")}
-        />
-      </div>
-
+    <SheetShell
+      size="full"
+      title={title}
+      onClose={onClose}
+      onBack={up?.go}
+      headerAction={
+        tab === "projects" && openProject ? (
+          <button
+            type="button"
+            onClick={() => printQuote(openProject)}
+            disabled={openProject.calculations.length === 0}
+            title={t("quote.print")}
+            className={SOFT_QUIET}
+            style={{ height: 48, background: "var(--surface-raised)" }}
+          >
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+              <path d="M6 9V3h12v6" />
+              <path d="M6 18H4a2 2 0 01-2-2v-4a2 2 0 012-2h16a2 2 0 012 2v4a2 2 0 01-2 2h-2" />
+              <path d="M6 14h12v7H6z" />
+            </svg>
+            {t("quote.short")}
+          </button>
+        ) : undefined
+      }
+      titleSlot={
+        up ? (
+          <button
+            type="button"
+            onClick={up.go}
+            className="h-12 max-w-full cursor-pointer truncate border-0 bg-transparent px-1 text-[17px] font-medium text-foreground-secondary"
+          >
+            {up.label}
+          </button>
+        ) : (
+          <div className="fs-seg" role="tablist" aria-label={t("customers.switchAria")}>
+            {tabs.map(({ id, label }) => (
+              <button
+                key={id}
+                type="button"
+                role="tab"
+                aria-selected={tab === id}
+                onClick={() => setTab(id)}
+              >
+                <span>{label}</span>
+              </button>
+            ))}
+          </div>
+        )
+      }
+    >
       {tab === "session" && (
         <>
         <SessionToday
@@ -217,302 +270,34 @@ export function CommandLibraryWorkspace({
           }}
         />
       )}
-      {(tab === "projects" || tab === "customers") && (
-        <ProjectsTabContent
-          projects={projects}
-          actions={projectActions}
-          marginPercent={marginPercent}
-          initialSide={tab}
-        />
-      )}
-    </>
-  );
-}
-
-function TabIconSession() {
-  return (
-    <svg
-      width="13"
-      height="13"
-      viewBox="0 0 24 24"
-      fill="none"
-      stroke="currentColor"
-      strokeWidth={2}
-      strokeLinecap="round"
-      strokeLinejoin="round"
-      aria-hidden="true"
-    >
-      <path d="M4 6h16M4 12h16M4 18h10" />
-    </svg>
-  );
-}
-
-function TabIconSaved() {
-  return (
-    <svg
-      width="13"
-      height="13"
-      viewBox="0 0 24 24"
-      fill="none"
-      stroke="currentColor"
-      strokeWidth={2}
-      strokeLinecap="round"
-      strokeLinejoin="round"
-      aria-hidden="true"
-    >
-      <path d="M19 21l-7-5-7 5V5a2 2 0 012-2h10a2 2 0 012 2z" />
-    </svg>
-  );
-}
-
-function TabIconProjects() {
-  return (
-    <svg
-      width="13"
-      height="13"
-      viewBox="0 0 24 24"
-      fill="none"
-      stroke="currentColor"
-      strokeWidth={2}
-      strokeLinecap="round"
-      strokeLinejoin="round"
-      aria-hidden="true"
-    >
-      <path d="M3 7a2 2 0 012-2h4l2 2h8a2 2 0 012 2v8a2 2 0 01-2 2H5a2 2 0 01-2-2z" />
-    </svg>
-  );
-}
-
-function LibraryTabPill({
-  active,
-  count,
-  onClick,
-  icon,
-  label,
-}: {
-  active: boolean;
-  count: number;
-  onClick: () => void;
-  icon: React.ReactNode;
-  /** Shown only while this tab is open; otherwise it is the accessible name. */
-  label: string;
-}) {
-  return (
-    <button
-      type="button"
-      role="tab"
-      aria-selected={active}
-      onClick={onClick}
-      // Only the open tab spends width on its name; the rest are their icon
-      // and their count. Four labelled tabs never fitted 390px, and sizing the
-      // font down to make them fit would break on a longer locale
-      // (bs: "POREĐENJE" > "COMPARE"). This way the row is the same width in
-      // every language.
-      title={label}
-      aria-label={active ? undefined : `${label}${count > 0 ? ` (${count})` : ""}`}
-      className={`h-9 rounded-lg flex items-center justify-center gap-1.5 text-[11px] font-bold uppercase tracking-[0.5px] transition-[flex] ${
-        active
-          ? "flex-1 px-3 bg-[var(--surface)] text-foreground border border-[var(--border-strong)]"
-          : "flex-shrink-0 px-3 bg-[var(--surface-raised)] text-muted border border-border-faint"
-      }`}
-    >
-      <span className="flex items-center justify-center" aria-hidden="true">
-        {icon}
-      </span>
-      {active && <span className="whitespace-nowrap">{label}</span>}
-      {count > 0 && (
-        <span className="opacity-70 font-mono text-[10px]">{count}</span>
-      )}
-    </button>
-  );
-}
-
-/* ─────────────────── Shared row primitive ─────────────────── */
-
-export function LibraryRow({
-  glyph,
-  title,
-  subtitle,
-  onClick,
-  onRemove,
-  trailing,
-  indent,
-}: {
-  glyph: React.ReactNode;
-  title: string;
-  subtitle: React.ReactNode;
-  onClick?: () => void;
-  onRemove?: () => void;
-  trailing?: React.ReactNode;
-  indent?: boolean;
-}) {
-  const t = useTranslations("command");
-  const interactive = !!onClick;
-  return (
-    <div
-      className={`flex items-center gap-3 ${
-        indent ? "pl-6 pr-3" : "px-3"
-      } py-2.5`}
-    >
-      <button
-        type="button"
-        onClick={onClick}
-        disabled={!interactive}
-        className={`flex-1 min-w-0 flex items-center gap-3 text-left bg-transparent border-0 p-0 ${
-          interactive ? "cursor-pointer" : "cursor-default"
-        }`}
-      >
-        <div
-          className={`${
-            indent ? "w-7 h-7" : "w-9 h-9"
-          } rounded-lg bg-[var(--surface-inset)] flex items-center justify-center text-foreground flex-shrink-0`}
-        >
-          {glyph}
-        </div>
-        <div className="flex-1 min-w-0">
-          <div className={`${indent ? "text-[13px]" : "text-[15px]"} font-bold text-foreground truncate`}>
-            {title}
-          </div>
-          <div className="font-mono text-[11px] text-muted mt-0.5 truncate">
-            {subtitle}
-          </div>
-        </div>
-      </button>
-      {trailing}
-      {onRemove && (
-        <button
-          type="button"
-          onClick={onRemove}
-          aria-label={t("common.remove")}
-          className="flex-shrink-0 w-7 h-7 rounded-md flex items-center justify-center text-muted-faint hover:text-foreground hover:bg-[var(--surface)]"
-        >
-          <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2.4} strokeLinecap="round">
-            <path d="M18 6L6 18M6 6l12 12" />
-          </svg>
-        </button>
-      )}
-    </div>
-  );
-}
-
-export function RowsCard({ children }: { children: React.ReactNode }) {
-  return (
-    <div className="rounded-2xl border border-border-faint bg-[var(--surface-raised)] overflow-hidden divide-y divide-border-faint">
-      {children}
-    </div>
-  );
-}
-
-/* ─────────────────── Projects tab ─────────────────── */
-
-/**
- * Projects on the phone: the same list (2c) and the same detail page (2d) the
- * wide workspace shows, drilled into inside the sheet rather than pushed onto
- * a stack — the sheet is one surface and the tabs above it stay put.
- */
-function ProjectsTabContent({
-  projects,
-  actions,
-  marginPercent,
-  initialSide,
-}: {
-  projects: Project[];
-  actions: ProjectActions;
-  marginPercent: number;
-  initialSide: "projects" | "customers";
-}) {
-  const t = useTranslations("command");
-  const [side, setSide] = useState(initialSide);
-  const [openId, setOpenId] = useState<string | null>(null);
-  const [openCustomerId, setOpenCustomerId] = useState<string | null>(null);
-  const { printing, printQuote } = useQuotePrinting(actions.onPrintQuote);
-  const open = openId ? (projects.find((project) => project.id === openId) ?? null) : null;
-
-  const sheetActions: ProjectActions = {
-    ...actions,
-    onPrintQuote: printQuote,
-    onDelete: (id) => {
-      actions.onDelete(id);
-      setOpenId((current) => (current === id ? null : current));
-    },
-    onOpenCustomer: (customerId) => {
-      setOpenCustomerId(customerId);
-      setSide("customers");
-    },
-  };
-
-  const openProject = (projectId: string) => {
-    setOpenId(projectId);
-    setSide("projects");
-  };
-  const baseCustomerActions = actions.customerActions;
-  const customerActions: CustomerActions | undefined = baseCustomerActions && {
-    ...baseCustomerActions,
-    onNewProject: (customerId) =>
-      baseCustomerActions.onNewProject(customerId, (project) => openProject(project.id)),
-  };
-
-  // The switch shows only at the top of each side; inside a project or a
-  // customer the detail's own back link is the way out.
-  const atTop = side === "projects" ? !open : !openCustomerId;
-  const sideSwitch = atTop && customerActions && (
-    <div className="flex mb-3" role="group" aria-label={t("customers.switchAria")}>
-      {(["projects", "customers"] as const).map((value) => (
-        <button
-          key={value}
-          type="button"
-          aria-pressed={side === value}
-          onClick={() => setSide(value)}
-          className="flex-1 text-[12px] font-semibold cursor-pointer"
-          style={{
-            height: 30,
-            border: `1px solid ${side === value ? "var(--foreground)" : "var(--border)"}`,
-            background: side === value ? "var(--foreground)" : "transparent",
-            color: side === value ? "var(--background)" : "var(--foreground)",
-          }}
-        >
-          {value === "projects" ? t("nav.projects") : t("nav.customers")}
-        </button>
-      ))}
-    </div>
-  );
-
-  if (side === "customers" && customerActions) {
-    return (
-      <>
-        {sideSwitch}
+      {tab === "projects" &&
+        (openProject ? (
+          <ProjectDetail
+            compact
+            project={openProject}
+            actions={sheetActions}
+            marginPercent={marginPercent}
+            onBack={() => setOpenProjectId(null)}
+          />
+        ) : (
+          <ProjectList
+            compact
+            projects={projects}
+            marginPercent={marginPercent}
+            actions={sheetActions}
+            onOpenProject={setOpenProjectId}
+          />
+        ))}
+      {tab === "customers" && customerActions && (
         <CustomersView
           compact
-          customers={actions.customers ?? []}
+          customers={customers}
           projects={projects}
           marginPercent={marginPercent}
           actions={customerActions}
           selectedId={openCustomerId}
           onSelect={setOpenCustomerId}
-          onOpenProject={openProject}
-        />
-      </>
-    );
-  }
-
-  return (
-    <>
-      {sideSwitch}
-      {open ? (
-        <ProjectDetail
-          compact
-          project={open}
-          actions={sheetActions}
-          marginPercent={marginPercent}
-          onBack={() => setOpenId(null)}
-        />
-      ) : (
-        <ProjectList
-          compact
-          projects={projects}
-          marginPercent={marginPercent}
-          actions={sheetActions}
-          onOpenProject={setOpenId}
+          onOpenProject={goToProject}
         />
       )}
       {printing &&
@@ -522,15 +307,6 @@ function ProjectsTabContent({
           </div>,
           document.body,
         )}
-    </>
+    </SheetShell>
   );
 }
-
-/* ─────────────────── Helpers ─────────────────── */
-
-
-/**
- * The session tape on the phone. The desktop has had a rail for this since
- * 3.10.0; the phone could only add to the session, never look at it — which
- * made the running total on the ribbon a number with nothing behind it.
- */

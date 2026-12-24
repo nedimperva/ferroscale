@@ -81,11 +81,11 @@ test.describe("Customers", () => {
 test.describe("Customers on the phone (390x844)", () => {
   test.use({ viewport: { width: 390, height: 844 } });
 
-  test("/customers opens the Customers side of the library's Projects tab", async ({ page }) => {
+  test("/customers opens the library's Customers tab", async ({ page }) => {
     await seedProjects(page);
     await page.goto("/en/customers");
     await ready(page);
-    await expect(page.getByRole("button", { name: "Customers", pressed: true })).toBeVisible();
+    await expect(page.getByRole("tab", { name: "Customers", selected: true })).toBeVisible();
     await page.getByText("Hadžić d.o.o.").first().click();
     await expect(page.getByText("All customers")).toBeVisible();
   });

@@ -17,6 +17,36 @@ export interface ChangelogEntry {
  */
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: "3.39.0",
+    date: "2026-12-24",
+    changed: [
+      "FerroScale has a new font. Barlow, the lettering of road signs and machine plates, replaces the three it used before, everywhere: words, titles and figures. Digits still line up in columns, and every Bosnian letter is there",
+      "The phone is made of soft cards. The answer card shows the steel you are weighing, drawn as cut bars beside the figure, with the price and Breakdown as two full-size buttons under it; today's tape draws each line's section, and the line you are on waits on its own tray with Add. The command bar works as before",
+      "On the phone, the breakdown keeps its figures and its order, but weight and cost are each a card, with the total on a tray instead of between ruled lines",
+      "Projects on the phone are cards: the job's steel drawn, what it is made of as one bar, its status, a pill when it is due soon or late, its weight and its value. Client, sort and category are pills in one row, and Select picks several jobs at once",
+      "A project's page on the phone opens on one card with the steel, the price, where the money goes (material, labour, paint and extras, markup), and weight, items and markup. The bill of material is one card with each section drawn, and the field for the next item stays at the foot of the screen. Print quote is at the top of the page; inserting an assembly is under ···",
+      "Customers on the phone are cards with what is open against what they have ever ordered. A customer's page has their numbers, jobs, quote defaults and details in a card each; Archive and Delete are under ···",
+      "Saved parts on the phone are drawn tiles, two to a row, pinned ones first. Tap one to load it; edit, add to a project and the rest are on the tile",
+      "Tape, Saved, Projects and Customers are four tabs by name at the top of the phone's library. Inside a project or a customer, Back goes up to the list instead of closing the library",
+    ],
+    fixed: [
+      "On an iPhone, tapping a field in a project, a customer or Settings no longer zooms the page in",
+    ],
+    changed_bs: [
+      "FerroScale ima novi font. Barlow, slova s putokaza i natpisnih pločica na mašinama, zamjenjuje tri dosadašnja, svugdje: u tekstu, naslovima i brojevima. Cifre se i dalje slažu u kolone, a tu su i sva naša slova",
+      "Telefon je sada složen od mekih kartica. Kartica s odgovorom crta čelik koji mjerite, kao odrezane šipke pored broja, a ispod su cijena i Razrada kao dva velika dugmeta; današnja traka crta presjek svake linije, a linija na kojoj ste čeka na svojoj podlozi s dugmetom Dodaj. Komandna traka radi kao i prije",
+      "Na telefonu razrada zadržava iste brojeve i redoslijed, ali su težina i cijena svaka na svojoj kartici, a zbir je na podlozi umjesto između linija",
+      "Projekti su na telefonu kartice: nacrtan čelik, od čega je posao sastavljen u jednoj traci, status, oznaka kad je rok blizu ili je prošao, težina i vrijednost. Klijent, redoslijed i kategorija su u jednom redu, a Označi bira više poslova odjednom",
+      "Stranica projekta na telefonu počinje jednom karticom: čelik, cijena, na šta ide novac (materijal, rad, boja i dodatno, marža) te težina, stavke i marža. Specifikacija je jedna kartica s nacrtanim presjecima, a polje za sljedeću stavku stoji na dnu ekrana. Štampanje ponude je na vrhu stranice, a ubacivanje sklopa pod ···",
+      "Kupci su na telefonu kartice na kojima se vidi koliko je otvoreno od svega što su ikad naručili. Stranica kupca ima brojeve, poslove, postavke ponude i podatke, svako na svojoj kartici; arhiviranje i brisanje su pod ···",
+      "Sačuvani dijelovi su na telefonu nacrtane pločice, dvije u redu, prikačeni prvi. Dodir učitava dio, a uređivanje, dodavanje u projekat i ostalo su na samoj pločici",
+      "Traka, Sačuvano, Projekti i Kupci su četiri imenovana taba na vrhu biblioteke na telefonu. Unutar projekta ili kupca, Nazad vraća na listu umjesto da zatvori biblioteku",
+    ],
+    fixed_bs: [
+      "Na iPhoneu dodir na polje u projektu, kod kupca ili u Postavkama više ne zumira stranicu",
+    ],
+  },
+  {
     version: "3.38.1",
     date: "2026-12-24",
     changed: [

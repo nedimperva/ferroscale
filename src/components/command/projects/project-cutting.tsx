@@ -52,7 +52,7 @@ function StatTile({
 }) {
   return (
     <div
-      className="rounded-none min-w-0"
+      className="fs-soft-panel rounded-none min-w-0"
       style={{
         padding: "10px 14px",
         border: "1px solid var(--border-faint)",
@@ -99,7 +99,7 @@ function BarSvgDiagram({
 
   return (
     <div
-      className="rounded-none p-3.5 space-y-2.5"
+      className="fs-soft-panel rounded-none p-3.5 space-y-2.5"
       style={{
         border: "1px solid var(--border-faint)",
         background: "var(--surface)",
@@ -311,7 +311,7 @@ function PlateSvgDiagram({
 
   return (
     <div
-      className="rounded-none p-3.5 space-y-2.5"
+      className="fs-soft-panel rounded-none p-3.5 space-y-2.5"
       style={{
         border: "1px solid var(--border-faint)",
         background: "var(--surface)",

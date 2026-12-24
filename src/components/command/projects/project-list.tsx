@@ -2,7 +2,7 @@
 
 import { useEffect, useMemo, useState } from "react";
 import { useTranslations } from "next-intl";
-import { fsMoney, fsWeight, fsWeightUnit } from "@ferroscale/metal-core";
+import { fsMoney, fsWeight } from "@ferroscale/metal-core";
 import {
   exportProjectCsv,
   PROJECT_CATEGORIES,
@@ -16,7 +16,6 @@ import {
   collectProjectClients,
   countProjects,
   filterSortProjects,
-  getDueDateUrgency,
   PROJECT_SORTS,
   PROJECT_VIEWS,
   sameBucket,
@@ -25,12 +24,10 @@ import {
   type ProjectView,
 } from "@/lib/projects/query";
 import { EmptyState } from "../empty-state";
-import { RowMenu } from "../row-menu";
 import { SearchField } from "../search-field";
 import { DeskIcon } from "../desktop/desk-atoms";
-import { ClientLink } from "../customers/client-link";
 import { DeskViewHeader } from "../desktop/desk-rail";
-import { formatRelativeTime, projectSummary } from "./project-model";
+import { SOFT_PILL_ROW, SOFT_PRIMARY } from "../phone/soft";
 import type { ProjectActions } from "./project-actions";
 import {
   BOARD_STATUSES,
@@ -39,6 +36,7 @@ import {
   ProjectCards,
   ProjectPeekList,
 } from "./project-views";
+import { PhoneProjectCard } from "./project-phone";
 
 const VIEW_KEY = "ferroscale-projects-view";
 
@@ -119,199 +117,6 @@ function ClientChip({
   );
 }
 
-function ProjectRow({
-  project,
-  marginPercent,
-  actions,
-  onOpen,
-  compact,
-  selected,
-  onToggleSelect,
-}: {
-  project: Project;
-  marginPercent: number;
-  actions: ProjectActions;
-  onOpen: () => void;
-  compact?: boolean;
-  selected?: boolean;
-  onToggleSelect?: () => void;
-}) {
-  const t = useTranslations("command");
-  const summary = projectSummary(project, marginPercent);
-  const sym = summary.currencySymbol;
-  const weightText = summary.isEmpty
-    ? "—"
-    : `${fsWeight(summary.totalWeightKg)} ${fsWeightUnit()}`;
-  const valueText = summary.isEmpty ? "—" : `${sym} ${fsMoney(summary.quotedTotal)}`;
-
-  const urgency = getDueDateUrgency(project.dueDate);
-
-  const menu = (
-    <RowMenu
-      ariaLabel={project.name}
-      items={[
-        { id: "open", label: t("common.open"), onSelect: onOpen },
-        {
-          id: "quote",
-          label: t("quote.short"),
-          disabled: summary.isEmpty,
-          onSelect: () => actions.onPrintQuote(project),
-        },
-        {
-          id: "duplicate",
-          label: t("projects.duplicate"),
-          onSelect: () => actions.onDuplicate(project.id),
-        },
-        {
-          id: "archive",
-          label: summary.status === "archived" ? t("common.unarchive") : t("common.archive"),
-          onSelect: () =>
-            actions.onUpdateMeta(project.id, {
-              status: summary.status === "archived" ? "draft" : "archived",
-            }),
-        },
-        {
-          id: "delete",
-          label: t("common.delete"),
-          danger: true,
-          onSelect: () => actions.onDelete(project.id),
-        },
-      ]}
-    />
-  );
-
-  const title = (
-    <button
-      type="button"
-      onClick={onOpen}
-      aria-label={t("projects.openAria", { name: project.name })}
-      className="flex-1 min-w-0 border-0 bg-transparent p-0 text-left cursor-pointer"
-    >
-      <div className="flex items-center gap-1.5 flex-wrap">
-        <span className="font-extrabold text-[14px] text-foreground truncate">
-          {project.name}
-        </span>
-        {project.category && (
-          <span className="px-1.5 py-0.2 rounded text-[10px] font-semibold bg-[var(--surface-inset)] text-muted border border-[var(--border-faint)]">
-            {t(`projects.categories.${project.category}`)}
-          </span>
-        )}
-      </div>
-      <span className="block font-mono text-[11px] text-muted-faint mt-0.5 truncate">
-        {summary.isEmpty
-          ? t("projects.emptyRow")
-          : t("projects.updatedAgo", { ago: formatRelativeTime(project.updatedAt, t) })}
-      </span>
-    </button>
-  );
-
-  if (compact) {
-    return (
-      <div
-        className="flex items-center gap-2 rounded-panel p-3"
-        style={{
-          border: `1px solid ${selected ? "var(--accent)" : "var(--border-faint)"}`,
-          background: selected ? "var(--accent-surface)" : "var(--surface)",
-        }}
-      >
-        {onToggleSelect && (
-          <input
-            type="checkbox"
-            checked={selected}
-            onChange={onToggleSelect}
-            className="accent-[var(--accent)] mr-1 cursor-pointer"
-            aria-label={`Select ${project.name}`}
-          />
-        )}
-        <div className="flex-1 min-w-0">{title}</div>
-        <div className="flex flex-col items-end gap-1 flex-shrink-0">
-          <div className="flex items-center gap-1.5">
-            {urgency.status === "overdue" && (
-              <span className="px-1.5 py-0.5 rounded text-[10px] font-bold bg-red-500/15 text-red-500 border border-red-500/30">
-                🔴 {t("projects.urgency.overdue", { days: Math.abs(urgency.daysDiff) })}
-              </span>
-            )}
-            {urgency.status === "today" && (
-              <span className="px-1.5 py-0.5 rounded text-[10px] font-bold bg-amber-500/15 text-amber-500 border border-amber-500/30">
-                🟠 {t("projects.urgency.today")}
-              </span>
-            )}
-            {urgency.status === "soon" && (
-              <span className="px-1.5 py-0.5 rounded text-[10px] font-bold bg-yellow-500/15 text-yellow-600 dark:text-yellow-400 border border-yellow-500/30">
-                🟡 {t("projects.urgency.soon", { days: urgency.daysDiff })}
-              </span>
-            )}
-            <span className="font-mono text-xs font-bold text-foreground">{valueText}</span>
-          </div>
-          <span className="font-mono text-[11px] text-muted">{weightText}</span>
-        </div>
-        {menu}
-      </div>
-    );
-  }
-
-  return (
-    <div
-      role="row"
-      className="flex items-center gap-3 border-b border-[var(--border-faint)] transition-colors hover:bg-[var(--surface-inset)]"
-      style={{
-        padding: "11px 0",
-        background: selected ? "var(--accent-surface)" : undefined,
-      }}
-    >
-      {onToggleSelect && (
-        <input
-          type="checkbox"
-          checked={selected}
-          onChange={onToggleSelect}
-          className="accent-[var(--accent)] cursor-pointer"
-          aria-label={`Select ${project.name}`}
-        />
-      )}
-      <div role="cell" className="flex-1 min-w-0">
-        {title}
-      </div>
-      <div role="cell" style={{ width: 140 }} className="flex flex-col min-w-0">
-        <ClientLink
-          project={project}
-          onOpenCustomer={actions.onOpenCustomer}
-          className="text-[13px] text-foreground truncate"
-        />
-        {urgency.status === "overdue" && (
-          <span className="text-[10px] font-bold text-red-500">
-            🔴 {t("projects.urgency.overdue", { days: Math.abs(urgency.daysDiff) })}
-          </span>
-        )}
-        {urgency.status === "today" && (
-          <span className="text-[10px] font-bold text-amber-500">
-            🟠 {t("projects.urgency.today")}
-          </span>
-        )}
-        {urgency.status === "soon" && (
-          <span className="text-[10px] font-bold text-yellow-600 dark:text-yellow-400">
-            🟡 {t("projects.urgency.soon", { days: urgency.daysDiff })}
-          </span>
-        )}
-        {urgency.status === "normal" && (
-          <span className="text-[11px] font-mono text-muted">{project.dueDate}</span>
-        )}
-      </div>
-      <div role="cell" style={{ width: 44 }} className="text-right font-mono text-[13px] text-foreground">
-        {summary.isEmpty ? "—" : summary.itemCount}
-      </div>
-      <div role="cell" style={{ width: 104 }} className="text-right font-mono text-[13px] text-foreground">
-        {weightText}
-      </div>
-      <div role="cell" style={{ width: 116 }} className="text-right font-mono text-[13px] font-bold text-foreground">
-        {valueText}
-      </div>
-      <div role="cell" style={{ width: 30 }} className="flex justify-end">
-        {menu}
-      </div>
-    </div>
-  );
-}
-
 export function ProjectList({
   projects,
   marginPercent,
@@ -331,6 +136,8 @@ export function ProjectList({
   const [category, setCategory] = useState<string>("all");
   const [sort, setSort] = useState<ProjectSort>("updated");
   const [selectedIds, setSelectedIds] = useState<Set<string>>(new Set());
+  /** The phone picks jobs for the batch bar behind a Select pill. */
+  const [selecting, setSelecting] = useState(false);
   const [view, setView] = useState<ProjectView>("cards");
 
   // Read after mount so the server and first client render agree.
@@ -419,14 +226,22 @@ export function ProjectList({
     <button
       type="button"
       onClick={() => actions.onStartNewProject?.({ onCreated: (project) => onOpenProject(project.id) })}
-      className="inline-flex items-center gap-1.5 text-[12px] cursor-pointer whitespace-nowrap flex-shrink-0"
-      style={{
-        height: 28,
-        padding: "0 12px",
-        border: "none",
-        background: "var(--action)",
-        color: "var(--action-contrast)",
-      }}
+      className={
+        compact
+          ? SOFT_PRIMARY
+          : "inline-flex items-center gap-1.5 text-[12px] cursor-pointer whitespace-nowrap flex-shrink-0"
+      }
+      style={
+        compact
+          ? undefined
+          : {
+              height: 28,
+              padding: "0 12px",
+              border: "none",
+              background: "var(--action)",
+              color: "var(--action-contrast)",
+            }
+      }
     >
       <DeskIcon name="plus" stroke="var(--action-contrast)" />
       {t("library.newProject")}
@@ -435,7 +250,7 @@ export function ProjectList({
 
   const batchBar = selectedIds.size > 0 && (
     <div
-      className="flex items-center justify-between gap-3 p-2.5 rounded-xl mb-3 flex-wrap"
+      className={`flex items-center justify-between gap-3 p-2.5 rounded-xl flex-wrap ${compact ? "" : "mb-3"}`}
       style={{
         background: "var(--accent-surface)",
         border: "1px solid var(--accent-border)",
@@ -458,21 +273,21 @@ export function ProjectList({
         <button
           type="button"
           onClick={handleBatchArchive}
-          className="h-7 px-2.5 rounded-md text-xs font-semibold bg-[var(--surface)] hover:bg-[var(--surface-raised)] border border-[var(--border-faint)] text-foreground cursor-pointer"
+          className="h-9 sm:h-7 px-2.5 rounded-md text-xs font-semibold bg-[var(--surface)] hover:bg-[var(--surface-raised)] border border-[var(--border-faint)] text-foreground cursor-pointer"
         >
           {t("projects.batch.archive")}
         </button>
         <button
           type="button"
           onClick={handleBatchExport}
-          className="h-7 px-2.5 rounded-md text-xs font-semibold bg-[var(--surface)] hover:bg-[var(--surface-raised)] border border-[var(--border-faint)] text-foreground cursor-pointer"
+          className="h-9 sm:h-7 px-2.5 rounded-md text-xs font-semibold bg-[var(--surface)] hover:bg-[var(--surface-raised)] border border-[var(--border-faint)] text-foreground cursor-pointer"
         >
           {t("projects.batch.exportCsv")}
         </button>
         <button
           type="button"
           onClick={handleBatchDelete}
-          className="h-7 px-2.5 rounded-md text-xs font-semibold bg-red-500/10 hover:bg-red-500/20 text-red-500 border border-red-500/30 cursor-pointer"
+          className="h-9 sm:h-7 px-2.5 rounded-md text-xs font-semibold bg-red-500/10 hover:bg-red-500/20 text-red-500 border border-red-500/30 cursor-pointer"
         >
           {t("projects.batch.delete")}
         </button>
@@ -500,81 +315,29 @@ export function ProjectList({
     </div>
   );
 
-  const table =
-    visible.length === 0 ? (
-      search.trim() ? (
-        <EmptyState compact title={t("projects.noMatchTitle")} body={t("projects.noMatchBody")} />
-      ) : bucket.kind === "archived" ? (
-        <EmptyState
-          compact
-          title={t("projects.emptyArchivedTitle")}
-          body={t("projects.emptyArchivedBody")}
-        />
-      ) : (
-        <EmptyState
-          compact={compact}
-          icon={<DeskIcon name="projects" />}
-          title={t("projects.emptyTitle")}
-          body={t("projects.empty")}
-          action={newProjectButton}
-        />
-      )
-    ) : (
-      <div
-        role="table"
-        aria-label={t("nav.projects")}
-      >
-        {!compact && (
-          <div
-            role="row"
-            className="flex items-center gap-3 font-mono text-[10px] text-muted uppercase"
-            style={{
-              padding: "9px 0",
-              letterSpacing: 1.4,
-              borderBottom: "1px solid var(--border-faint)",
-            }}
-          >
-            <input
-              type="checkbox"
-              checked={visible.length > 0 && selectedIds.size === visible.length}
-              onChange={toggleSelectAll}
-              className="accent-[var(--accent)] cursor-pointer"
-              aria-label="Select all"
-            />
-            <span role="columnheader" className="flex-1 min-w-0">{t("projects.columns.project")}</span>
-            <span role="columnheader" style={{ width: 140 }}>{t("projects.columns.client")}</span>
-            <span role="columnheader" style={{ width: 44 }} className="text-right">
-              {t("projects.columns.items")}
-            </span>
-            <span role="columnheader" style={{ width: 104 }} className="text-right">
-              {t("projects.columns.weight")}
-            </span>
-            <span role="columnheader" style={{ width: 116 }} className="text-right">
-              {t("projects.columns.value")}
-            </span>
-            <span role="columnheader" style={{ width: 30 }} aria-label={t("common.more")} />
-          </div>
-        )}
-        {visible.map((project) => (
-          <ProjectRow
-            key={project.id}
-            project={project}
-            marginPercent={marginPercent}
-            actions={actions}
-            compact={compact}
-            selected={selectedIds.has(project.id)}
-            onToggleSelect={() => toggleSelect(project.id)}
-            onOpen={() => onOpenProject(project.id)}
-          />
-        ))}
-      </div>
-    );
+  const emptyState = search.trim() ? (
+    <EmptyState compact title={t("projects.noMatchTitle")} body={t("projects.noMatchBody")} />
+  ) : bucket.kind === "archived" ? (
+    <EmptyState
+      compact
+      title={t("projects.emptyArchivedTitle")}
+      body={t("projects.emptyArchivedBody")}
+    />
+  ) : (
+    <EmptyState
+      compact={compact}
+      icon={<DeskIcon name="projects" />}
+      title={t("projects.emptyTitle")}
+      body={t("projects.empty")}
+      action={newProjectButton}
+    />
+  );
 
   const sortSelect = (
     <label
       className="flex items-center gap-1.5 px-2.5 flex-shrink-0"
       style={{
-        height: compact ? 32 : 28,
+        height: 28,
         border: "1px solid var(--border)",
         background: "var(--surface)",
       }}
@@ -620,7 +383,6 @@ export function ProjectList({
     </div>
   );
 
-  const emptyState = table;
   const boardStatuses: ProjectStatus[] = bucket.kind === "archived" ? ["archived"] : BOARD_STATUSES;
 
   const deskBody =
@@ -663,8 +425,22 @@ export function ProjectList({
             );
 
   if (compact) {
+    const places = [
+      ...buckets,
+      ...(counts.archived > 0
+        ? [
+            {
+              key: "archived",
+              label: t("projects.archived"),
+              count: counts.archived,
+              value: { kind: "archived" } as ProjectBucket,
+            },
+          ]
+        : []),
+    ];
+    const canSelect = visible.length > 0 && (actions.onBatchArchive || actions.onBatchDelete);
     return (
-      <div className="flex flex-col gap-2.5">
+      <div className="flex flex-col gap-2.5 pb-4">
         <div className="flex items-center gap-2">
           <div className="flex-1 min-w-0">
             <SearchField
@@ -677,31 +453,83 @@ export function ProjectList({
           </div>
           {newProjectButton}
         </div>
-        {batchBar}
-        {categoryFilterStrip}
-        {(clients.length > 0 || counts.archived > 0) && (
-          <div className="flex items-center gap-1.5 flex-wrap">
-            {buckets.map((entry) => (
-              <ClientChip
-                key={entry.key}
-                label={entry.label}
-                count={entry.count}
-                active={sameBucket(bucket, entry.value)}
-                onClick={() => setBucket(entry.value)}
-              />
-            ))}
-            {counts.archived > 0 && (
-              <ClientChip
-                label={t("projects.archived")}
-                count={counts.archived}
-                active={bucket.kind === "archived"}
-                onClick={() => setBucket({ kind: "archived" })}
-              />
+        {projects.length > 0 && (
+          <div className={SOFT_PILL_ROW}>
+            {places.length > 1 && (
+              <select
+                className="fs-pill"
+                value={places.find((place) => sameBucket(bucket, place.value))?.key ?? "all"}
+                onChange={(e) => {
+                  const place = places.find((entry) => entry.key === e.target.value);
+                  if (place) setBucket(place.value);
+                }}
+                aria-label={t("projects.clientLabel")}
+              >
+                {places.map((place) => (
+                  <option key={place.key} value={place.key}>
+                    {`${place.label} (${place.count})`}
+                  </option>
+                ))}
+              </select>
+            )}
+            <select
+              className="fs-pill"
+              value={sort}
+              onChange={(e) => setSort(e.target.value as ProjectSort)}
+              aria-label={t("projects.sortLabel")}
+            >
+              {PROJECT_SORTS.map((value) => (
+                <option key={value} value={value}>
+                  {t(`projects.sort.${value}`)}
+                </option>
+              ))}
+            </select>
+            <select
+              className="fs-pill"
+              value={category}
+              onChange={(e) => setCategory(e.target.value)}
+              aria-label={t("projects.categoryLabel")}
+            >
+              {["all", ...PROJECT_CATEGORIES].map((value) => (
+                <option key={value} value={value}>
+                  {t(`projects.categories.${value}`)}
+                </option>
+              ))}
+            </select>
+            {canSelect && (
+              <button
+                type="button"
+                className="fs-pill"
+                aria-pressed={selecting}
+                onClick={() => {
+                  setSelecting(!selecting);
+                  setSelectedIds(new Set());
+                }}
+              >
+                {selecting ? t("common.done") : t("saved.select")}
+              </button>
             )}
           </div>
         )}
-        {sortSelect}
-        {table}
+        {batchBar}
+        {visible.length === 0 ? (
+          emptyState
+        ) : (
+          <ul className="m-0 flex list-none flex-col gap-2 p-0">
+            {visible.map((project) => (
+              <PhoneProjectCard
+                key={project.id}
+                project={project}
+                marginPercent={marginPercent}
+                actions={actions}
+                onOpen={() => onOpenProject(project.id)}
+                selecting={selecting}
+                selected={selectedIds.has(project.id)}
+                onToggleSelect={() => toggleSelect(project.id)}
+              />
+            ))}
+          </ul>
+        )}
       </div>
     );
   }

@@ -9,6 +9,9 @@ import { customerStats } from "@/lib/customers/query";
 import { projectQuotedValue } from "@/lib/projects/query";
 import { DeskIcon, SectionLabel } from "../desktop/desk-atoms";
 import { STATUS_DOT } from "../projects/project-views";
+import { RowMenu } from "../row-menu";
+import { SOFT_PRIMARY, SOFT_QUIET, SoftCard, SoftFigure } from "../phone/soft";
+import { CustomerMonogram, PhoneCustomerJobs } from "./customer-phone";
 import type { CustomerActions } from "./customer-actions";
 import { useRateCard } from "../projects/use-rate-card";
 import { pricingLabel } from "@/lib/projects/rate-card";
@@ -37,7 +40,6 @@ export function CustomerDetail({
   marginPercent,
   actions,
   onOpenProject,
-  onBack,
   compact = false,
 }: {
   customer: Customer;
@@ -45,8 +47,6 @@ export function CustomerDetail({
   marginPercent: number;
   actions: CustomerActions;
   onOpenProject: (projectId: string) => void;
-  /** Phone only: back to the list. */
-  onBack?: () => void;
   compact?: boolean;
 }) {
   const t = useTranslations("command");
@@ -98,6 +98,184 @@ export function CustomerDetail({
     { label: t("customers.kpi.openValue"), value: money(stats.openValue) },
   ];
 
+  const fieldInput = (key: FieldKey, className: string, style?: React.CSSProperties) => (
+    <input
+      type={fieldType[key]}
+      value={drafts[key]}
+      onChange={(e) => setDrafts((d) => ({ ...d, [key]: e.target.value }))}
+      onBlur={() => commit(key)}
+      onKeyDown={(e) => e.key === "Enter" && (e.target as HTMLInputElement).blur()}
+      placeholder={fieldPlaceholder[key]}
+      className={className}
+      style={style}
+    />
+  );
+  const notesInput = (className: string, style?: React.CSSProperties) => (
+    <textarea
+      value={drafts.notes}
+      onChange={(e) => setDrafts((d) => ({ ...d, notes: e.target.value }))}
+      onBlur={() => commit("notes")}
+      rows={3}
+      placeholder={t("customers.fields.notesPlaceholder")}
+      className={className}
+      style={style}
+    />
+  );
+  const shopPreset = presets.find((p) => p.id === defaultPresetId);
+  const presetSelect = (className: string, style?: React.CSSProperties) => (
+    <select
+      value={customer.presetId ?? ""}
+      onChange={(e) => actions.onUpdate(customer.id, { presetId: e.target.value || null })}
+      aria-label={t("customers.preset")}
+      className={className}
+      style={style}
+      data-customer-preset=""
+    >
+      <option value="">
+        {t("customers.presetShop", {
+          name: shopPreset ? pricingLabel(shopPreset.name, t, "presets") : t("rates.defaultPresetNone"),
+        })}
+      </option>
+      {presets.map((p) => (
+        <option key={p.id} value={p.id}>
+          {pricingLabel(p.name, t, "presets")}
+        </option>
+      ))}
+    </select>
+  );
+
+  if (compact) {
+    const contactLine = [customer.contact, customer.phone].filter(Boolean).join(" · ");
+    const field = "h-[46px] w-full border-0 bg-[var(--surface-inset)] px-3.5 text-foreground placeholder:text-muted";
+    return (
+      <div className="flex flex-col gap-2 pb-4">
+        <section aria-label={customer.name} className="fs-pal-card px-2 pt-3.5 pb-2">
+          <div className="flex items-center gap-3 px-2">
+            <CustomerMonogram name={customer.name} size={56} />
+            <div className="min-w-0 flex-1">
+              <h2 className="fs-title m-0 line-clamp-2 text-[24px] leading-7">{customer.name}</h2>
+              <div className="truncate text-[15px] text-muted">
+                {archived ? t("customers.statusArchived") : contactLine || t("customers.statusActive")}
+              </div>
+            </div>
+            <RowMenu
+              soft
+              size={44}
+              ariaLabel={t("common.more")}
+              items={[
+                {
+                  id: "archive",
+                  label: archived ? t("customers.restore") : t("customers.archive"),
+                  onSelect: () => actions.onSetArchived(customer.id, !archived),
+                },
+                {
+                  id: "delete",
+                  label: t("customers.delete"),
+                  danger: true,
+                  disabled: !canDelete,
+                  onSelect: () => actions.onDelete(customer.id),
+                },
+              ]}
+            />
+          </div>
+          <div className="mt-3.5 grid grid-cols-2 gap-1.5">
+            <SoftFigure label={t("customers.kpi.openValue")} value={money(stats.openValue)} />
+            <SoftFigure label={t("customers.kpi.lifetime")} value={money(stats.lifetimeValue)} />
+            <SoftFigure label={t("customers.kpi.open")} value={String(stats.openJobs.length)} />
+            <SoftFigure label={t("customers.kpi.jobs")} value={String(stats.jobs.length)} />
+          </div>
+        </section>
+
+        <SoftCard
+          title={t("customers.jobs")}
+          action={
+            !archived && (
+              <button
+                type="button"
+                onClick={() => actions.onNewProject(customer.id)}
+                className={SOFT_PRIMARY}
+                style={{ height: 40, marginRight: -4 }}
+              >
+                <DeskIcon name="plus" stroke="var(--action-contrast)" />
+                {t("customers.newProject")}
+              </button>
+            )
+          }
+        >
+          <PhoneCustomerJobs
+            jobs={stats.jobs}
+            marginPercent={marginPercent}
+            money={money}
+            onOpenProject={onOpenProject}
+          />
+        </SoftCard>
+
+        <SoftCard title={t("customers.defaults")}>
+          <div className="flex min-h-[48px] items-center gap-2">
+            <span className="min-w-0 flex-1">
+              <span className="block text-[16px] text-foreground">{t("customers.margin")}</span>
+              {customer.marginPercent === undefined ? (
+                <span className="block text-[14px] text-muted">{t("customers.marginShopDefault")}</span>
+              ) : (
+                <button
+                  type="button"
+                  onClick={() => actions.onUpdate(customer.id, { marginPercent: null })}
+                  className="cursor-pointer border-0 bg-transparent p-0 text-[14px] font-medium"
+                  style={{ color: "var(--accent-text)" }}
+                >
+                  {t("customers.marginUseShop")}
+                </button>
+              )}
+            </span>
+            <button
+              type="button"
+              onClick={() => actions.onUpdate(customer.id, { marginPercent: Math.max(0, margin - 1) })}
+              aria-label={t("customers.marginDown")}
+              className={SOFT_QUIET}
+              style={{ width: 44, padding: 0, fontSize: 20 }}
+            >
+              −
+            </button>
+            <span className="w-12 text-center font-mono text-[17px] font-semibold" aria-live="polite">
+              {margin}%
+            </span>
+            <button
+              type="button"
+              onClick={() => actions.onUpdate(customer.id, { marginPercent: margin + 1 })}
+              aria-label={t("customers.marginUp")}
+              className={SOFT_QUIET}
+              style={{ width: 44, padding: 0, fontSize: 20 }}
+            >
+              +
+            </button>
+          </div>
+          <label className="mt-2 flex flex-col gap-1.5">
+            <span className="text-[14px] text-muted">{t("customers.preset")}</span>
+            {presetSelect(`${field} cursor-pointer`)}
+          </label>
+        </SoftCard>
+
+        <SoftCard title={t("customers.details")}>
+          <div className="flex flex-col gap-2.5">
+            {FIELD_KEYS.map((key) => (
+              <label key={key} className="flex flex-col gap-1">
+                <span className="text-[14px] text-muted">{fieldLabel[key]}</span>
+                {fieldInput(key, field)}
+              </label>
+            ))}
+            <label className="flex flex-col gap-1">
+              <span className="text-[14px] text-muted">{t("customers.fields.notes")}</span>
+              {notesInput(`${field} h-auto py-2.5`)}
+            </label>
+          </div>
+        </SoftCard>
+        <p className="m-0 px-4 text-[14px] text-muted">
+          {canDelete ? t("customers.deleteFree") : t("customers.deleteBlocked", { count: stats.jobs.length })}
+        </p>
+      </div>
+    );
+  }
+
   const details = (
     <div>
       <SectionLabel as="h2" className="block mb-1.5">
@@ -108,31 +286,22 @@ export function CustomerDetail({
           <span className="block text-[12px] text-foreground-secondary" style={{ marginBottom: 3 }}>
             {fieldLabel[key]}
           </span>
-          <input
-            type={fieldType[key]}
-            value={drafts[key]}
-            onChange={(e) => setDrafts((d) => ({ ...d, [key]: e.target.value }))}
-            onBlur={() => commit(key)}
-            onKeyDown={(e) => e.key === "Enter" && (e.target as HTMLInputElement).blur()}
-            placeholder={fieldPlaceholder[key]}
-            className="w-full text-[14px] placeholder:text-muted-faint"
-            style={{ ...inputStyle, height: compact ? 40 : 32, padding: "0 9px" }}
-          />
+          {fieldInput(key, "w-full text-[14px] placeholder:text-muted-faint", {
+            ...inputStyle,
+            height: 32,
+            padding: "0 9px",
+          })}
         </label>
       ))}
       <label className="block">
         <span className="block text-[12px] text-foreground-secondary" style={{ marginBottom: 3 }}>
           {t("customers.fields.notes")}
         </span>
-        <textarea
-          value={drafts.notes}
-          onChange={(e) => setDrafts((d) => ({ ...d, notes: e.target.value }))}
-          onBlur={() => commit("notes")}
-          rows={3}
-          placeholder={t("customers.fields.notesPlaceholder")}
-          className="w-full text-[14px] placeholder:text-muted-faint"
-          style={{ ...inputStyle, padding: "7px 9px", resize: "vertical" }}
-        />
+        {notesInput("w-full text-[14px] placeholder:text-muted-faint", {
+          ...inputStyle,
+          padding: "7px 9px",
+          resize: "vertical",
+        })}
       </label>
     </div>
   );
@@ -149,7 +318,6 @@ export function CustomerDetail({
     </button>
   );
 
-  const shopPreset = presets.find((p) => p.id === defaultPresetId);
   const defaults = (
     <div>
       <SectionLabel as="h2" className="block mb-1.5">
@@ -179,25 +347,7 @@ export function CustomerDetail({
       </div>
       <label className="flex flex-col gap-1 mt-3">
         <span className="text-[12px] text-foreground-secondary">{t("customers.preset")}</span>
-        <select
-          value={customer.presetId ?? ""}
-          onChange={(e) => actions.onUpdate(customer.id, { presetId: e.target.value || null })}
-          aria-label={t("customers.preset")}
-          className="h-11 sm:h-8 px-1.5 text-[13px] cursor-pointer"
-          style={{ ...inputStyle, maxWidth: 260 }}
-          data-customer-preset=""
-        >
-          <option value="">
-            {t("customers.presetShop", {
-              name: shopPreset ? pricingLabel(shopPreset.name, t, "presets") : t("rates.defaultPresetNone"),
-            })}
-          </option>
-          {presets.map((p) => (
-            <option key={p.id} value={p.id}>
-              {pricingLabel(p.name, t, "presets")}
-            </option>
-          ))}
-        </select>
+        {presetSelect("h-8 px-1.5 text-[13px] cursor-pointer", { ...inputStyle, maxWidth: 260 })}
       </label>
     </div>
   );
@@ -275,23 +425,10 @@ export function CustomerDetail({
   );
 
   return (
-    <div
-      className={compact ? "flex flex-col" : "flex-1 min-w-0 overflow-y-auto"}
-      style={compact ? undefined : { padding: "24px 32px 32px" }}
-    >
-      {onBack && (
-        <button
-          type="button"
-          onClick={onBack}
-          className="inline-flex items-center gap-1 text-[12px] text-foreground-secondary cursor-pointer self-start"
-          style={{ border: 0, background: "transparent", padding: "0 0 10px" }}
-        >
-          ‹ {t("customers.back")}
-        </button>
-      )}
-      <div className={`flex justify-between gap-4 ${compact ? "flex-col" : "items-start"}`}>
+    <div className="flex-1 min-w-0 overflow-y-auto" style={{ padding: "24px 32px 32px" }}>
+      <div className="flex justify-between gap-4 items-start">
         <div className="min-w-0">
-          <div className="fs-title truncate" style={{ fontSize: compact ? 26 : 30, lineHeight: 1.15 }}>
+          <div className="fs-title truncate" style={{ fontSize: 30, lineHeight: 1.15 }}>
             {customer.name}
           </div>
           <div className="font-mono text-[11px] uppercase text-muted" style={{ marginTop: 2, letterSpacing: 1.2 }}>
@@ -322,7 +459,7 @@ export function CustomerDetail({
       </div>
 
       <div
-        className={`grid ${compact ? "grid-cols-2" : "grid-cols-4"}`}
+        className="grid grid-cols-4"
         style={{ borderTop: "1px solid var(--foreground)", borderBottom: "1px solid var(--border-faint)", marginTop: 18 }}
       >
         {kpis.map((kpi, i) => (
@@ -330,8 +467,7 @@ export function CustomerDetail({
             key={kpi.label}
             style={{
               padding: "10px 14px",
-              borderLeft: (compact ? i % 2 : i) > 0 ? "1px solid var(--border-faint)" : "none",
-              borderTop: compact && i >= 2 ? "1px solid var(--border-faint)" : "none",
+              borderLeft: i > 0 ? "1px solid var(--border-faint)" : "none",
             }}
           >
             <div className="font-mono text-[9px] uppercase text-muted" style={{ letterSpacing: 1.6 }}>
@@ -344,13 +480,6 @@ export function CustomerDetail({
         ))}
       </div>
 
-      {compact ? (
-        <div className="flex flex-col" style={{ gap: 24, marginTop: 22 }}>
-          {defaults}
-          {details}
-          {jobs}
-        </div>
-      ) : (
         <div className="grid" style={{ gridTemplateColumns: "minmax(0,1fr) minmax(0,1fr)", gap: 36, marginTop: 22 }}>
           {details}
           <div className="flex flex-col" style={{ gap: 24 }}>
@@ -358,7 +487,6 @@ export function CustomerDetail({
             {jobs}
           </div>
         </div>
-      )}
     </div>
   );
 }

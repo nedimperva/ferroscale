@@ -58,16 +58,21 @@ import { ScaleAssemblyModal } from "./scale-assembly-modal";
 import { SaveAssemblyToLibraryModal } from "./save-assembly-modal";
 import type { SavedPart } from "@/hooks/useSaved";
 import { ClientLink } from "../customers/client-link";
+import { SOFT_PRIMARY, SoftCard } from "../phone/soft";
+import { SteelTile } from "../steel-bar";
+import { PhoneProjectHead } from "./project-phone";
 import { findCustomerByName } from "@/lib/customers/query";
 
 function StatusBadge({
   status,
   name,
   onChange,
+  compact,
 }: {
   status: ProjectStatus;
   name: string;
   onChange: (status: ProjectStatus) => void;
+  compact?: boolean;
 }) {
   const t = useTranslations("command");
   const tone =
@@ -81,13 +86,12 @@ function StatusBadge({
       value={status}
       aria-label={t("projects.statusAria", { name })}
       onChange={(e) => onChange(e.target.value as ProjectStatus)}
-      className="fs-track-label rounded-none font-bold text-[10px] uppercase cursor-pointer"
-      style={{
-        padding: "4px 9px",
-        border: `1px solid ${tone.border}`,
-        background: tone.bg,
-        color: tone.text,
-      }}
+      className={compact ? "fs-pill" : "fs-track-label rounded-none font-bold text-[10px] uppercase cursor-pointer"}
+      style={
+        compact
+          ? { backgroundColor: "var(--surface-inset)", color: "var(--foreground)" }
+          : { padding: "4px 9px", border: `1px solid ${tone.border}`, background: tone.bg, color: tone.text }
+      }
     >
       {PROJECT_STATUSES.map((value) => (
         <option key={value} value={value}>
@@ -130,15 +134,7 @@ function CategoryBadge({
 }
 
 /** Click-to-edit title. Enter commits, Escape restores what was there. */
-function EditableTitle({
-  name,
-  onRename,
-  compact,
-}: {
-  name: string;
-  onRename: (name: string) => void;
-  compact?: boolean;
-}) {
+function EditableTitle({ name, onRename }: { name: string; onRename: (name: string) => void }) {
   const t = useTranslations("command");
   const [editing, setEditing] = useState(false);
   const [draft, setDraft] = useState(name);
@@ -164,7 +160,7 @@ function EditableTitle({
         autoFocus
         aria-label={t("common.rename")}
         className="fs-title text-foreground bg-transparent border-0 outline-none min-w-0 w-full"
-        style={{ fontSize: compact ? 19 : 24 }}
+        style={{ fontSize: 24 }}
       />
     );
   }
@@ -178,7 +174,7 @@ function EditableTitle({
       }}
       title={t("common.rename")}
       className="fs-title text-foreground text-left bg-transparent border-0 p-0 cursor-text min-w-0 truncate"
-      style={{ fontSize: compact ? 19 : 24 }}
+      style={{ fontSize: 24 }}
     >
       {name}
     </button>
@@ -220,7 +216,7 @@ function DetailsForm({
 
   return (
     <div
-      className="flex items-end gap-3 flex-wrap rounded-button mt-3"
+      className="flex items-end gap-3 flex-wrap rounded-button mt-3 max-sm:mt-0"
       style={{
         padding: "12px 14px",
         border: "1px solid var(--border-faint)",
@@ -395,12 +391,15 @@ function QuickAddCommandBar({
   existingAssemblies,
   targetAssembly,
   onTargetAssemblyChange,
+  compact,
 }: {
   projectId: string;
   actions: ProjectActions;
   existingAssemblies: string[];
   targetAssembly: string;
   onTargetAssemblyChange: (asm: string) => void;
+  /** The phone: docked at the foot of the page, shaped like the command bar. */
+  compact?: boolean;
 }) {
   const t = useTranslations("command");
   const [query, setQuery] = useState("");
@@ -440,6 +439,76 @@ function QuickAddCommandBar({
       setError(true);
     }
   };
+
+  if (compact) {
+    return (
+      <div
+        className="sticky bottom-0 z-10 -mx-3 mt-auto px-3 pt-2 pb-3"
+        style={{ background: "linear-gradient(to top, var(--surface) 78%, transparent)" }}
+      >
+        <div
+          className="fs-pal-card pr-1.5"
+          style={{ borderRadius: 22, borderColor: error ? "var(--red-interactive)" : "var(--border)" }}
+        >
+          <div className="flex min-h-[52px] items-center gap-3 pl-4">
+            <span className="flex-shrink-0 text-[24px] leading-none" style={{ color: "var(--accent)" }} aria-hidden="true">
+              +
+            </span>
+            <input
+              id="project-quick-add-input"
+              value={query}
+              onChange={(e) => {
+                setQuery(e.target.value);
+                if (error) setError(false);
+              }}
+              onKeyDown={(e) => {
+                if (e.key === "Enter") handleAdd();
+              }}
+              autoCapitalize="none"
+              autoCorrect="off"
+              spellCheck={false}
+              enterKeyHint="done"
+              placeholder={t("projects.quickAddPlaceholder")}
+              aria-label="Quick add item command"
+              className="fs-bare-input h-[50px] min-w-0 flex-1 border-0 bg-transparent p-0 font-mono text-[17px] font-medium text-foreground placeholder:text-muted"
+            />
+            {query.trim() !== "" && (
+              <button type="button" onClick={handleAdd} className={SOFT_PRIMARY} style={{ height: 40 }}>
+                {t("common.add")}
+              </button>
+            )}
+          </div>
+          {(preview?.calc || (existingAssemblies.length > 0 && query.trim() !== "")) && (
+            <div className="flex items-center justify-between gap-3 pb-1.5 pl-4 pr-2">
+              {existingAssemblies.length > 0 ? (
+                <select
+                  value={targetAssembly}
+                  onChange={(e) => onTargetAssemblyChange(e.target.value)}
+                  aria-label={t("projects.targetAssembly")}
+                  className="fs-pill -ml-2"
+                  style={{ backgroundColor: "var(--surface-inset)" }}
+                >
+                  <option value="">{t("projects.generalSection")}</option>
+                  {existingAssemblies.map((asm) => (
+                    <option key={asm} value={asm}>
+                      {asm}
+                    </option>
+                  ))}
+                </select>
+              ) : (
+                <span />
+              )}
+              {preview?.calc && (
+                <span className="font-mono text-[15px] font-semibold whitespace-nowrap" style={{ color: "var(--accent-text)" }}>
+                  {fsWeight(preview.calc.result.totalWeightKg)} {fsWeightUnit()}
+                </span>
+              )}
+            </div>
+          )}
+        </div>
+      </div>
+    );
+  }
 
   return (
     <div className="flex items-center gap-2 p-2 rounded-button bg-[var(--surface)] border border-[var(--border-faint)] mb-3 flex-wrap sm:flex-nowrap">
@@ -731,6 +800,9 @@ export function ProjectDetail({
     },
   ];
 
+  // On the phone every row's menu is the larger one, on a trigger with no fill.
+  const rowMenu = compact ? { soft: true, bare: true, size: 36 } : {};
+
   const renderItemRow = (row: (typeof rows)[number]) => {
     const fam = familyForInput(row.calc.input);
     const glyph = (
@@ -757,6 +829,7 @@ export function ProjectDetail({
 
     const menu = (
       <RowMenu
+        {...rowMenu}
         ariaLabel={row.specLabel}
         items={[
           {
@@ -781,30 +854,28 @@ export function ProjectDetail({
 
     if (compact) {
       return (
-        <div
-          key={row.id}
-          className="group flex flex-col gap-1.5 border-t border-border-faint first:border-t-0"
-          style={{ padding: "10px 12px" }}
-        >
-          <div className="flex items-center gap-2">
-            {glyph}
-            {name}
-            <QuantityCell row={row} projectId={project.id} actions={actions} />
-            {menu}
+        <div key={row.id} className="group flex items-center gap-3 py-1.5 pr-2 pl-2.5">
+          <SteelTile input={row.calc.input} size={42} />
+          <div className="min-w-0 flex-1">
+            <div className="flex min-w-0 flex-wrap items-baseline gap-x-3">
+              <button
+                type="button"
+                onClick={() => actions.onOpenItem(row.calc.input)}
+                title={t("projects.openInBar")}
+                className="min-w-0 max-w-full truncate border-0 bg-transparent p-0 text-left text-[16px] font-semibold text-foreground cursor-pointer"
+              >
+                {row.specLabel}
+              </button>
+              <ItemNote row={row} projectId={project.id} actions={actions} />
+            </div>
+            <div className="font-mono text-[14px] text-muted">
+              {[row.gradeLabel, row.lengthLabel].filter((part) => part !== "—").join(" · ")}
+              {" · "}
+              {fsWeight(row.weightKg)} {fsWeightUnit()} · {sym} {fsMoney(row.amount)}
+            </div>
           </div>
-          <div
-            className="flex items-center gap-2.5 font-mono text-[11px] flex-wrap"
-            style={{ paddingLeft: 24 }}
-          >
-            <span className="text-muted-faint">{row.gradeLabel}</span>
-            <span className="text-foreground-secondary">{row.lengthLabel}</span>
-            <span className="font-bold" style={{ color: "var(--accent-text)" }}>
-              {fsWeight(row.weightKg)} {fsWeightUnit()}
-            </span>
-            <span className="font-semibold" style={{ color: "var(--blue-text)" }}>
-              {sym} {fsMoney(row.amount)}
-            </span>
-          </div>
+          <QuantityCell row={row} projectId={project.id} actions={actions} />
+          {menu}
         </div>
       );
     }
@@ -844,12 +915,16 @@ export function ProjectDetail({
 
   const itemsTable = (
     <div
-      className="rounded-panel-lg overflow-hidden"
-      style={{
-        border: "1px solid var(--border-faint)",
-        background: "var(--surface)",
-        boxShadow: "var(--panel-shadow-soft)",
-      }}
+      className={compact ? "fs-pal-group" : "rounded-panel-lg overflow-hidden"}
+      style={
+        compact
+          ? undefined
+          : {
+              border: "1px solid var(--border-faint)",
+              background: "var(--surface)",
+              boxShadow: "var(--panel-shadow-soft)",
+            }
+      }
     >
       {!compact && (
         <div
@@ -948,20 +1023,26 @@ export function ProjectDetail({
               className="border-t first:border-t-0 border-[var(--border-faint)]"
             >
               <div
-                className="group/asm flex items-center gap-2.5 bg-[var(--surface-inset)] border-b border-[var(--border-faint)]"
-                style={{ padding: compact ? "9px 12px" : "9px 16px" }}
+                className={
+                  compact
+                    ? "flex items-center gap-2.5 pt-3 pr-2 pl-4"
+                    : "group/asm flex items-center gap-2.5 bg-[var(--surface-inset)] border-b border-[var(--border-faint)]"
+                }
+                style={compact ? undefined : { padding: "9px 16px" }}
               >
-                <span className="flex-shrink-0 text-foreground-secondary">
-                  <DeskIcon name="tag" />
-                </span>
+                {!compact && (
+                  <span className="flex-shrink-0 text-foreground-secondary">
+                    <DeskIcon name="tag" />
+                  </span>
+                )}
 
                 {compact ? (
                   <div className="flex min-w-0 flex-1 flex-col">
-                    <span className="text-[13px] font-bold text-foreground truncate">
+                    <span className="text-[17px] font-semibold text-foreground truncate">
                       {asmName || t("projects.generalSection")}{" "}
                       <span className="font-mono font-medium text-muted">{asmRows.length}</span>
                     </span>
-                    <span className="font-mono text-[11px] text-foreground-secondary fs-display-num truncate">
+                    <span className="font-mono text-[14px] text-muted fs-display-num truncate">
                       {fsWeight(asmWeight)} {fsWeightUnit()} · {sym} {fsMoney(asmCost)}
                     </span>
                   </div>
@@ -1012,6 +1093,7 @@ export function ProjectDetail({
 
                 <div className="flex-shrink-0">
                   <RowMenu
+                    {...rowMenu}
                     ariaLabel={asmName || t("projects.generalSection")}
                     items={groupActions}
                   />
@@ -1029,6 +1111,7 @@ export function ProjectDetail({
 
   const cutMenu = (cut: BomCut, row: ProjectItemRow | undefined, input: CalculationInput) => (
     <RowMenu
+      {...rowMenu}
       ariaLabel={row?.specLabel ?? cut.cut}
       items={[
         { id: "open", label: t("projects.openInBar"), onSelect: () => actions.onOpenItem(input) },
@@ -1049,11 +1132,52 @@ export function ProjectDetail({
    *  assembly it belongs to, its note, and the piece count you can edit. A
    *  part of an inserted assembly edits through that assembly, so its count
    *  is read-only here. */
-  const renderCut = (cut: BomCut, showAssembly: boolean) => {
+  const renderCut = (cut: BomCut, showAssembly: boolean, cutsInLine: number) => {
     const row = rowById.get(cut.calc.id);
     const isPart = cut.partIndex !== undefined;
     const input = isPart ? cut.calc.templateParts![cut.partIndex!].input : cut.calc.input;
     const editable = row && !isPart ? row : null;
+
+    if (compact) {
+      return (
+        <li key={cut.key} className="group flex min-h-[46px] items-center gap-2 pr-2 pl-[70px]">
+          <span className="flex min-w-0 flex-1 flex-wrap items-baseline gap-x-2.5">
+            <button
+              type="button"
+              onClick={() => actions.onOpenItem(input)}
+              title={t("projects.openInBar")}
+              className="border-0 bg-transparent p-0 text-left font-mono text-[16px] text-foreground cursor-pointer"
+            >
+              {!editable && <span className="text-foreground-secondary">{cut.pieces} × </span>}
+              {cut.cut}
+            </button>
+            {showAssembly && cut.assembly && (
+              <button
+                type="button"
+                onClick={() => row && setPickingAssemblyRow(row)}
+                title={t("projects.assemblyPickerTitle")}
+                className="border-0 bg-transparent p-0 text-[14px] text-muted cursor-pointer"
+              >
+                {cut.assembly}
+              </button>
+            )}
+            {editable && <ItemNote row={editable} projectId={project.id} actions={actions} />}
+          </span>
+          {cutsInLine > 1 && (
+            <span className="font-mono text-[14px] whitespace-nowrap text-muted">
+              {fsWeight(cut.weightKg)} {fsWeightUnit()}
+            </span>
+          )}
+          {editable && (
+            <span className="flex items-center gap-1.5 text-muted">
+              <span aria-hidden="true">×</span>
+              <QuantityCell row={editable} projectId={project.id} actions={actions} />
+            </span>
+          )}
+          {cutMenu(cut, row, input)}
+        </li>
+      );
+    }
 
     const label = (
       <span className="flex min-w-0 flex-col gap-0.5 py-1.5 pl-3" style={{ borderLeft: "1px solid var(--border)" }}>
@@ -1064,7 +1188,6 @@ export function ProjectDetail({
             title={t("projects.openInBar")}
             className="border-0 bg-transparent p-0 text-left font-mono text-[12.5px] text-foreground fs-display-num cursor-pointer hover:underline"
           >
-            {compact && !editable && <span className="text-foreground-secondary">{cut.pieces} × </span>}
             {cut.cut}
           </button>
           {showAssembly && cut.assembly && (
@@ -1088,19 +1211,6 @@ export function ProjectDetail({
     ) : (
       <span className="font-mono text-[12px] text-foreground-secondary fs-display-num">{cut.pieces}</span>
     );
-
-    if (compact) {
-      return (
-        <li key={cut.key} className="group flex items-center gap-2">
-          <span className="min-w-0 flex-1">{label}</span>
-          {editable && qty}
-          <span className="w-[56px] text-right font-mono text-[12px] text-foreground-secondary fs-display-num">
-            {fsWeight(cut.weightKg)}
-          </span>
-          {cutMenu(cut, row, input)}
-        </li>
-      );
-    }
 
     return (
       <li key={cut.key} className={`group ${BOM_ROW} min-h-[40px] hover:bg-[var(--surface-raised)]`}>
@@ -1126,6 +1236,68 @@ export function ProjectDetail({
   const totalPieces = bom.reduce((n, line) => n + line.pieces, 0);
   const NUM = "text-right font-mono text-[13px] font-semibold fs-display-num";
 
+  /** The same bill of material on the phone: one card, a drawn tile per line
+   *  of stock with its cuts under it, and the total on a tray at the foot. */
+  const phoneBom =
+    rows.length === 0 ? (
+      <div className="fs-pal-group px-4 py-5 text-[15px] text-muted">{t("projects.emptyRow")}</div>
+    ) : (
+      <section aria-label={t("projects.tabs.bom")} className="fs-pal-group pt-1.5">
+        <ol className="m-0 list-none p-0">
+          {bom.map((line) => {
+            const first = line.cuts[0];
+            const input =
+              first.partIndex !== undefined ? first.calc.templateParts![first.partIndex].input : first.calc.input;
+            const buy = buyByKey?.get(line.key);
+            return (
+              <li
+                key={line.key}
+                aria-label={t("projects.bom.lineAria", { name: line.name, count: line.cuts.length })}
+                className="pt-1.5"
+              >
+                <div className="flex items-center gap-3 pr-4 pl-2.5">
+                  <SteelTile input={input} size={46} />
+                  <span className="min-w-0 flex-1">
+                    <span className="block text-[17px] leading-5 font-semibold text-foreground">{line.name}</span>
+                    <span className="block font-mono text-[14px] text-muted">
+                      {[line.gradeLabel, buy ? t("projects.bom.buy", { units: buy }) : lineQty(line), asmLabels.line.get(line.key)]
+                        .filter(Boolean)
+                        .join(" · ")}
+                    </span>
+                  </span>
+                  <span className="flex-shrink-0 text-right font-mono whitespace-nowrap">
+                    <span className="block text-[16px] font-semibold text-foreground">
+                      {fsWeight(line.weightKg)} {fsWeightUnit()}
+                    </span>
+                    <span className="block text-[14px] text-muted">
+                      {sym} {fsMoney(line.amount)}
+                    </span>
+                  </span>
+                </div>
+                <ol className="m-0 list-none p-0">
+                  {line.cuts.map((cut) => renderCut(cut, asmLabels.perCut.has(line.key), line.cuts.length))}
+                </ol>
+              </li>
+            );
+          })}
+        </ol>
+        <div
+          className="m-1.5 flex items-baseline justify-between gap-3 rounded-[18px] px-3.5 py-3"
+          style={{ background: "var(--surface-inset)" }}
+        >
+          <span className="min-w-0">
+            <span className="block text-[16px] font-semibold">{t("projects.bom.total")}</span>
+            <span className="block text-[14px] text-muted">
+              {t("projects.bom.summary", { lines: bom.length, cuts: cutCount })}
+            </span>
+          </span>
+          <span className="text-right font-mono text-[17px] font-semibold whitespace-nowrap">
+            {sym} {fsMoney(summary.totalCost)}
+          </span>
+        </div>
+      </section>
+    );
+
   /** The bill of material: one line per stock bought, its cuts beneath. */
   const bomTable =
     rows.length === 0 ? (
@@ -1137,7 +1309,6 @@ export function ProjectDetail({
       </div>
     ) : (
       <section aria-label={t("projects.tabs.bom")} className="flex flex-col">
-        {!compact && (
           <div
             aria-hidden="true"
             className={`${BOM_ROW} fs-track-label pb-2 text-[10px] font-bold uppercase text-muted`}
@@ -1152,11 +1323,7 @@ export function ProjectDetail({
             <span className="text-right">{t("projects.bom.columns.amount")}</span>
             <span />
           </div>
-        )}
-        <ol
-          className="m-0 list-none p-0"
-          style={compact ? { borderTop: "1px solid var(--foreground)" } : undefined}
-        >
+        <ol className="m-0 list-none p-0">
           {bom.map((line, index) => {
             const buy = buyByKey?.get(line.key);
             const name = (
@@ -1167,13 +1334,12 @@ export function ProjectDetail({
                     {asmLabels.line.get(line.key)}
                   </span>
                 )}
-                {compact && <span className="font-mono text-[11px] text-muted">{line.gradeLabel}</span>}
-                {!compact && line.cuts.length > 1 && (
+                {line.cuts.length > 1 && (
                   <span className="font-mono text-[11px] text-muted-faint">
                     {t("projects.bom.cutCount", { count: line.cuts.length })}
                   </span>
                 )}
-                {!compact && buy && (
+                {buy && (
                   <span className="font-mono text-[11px] text-muted">{t("projects.bom.buy", { units: buy })}</span>
                 )}
               </span>
@@ -1185,20 +1351,6 @@ export function ProjectDetail({
                 className="py-1.5"
                 style={{ borderBottom: "1px solid var(--border)" }}
               >
-                {compact ? (
-                  <div className="flex flex-col gap-0.5 pb-1 pt-1.5">
-                    <div className="flex items-baseline justify-between gap-3">
-                      {name}
-                      <span className="font-mono text-[13px] font-semibold fs-display-num">{fsMoney(line.amount)}</span>
-                    </div>
-                    <div className="flex justify-between gap-3 font-mono text-[11px] text-muted fs-display-num">
-                      <span>{buy ? t("projects.bom.buy", { units: buy }) : lineQty(line)}</span>
-                      <span>
-                        {fsWeight(line.weightKg)} {fsWeightUnit()}
-                      </span>
-                    </div>
-                  </div>
-                ) : (
                   <div className={`${BOM_ROW} min-h-[44px]`}>
                     <span className="font-mono text-[12px] text-muted-faint">{String(index + 1).padStart(2, "0")}</span>
                     {name}
@@ -1209,36 +1361,28 @@ export function ProjectDetail({
                     <span className={NUM}>{fsMoney(line.amount)}</span>
                     <span />
                   </div>
-                )}
-                <ol className="m-0 flex list-none flex-col p-0">{line.cuts.map((cut) => renderCut(cut, asmLabels.perCut.has(line.key)))}</ol>
+                <ol className="m-0 flex list-none flex-col p-0">{line.cuts.map((cut) => renderCut(cut, asmLabels.perCut.has(line.key), line.cuts.length))}</ol>
               </li>
             );
           })}
         </ol>
         <div
-          className={compact ? "flex items-baseline justify-between gap-3 py-3" : `${BOM_ROW} min-h-[52px]`}
+          className={`${BOM_ROW} min-h-[52px]`}
           style={{ borderBottom: "3px double var(--foreground)" }}
         >
-          {!compact && <span />}
+          <span />
           <span className="flex min-w-0 flex-wrap items-baseline gap-x-3">
             <span className="text-[13px] font-semibold">{t("projects.bom.total")}</span>
             <span className="font-mono text-[11px] text-muted">
               {t("projects.bom.summary", { lines: bom.length, cuts: cutCount })}
             </span>
           </span>
-          {!compact && (
-            <>
-              <span />
-              <span className={NUM}>{totalPieces}</span>
-              <span />
-              <span className={NUM}>{fsWeight(summary.totalWeightKg)}</span>
-            </>
-          )}
-          <span className={NUM}>
-            {compact && `${sym} `}
-            {fsMoney(summary.totalCost)}
-          </span>
-          {!compact && <span />}
+          <span />
+          <span className={NUM}>{totalPieces}</span>
+          <span />
+          <span className={NUM}>{fsWeight(summary.totalWeightKg)}</span>
+          <span className={NUM}>{fsMoney(summary.totalCost)}</span>
+          <span />
         </div>
       </section>
     );
@@ -1251,36 +1395,88 @@ export function ProjectDetail({
     : [];
   const heaviest = Math.max(1, ...assemblyWeights.map((a) => a.kg));
 
+  const quoteSheet = (
+    <ProjectQuote
+      project={project}
+      actions={actions}
+      summary={summary}
+      globalMarginPercent={marginPercent}
+    />
+  );
+  const assemblyBars = (
+    <>
+      {assemblyWeights.map((asm) => (
+        <div
+          key={asm.name}
+          className="grid items-center gap-2.5"
+          style={{ gridTemplateColumns: "minmax(0, 7rem) minmax(0, 1fr) 4.5rem", height: 28 }}
+        >
+          <span className="truncate text-[12.5px]">{asm.name}</span>
+          <span className="block h-1.5" style={{ background: "var(--surface-inset)" }}>
+            <span
+              className="block h-1.5"
+              style={{ width: `${(asm.kg / heaviest) * 100}%`, background: "var(--foreground-secondary)" }}
+            />
+          </span>
+          <span className="text-right font-mono text-[12px] fs-display-num">{fsWeight(asm.kg)}</span>
+        </div>
+      ))}
+    </>
+  );
+  const notesField = (
+    <textarea
+      id={`project-notes-${project.id}`}
+      value={notes}
+      onChange={(e) => setNotes(e.target.value)}
+      onBlur={() => actions.onUpdateNotes(project.id, notes)}
+      placeholder={t("projects.notesPlaceholder")}
+      aria-label={t("projects.notesLabel")}
+      rows={compact ? 3 : 4}
+      className="block w-full resize-y rounded-none border border-border bg-[var(--surface)] px-3 py-2 text-[13px] leading-relaxed text-foreground placeholder:text-muted-faint outline-none"
+    />
+  );
+  const activityLog =
+    activity.length === 0 ? (
+      <p className="text-[12px] text-muted-faint">{t("projects.activity.empty")}</p>
+    ) : (
+      <ul className="m-0 flex list-none flex-col p-0">
+        {activity.slice(0, 12).map((entry) => (
+          <li
+            key={entry.id}
+            className="flex items-baseline justify-between gap-3 py-1.5 text-[12px]"
+            style={{ borderBottom: "1px solid var(--border-faint)" }}
+          >
+            <span className="leading-snug text-foreground-secondary">{formatActivity(entry, t)}</span>
+            <span className="flex-shrink-0 font-mono text-[11px] text-muted-faint">
+              {formatRelativeTime(entry.at, t)}
+            </span>
+          </li>
+        ))}
+      </ul>
+    );
+
+  /** The phone's Quote tab: the quote, then what else the job carries, a card each. */
+  const phoneRail = (
+    <>
+      <div className="fs-pal-group px-4 py-4">{quoteSheet}</div>
+      {assemblyWeights.length > 0 && (
+        <SoftCard title={t("projects.quote.weightByAssembly")}>{assemblyBars}</SoftCard>
+      )}
+      <SoftCard title={t("projects.notesLabel")}>{notesField}</SoftCard>
+      <SoftCard title={t("projects.activityLabel")}>{activityLog}</SoftCard>
+    </>
+  );
+
   const rail = (
     <div className="flex flex-col gap-8">
-      <ProjectQuote
-        project={project}
-        actions={actions}
-        summary={summary}
-        globalMarginPercent={marginPercent}
-      />
+      {quoteSheet}
 
       {assemblyWeights.length > 0 && (
         <section aria-label={t("projects.quote.weightByAssembly")} className="flex flex-col">
           <div className="fs-track-label mb-2 text-[10px] font-bold uppercase text-muted">
             {t("projects.quote.weightByAssembly")}
           </div>
-          {assemblyWeights.map((asm) => (
-            <div
-              key={asm.name}
-              className="grid items-center gap-2.5"
-              style={{ gridTemplateColumns: "minmax(0, 7rem) minmax(0, 1fr) 4.5rem", height: 28 }}
-            >
-              <span className="truncate text-[12.5px]">{asm.name}</span>
-              <span className="block h-1.5" style={{ background: "var(--surface-inset)" }}>
-                <span
-                  className="block h-1.5"
-                  style={{ width: `${(asm.kg / heaviest) * 100}%`, background: "var(--foreground-secondary)" }}
-                />
-              </span>
-              <span className="text-right font-mono text-[12px] fs-display-num">{fsWeight(asm.kg)}</span>
-            </div>
-          ))}
+          {assemblyBars}
         </section>
       )}
 
@@ -1291,39 +1487,14 @@ export function ProjectDetail({
         >
           {t("projects.notesLabel")}
         </label>
-        <textarea
-          id={`project-notes-${project.id}`}
-          value={notes}
-          onChange={(e) => setNotes(e.target.value)}
-          onBlur={() => actions.onUpdateNotes(project.id, notes)}
-          placeholder={t("projects.notesPlaceholder")}
-          rows={compact ? 3 : 4}
-          className="w-full resize-y rounded-none border border-border bg-[var(--surface)] px-3 py-2 text-[13px] leading-relaxed text-foreground placeholder:text-muted-faint outline-none"
-        />
+        {notesField}
       </section>
 
       <section className="flex flex-col">
         <div className="fs-track-label mb-2 text-[10px] font-bold uppercase text-muted">
           {t("projects.activityLabel")}
         </div>
-        {activity.length === 0 ? (
-          <p className="text-[12px] text-muted-faint">{t("projects.activity.empty")}</p>
-        ) : (
-          <ul className="m-0 flex list-none flex-col p-0">
-            {activity.slice(0, 12).map((entry) => (
-              <li
-                key={entry.id}
-                className="flex items-baseline justify-between gap-3 py-1.5 text-[12px]"
-                style={{ borderBottom: "1px solid var(--border-faint)" }}
-              >
-                <span className="leading-snug text-foreground-secondary">{formatActivity(entry, t)}</span>
-                <span className="flex-shrink-0 font-mono text-[11px] text-muted-faint">
-                  {formatRelativeTime(entry.at, t)}
-                </span>
-              </li>
-            ))}
-          </ul>
-        )}
+        {activityLog}
       </section>
     </div>
   );
@@ -1338,14 +1509,147 @@ export function ProjectDetail({
     { key: "surface", label: t("projects.stats.surface"), value: `${summary.totalSurfaceAreaM2.toFixed(1)} m²` },
   ];
 
+  const modals = (
+    <>
+      {/* Interactive Sub-Assembly Picker Modal */}
+      {pickingAssemblyRow && (
+        <AssemblyPickerModal
+          currentAssembly={pickingAssemblyRow.assembly}
+          existingAssemblies={existingAssemblies}
+          onSelect={(asm) => {
+            actions.onSetItemAssembly?.(project.id, pickingAssemblyRow.id, asm);
+            setPickingAssemblyRow(null);
+          }}
+          onClose={() => setPickingAssemblyRow(null)}
+        />
+      )}
+
+      {/* Drop a library assembly into this project */}
+      {showTemplateModal && (
+        <InsertAssemblyModal
+          assemblies={actions.libraryAssemblies ?? []}
+          onInsert={(entry, mult, asmName) => {
+            actions.onInsertAssembly?.(project.id, entry, mult, asmName);
+          }}
+          onClose={() => setShowTemplateModal(false)}
+        />
+      )}
+
+      {/* In-Place Sub-Assembly Scaling Modal */}
+      {scalingAssembly && (
+        <ScaleAssemblyModal
+          assemblyName={scalingAssembly.name}
+          itemCount={scalingAssembly.count}
+          onScale={(mult) => {
+            actions.onScaleSubAssembly?.(project.id, scalingAssembly.name, mult);
+          }}
+          onClose={() => setScalingAssembly(null)}
+        />
+      )}
+
+      {/* Save this sub-assembly back into the library */}
+      {savingTemplateAsm && (
+        <SaveAssemblyToLibraryModal
+          assemblyName={savingTemplateAsm.name}
+          items={savingTemplateAsm.items}
+          onSave={(name, description, category) => {
+            actions.onSaveAssemblyToLibrary?.(name, savingTemplateAsm.items, description, category);
+          }}
+          onClose={() => setSavingTemplateAsm(null)}
+        />
+      )}
+    </>
+  );
+
+  if (compact) {
+    return (
+      <div className="flex min-h-full flex-col gap-2">
+        <PhoneProjectHead
+          project={project}
+          summary={summary}
+          onOpenCustomer={actions.onOpenCustomer}
+          title={<EditableTitle name={project.name} onRename={(name) => actions.onRename(project.id, name)} />}
+          status={
+            <StatusBadge
+              compact
+              status={summary.status}
+              name={project.name}
+              onChange={(status) => actions.onUpdateMeta(project.id, { status })}
+            />
+          }
+          menu={
+            <RowMenu
+              soft
+              size={44}
+              ariaLabel={t("common.more")}
+              items={[
+                { id: "insert", label: t("assembly.insertTitle"), onSelect: () => setShowTemplateModal(true) },
+                ...menuItems,
+              ]}
+            />
+          }
+        />
+
+        {editingDetails && (
+          <DetailsForm
+            project={project}
+            actions={actions}
+            marginPercent={marginPercent}
+            onDone={() => setEditingDetails(false)}
+          />
+        )}
+
+        <div role="tablist" aria-label={project.name} className="fs-seg flex-shrink-0">
+          {tabs.map((tab) => (
+            <button
+              key={tab.id}
+              type="button"
+              role="tab"
+              aria-selected={activeTab === tab.id}
+              onClick={() => setDetailTab(tab.id)}
+            >
+              {tab.label}
+            </button>
+          ))}
+        </div>
+
+        {activeTab === "cutting" ? (
+          <div className="pb-4">
+            <ProjectCutting project={project} compact />
+          </div>
+        ) : activeTab === "order" ? (
+          <div className="pb-4">
+            <ProjectProcurement project={project} compact />
+          </div>
+        ) : activeTab === "details" ? (
+          <div className="flex flex-col gap-2 pb-4">{phoneRail}</div>
+        ) : (
+          <>
+            {activeTab === "assemblies" ? itemsTable : phoneBom}
+            <QuickAddCommandBar
+              compact
+              projectId={project.id}
+              actions={actions}
+              existingAssemblies={existingAssemblies}
+              targetAssembly={quickAddAssembly}
+              onTargetAssemblyChange={setQuickAddAssembly}
+            />
+          </>
+        )}
+
+        {modals}
+      </div>
+    );
+  }
+
   return (
     <div className="flex flex-1 min-w-0 flex-col overflow-hidden">
       {/* Header */}
       <div
         className="flex-shrink-0"
         style={{
-          padding: compact ? "0 0 14px" : "14px 20px 14px",
-          borderBottom: compact ? "none" : "1px solid var(--border-faint)",
+          padding: "14px 20px 14px",
+          borderBottom: "1px solid var(--border-faint)",
         }}
       >
         <div className="flex items-center gap-1.5 font-mono text-[11px] text-muted">
@@ -1372,7 +1676,6 @@ export function ProjectDetail({
             <EditableTitle
               name={project.name}
               onRename={(name) => actions.onRename(project.id, name)}
-              compact={compact}
             />
             <StatusBadge
               status={summary.status}
@@ -1468,42 +1771,14 @@ export function ProjectDetail({
       </div>
 
       <div
-        className={compact ? "flex flex-col gap-3 pt-3" : "flex-1 overflow-y-auto"}
-        style={compact ? undefined : { padding: "20px 32px 40px" }}
+        className="flex-1 overflow-y-auto"
+        style={{ padding: "20px 32px 40px" }}
       >
         <div
-          className={compact || !withRail ? "flex flex-col" : "grid items-start gap-x-10"}
-          style={compact || !withRail ? undefined : { gridTemplateColumns: "minmax(0, 1fr) minmax(0, 360px)" }}
+          className={!withRail ? "flex flex-col" : "grid items-start gap-x-10"}
+          style={!withRail ? undefined : { gridTemplateColumns: "minmax(0, 1fr) minmax(0, 360px)" }}
         >
           <div className="flex min-w-0 flex-col gap-4">
-            {compact ? (
-              withRail && (
-                <div
-                  className="flex items-end justify-between gap-3 py-3"
-                  style={{ borderTop: "1px solid var(--foreground)", borderBottom: "1px solid var(--border)" }}
-                >
-                  <div className="flex min-w-0 flex-col">
-                    <span className="fs-track-label text-[10px] font-bold uppercase text-muted">
-                      {t("projects.stats.grandTotalQuote")}
-                    </span>
-                    <span
-                      className="truncate font-mono fs-display-num"
-                      style={{ fontSize: 30, letterSpacing: -0.9, lineHeight: 1.15, color: "var(--accent-text)" }}
-                    >
-                      {/* The same figure the Quote tab leads with: with VAT
-                          when the job charges it. */}
-                      {sym} {fsMoney(summary.grossTotal)}
-                    </span>
-                  </div>
-                  <div className="flex-shrink-0 text-right font-mono text-[12px] leading-relaxed text-foreground-secondary fs-display-num">
-                    <div>
-                      {fsWeight(summary.totalWeightKg)} {fsWeightUnit()}
-                    </div>
-                    <div>{t("projects.itemCount", { count: summary.itemCount })}</div>
-                  </div>
-                </div>
-              )
-            ) : (
               <dl
                 className="m-0 grid grid-cols-4"
                 style={{ borderTop: "1px solid var(--foreground)", borderBottom: "1px solid var(--border)" }}
@@ -1519,10 +1794,8 @@ export function ProjectDetail({
                   </div>
                 ))}
               </dl>
-            )}
 
-            {/* Bill of material · By assembly · Cut plan · Order, plus Details
-                on the phone, where the quote rail can't sit beside the table. */}
+            {/* Bill of material · By assembly · Cut plan · Order. */}
             <div
               role="tablist"
               className="flex max-w-full gap-5 overflow-x-auto"
@@ -1539,7 +1812,7 @@ export function ProjectDetail({
                     onClick={() => setDetailTab(tab.id)}
                     className="flex-shrink-0 cursor-pointer whitespace-nowrap border-0 bg-transparent px-0 text-[13px] transition-colors"
                     style={{
-                      height: compact ? 44 : 38,
+                      height: 38,
                       color: active ? "var(--foreground)" : "var(--muted)",
                       fontWeight: active ? 600 : 500,
                       boxShadow: active ? "inset 0 -2px 0 var(--foreground)" : "none",
@@ -1553,14 +1826,12 @@ export function ProjectDetail({
 
             {activeTab === "cutting" ? (
               <div className="w-full min-w-0">
-                <ProjectCutting project={project} compact={compact} />
+                <ProjectCutting project={project} />
               </div>
             ) : activeTab === "order" ? (
               <div className="w-full min-w-0">
-                <ProjectProcurement project={project} compact={compact} />
+                <ProjectProcurement project={project} />
               </div>
-            ) : activeTab === "details" ? (
-              rail
             ) : (
               <div className="flex min-w-0 flex-col">
                 <QuickAddCommandBar
@@ -1575,7 +1846,7 @@ export function ProjectDetail({
             )}
           </div>
 
-          {!compact && withRail && (
+          {withRail && (
             <aside className="min-w-0" style={{ borderLeft: "1px solid var(--border)", paddingLeft: 24 }}>
               {rail}
             </aside>
@@ -1583,53 +1854,7 @@ export function ProjectDetail({
         </div>
       </div>
 
-      {/* Interactive Sub-Assembly Picker Modal */}
-      {pickingAssemblyRow && (
-        <AssemblyPickerModal
-          currentAssembly={pickingAssemblyRow.assembly}
-          existingAssemblies={existingAssemblies}
-          onSelect={(asm) => {
-            actions.onSetItemAssembly?.(project.id, pickingAssemblyRow.id, asm);
-            setPickingAssemblyRow(null);
-          }}
-          onClose={() => setPickingAssemblyRow(null)}
-        />
-      )}
-
-      {/* Drop a library assembly into this project */}
-      {showTemplateModal && (
-        <InsertAssemblyModal
-          assemblies={actions.libraryAssemblies ?? []}
-          onInsert={(entry, mult, asmName) => {
-            actions.onInsertAssembly?.(project.id, entry, mult, asmName);
-          }}
-          onClose={() => setShowTemplateModal(false)}
-        />
-      )}
-
-      {/* In-Place Sub-Assembly Scaling Modal */}
-      {scalingAssembly && (
-        <ScaleAssemblyModal
-          assemblyName={scalingAssembly.name}
-          itemCount={scalingAssembly.count}
-          onScale={(mult) => {
-            actions.onScaleSubAssembly?.(project.id, scalingAssembly.name, mult);
-          }}
-          onClose={() => setScalingAssembly(null)}
-        />
-      )}
-
-      {/* Save this sub-assembly back into the library */}
-      {savingTemplateAsm && (
-        <SaveAssemblyToLibraryModal
-          assemblyName={savingTemplateAsm.name}
-          items={savingTemplateAsm.items}
-          onSave={(name, description, category) => {
-            actions.onSaveAssemblyToLibrary?.(name, savingTemplateAsm.items, description, category);
-          }}
-          onClose={() => setSavingTemplateAsm(null)}
-        />
-      )}
+      {modals}
     </div>
   );
 }

@@ -77,9 +77,9 @@ export function HistoryList({
             0,
           );
           return (
-            <section key={group.day} aria-label={t(`history.${group.day}`)}>
+            <section key={group.day} className="fs-day" aria-label={t(`history.${group.day}`)}>
               <div
-                className="flex items-baseline gap-2"
+                className="fs-day-head flex items-baseline gap-2"
                 style={{ padding: "6px 0 4px", borderBottom: "1px solid var(--border)" }}
               >
                 <h3 className="fs-track-label text-[10px] font-bold uppercase text-muted m-0">
@@ -93,7 +93,7 @@ export function HistoryList({
               {rows.map(({ query, rp }) => (
                 <div
                   key={query}
-                  className="group flex items-center gap-2.5"
+                  className="fs-day-row group flex items-center gap-2.5"
                   style={{
                     padding: compact ? "6px 0" : "9px 0",
                     borderBottom: "1px solid var(--border-faint)",

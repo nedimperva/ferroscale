@@ -6,7 +6,7 @@ import { fsMoney, fsWeight, fsWeightUnit } from "@ferroscale/metal-core";
 import type { CommandParserSettings } from "@ferroscale/metal-core";
 import type { LengthUnit } from "@/lib/calculator/types";
 import { isAssemblyEntry as isAssembly, type SavedEntry } from "@/hooks/useSaved";
-import { collectSavedTags, filterSortSaved, type SavedSort } from "@/lib/saved/query";
+import { collectSavedTags, filterSortSaved, SAVED_SORTS, type SavedSort } from "@/lib/saved/query";
 import { buildSavedCardModel, type SavedCardModel } from "../saved/saved-model";
 import { PinIcon, SavedCard, SavedThumb, type SavedCardActions } from "../saved/saved-card";
 import {
@@ -19,6 +19,8 @@ import { EmptyState } from "../empty-state";
 import { RowMenu } from "../row-menu";
 import { DeskIcon, Kbd } from "../desktop/desk-atoms";
 import { DeskViewHeader } from "../desktop/desk-rail";
+import { SOFT_PILL_ROW } from "../phone/soft";
+import { PartTile } from "./part-tile";
 
 /**
  * Parts (2e) — what "Saved" becomes once it has a job.
@@ -160,11 +162,9 @@ function PinnedCard({
 function PartsRow({
   model,
   actions,
-  compact,
 }: {
   model: SavedCardModel;
   actions: PartsActions;
-  compact?: boolean;
 }) {
   const t = useTranslations("command");
   const { entry } = model;
@@ -310,44 +310,6 @@ function PartsRow({
 
   const totalText =
     model.totalKg != null ? `${fsWeight(model.totalKg)} ${fsWeightUnit()}` : "—";
-
-  if (compact) {
-    return (
-      // Four actions and a name do not share 390px: the name came out as
-      // "HEA …" over "HEA + Plat…". The row takes two lines here — the thing
-      // you are looking for gets the width, and every action keeps its word.
-      <div
-        className="flex flex-col gap-2 border-t border-border-faint first:border-t-0"
-        style={{ padding: "10px 8px 10px 12px" }}
-      >
-        <button
-          type="button"
-          onClick={() => actions.onPick(entry)}
-          className="flex min-w-0 flex-col gap-0.5 border-0 bg-transparent p-0 text-left cursor-pointer"
-        >
-          <span className="flex min-w-0 items-center gap-2">
-            <SavedThumb model={model} size={24} />
-            <span className="min-w-0 truncate font-bold text-[14px] text-foreground">
-              {entry.name.trim() || model.specLabel}
-            </span>
-          </span>
-          <span className="font-mono text-[11px] text-muted truncate">
-            {specText}
-            <span className="font-bold" style={{ color: "var(--accent-text)" }}>
-              {" · "}
-              {totalText}
-            </span>
-          </span>
-        </button>
-        <div className="flex items-center gap-2">
-          {useButton}
-          {projectButton}
-          {editButton}
-          <span className="ml-auto">{menu}</span>
-        </div>
-      </div>
-    );
-  }
 
   return (
     <div
@@ -502,6 +464,111 @@ export function PartsView({
   const emptyScope = scope.length === 0;
   const filtering = query.search.trim() !== "" || query.tags.length > 0;
 
+  const noMatch = (
+    <EmptyState
+      compact
+      title={t("saved.noMatchTitle")}
+      body={t("saved.noMatchBody")}
+      action={
+        <button
+          type="button"
+          onClick={() => setQuery({ search: "", sort: query.sort, tags: [] })}
+          className="rounded-none px-3.5 h-9 text-[13px] font-bold cursor-pointer"
+          style={{
+            border: "1px solid var(--border-faint)",
+            background: "var(--surface)",
+            color: "var(--foreground)",
+          }}
+        >
+          {t("saved.clearFilters")}
+        </button>
+      }
+    />
+  );
+
+  // Pinned first on the phone too, without a shelf of their own: the list is
+  // tiles already, and the bookmark on each says which they are.
+  const phoneModels = [
+    ...models.filter((model) => model.entry.pinned),
+    ...models.filter((model) => !model.entry.pinned),
+  ];
+  const phoneList = (
+    <div className="flex flex-col gap-2.5 pb-4">
+      <SavedToolbar
+        compact
+        state={query}
+        onChange={(patch) => setQuery((current) => ({ ...current, ...patch }))}
+        availableTags={tags}
+      />
+      <div className={SOFT_PILL_ROW}>
+        {(
+          [
+            ["all", saved.length],
+            ["parts", parts.length],
+            ["assemblies", assemblies.length],
+          ] as const
+        ).map(([id, count]) => (
+          <button
+            key={id}
+            type="button"
+            className="fs-pill"
+            aria-pressed={filter === id}
+            onClick={() => setFilter(id)}
+          >
+            {t(`parts.filters.${id}`)} {count}
+          </button>
+        ))}
+        <select
+          className="fs-pill"
+          value={query.sort}
+          onChange={(e) => setQuery((current) => ({ ...current, sort: e.target.value as SavedSort }))}
+          aria-label={t("saved.sortLabel")}
+        >
+          {SAVED_SORTS.map((sort) => (
+            <option key={sort} value={sort}>
+              {t(`saved.sort.${sort}`)}
+            </option>
+          ))}
+        </select>
+      </div>
+      {tags.length > 0 && (
+        <div className={SOFT_PILL_ROW}>
+          {tags.map((tag) => {
+            const on = query.tags.includes(tag);
+            return (
+              <button
+                key={tag}
+                type="button"
+                className="fs-pill"
+                aria-pressed={on}
+                onClick={() =>
+                  setQuery((current) => ({
+                    ...current,
+                    tags: on ? current.tags.filter((x) => x !== tag) : [...current.tags, tag],
+                  }))
+                }
+              >
+                {tag}
+              </button>
+            );
+          })}
+        </div>
+      )}
+      {models.length === 0 ? (
+        noMatch
+      ) : (
+        <ul
+          className="m-0 grid list-none grid-cols-2 gap-2 p-0"
+          aria-label={t(`parts.section.${filter}`)}
+        >
+          {phoneModels.map((model) => (
+            <PartTile key={model.entry.id} model={model} actions={actions} />
+          ))}
+        </ul>
+      )}
+    </div>
+  );
+
   const list = emptyScope ? (
     <EmptyState
       compact={compact}
@@ -544,18 +611,19 @@ export function PartsView({
         )
       }
     />
+  ) : compact ? (
+    phoneList
   ) : (
     <div className="flex flex-col gap-3">
       <SavedToolbar
-        compact={compact}
         state={query}
         onChange={(patch) => setQuery((current) => ({ ...current, ...patch }))}
         availableTags={tags}
-        density={compact ? undefined : density}
-        onSetDensity={compact ? undefined : setDensity}
-        selecting={compact ? undefined : selecting}
+        density={density}
+        onSetDensity={setDensity}
+        selecting={selecting}
         onToggleSelecting={
-          compact || !actions.onRemoveMany
+          !actions.onRemoveMany
             ? undefined
             : () => (selecting ? stopSelecting() : setSelecting(true))
         }
@@ -586,9 +654,7 @@ export function PartsView({
           <div
             className="grid gap-2.5"
             style={{
-              gridTemplateColumns: compact
-                ? "repeat(auto-fill, minmax(150px, 1fr))"
-                : "repeat(auto-fill, minmax(215px, 1fr))",
+              gridTemplateColumns: "repeat(auto-fill, minmax(215px, 1fr))",
             }}
           >
             {pinnedModels.map((model) => (
@@ -614,26 +680,8 @@ export function PartsView({
           {t(`parts.section.${filter}`)}
         </div>
         {models.length === 0 ? (
-          <EmptyState
-            compact
-            title={t("saved.noMatchTitle")}
-            body={t("saved.noMatchBody")}
-            action={
-              <button
-                type="button"
-                onClick={() => setQuery({ search: "", sort: query.sort, tags: [] })}
-                className="rounded-none px-3.5 h-9 text-[13px] font-bold cursor-pointer"
-                style={{
-                  border: "1px solid var(--border-faint)",
-                  background: "var(--surface)",
-                  color: "var(--foreground)",
-                }}
-              >
-                {t("saved.clearFilters")}
-              </button>
-            }
-          />
-        ) : density === "grid" && !compact ? (
+          noMatch
+        ) : density === "grid" ? (
           <div
             className="grid gap-3"
             style={{
@@ -655,7 +703,6 @@ export function PartsView({
             role="table"
             aria-label={t(`parts.section.${filter}`)}
           >
-            {!compact && (
               <div
                 role="row"
                 className="flex items-center gap-3 font-mono text-[10px] text-muted uppercase"
@@ -675,13 +722,11 @@ export function PartsView({
                 </span>
                 <span role="columnheader" style={{ width: 108 }} aria-label={t("common.more")} />
               </div>
-            )}
             {models.map((model) => (
               <PartsRow
                 key={model.entry.id}
                 model={model}
                 actions={actions}
-                compact={compact}
               />
             ))}
           </div>
@@ -690,9 +735,7 @@ export function PartsView({
     </div>
   );
 
-  if (compact) {
-    return <div className="flex flex-col gap-3">{list}</div>;
-  }
+  if (compact) return list;
 
   return (
     <div className="flex flex-1 min-w-0 flex-col overflow-hidden">

@@ -76,9 +76,11 @@ export function CustomerRows({
 export function CustomerFilterChips({
   archived,
   onChange,
+  compact = false,
 }: {
   archived: boolean;
   onChange: (archived: boolean) => void;
+  compact?: boolean;
 }) {
   const t = useTranslations("command");
   const chip = (on: boolean) => ({
@@ -93,8 +95,8 @@ export function CustomerFilterChips({
         type="button"
         aria-pressed={!archived}
         onClick={() => onChange(false)}
-        className="text-[12px] font-semibold cursor-pointer"
-        style={chip(!archived)}
+        className={compact ? "fs-pill" : "text-[12px] font-semibold cursor-pointer"}
+        style={compact ? undefined : chip(!archived)}
       >
         {t("customers.filterActive")}
       </button>
@@ -102,8 +104,8 @@ export function CustomerFilterChips({
         type="button"
         aria-pressed={archived}
         onClick={() => onChange(true)}
-        className="text-[12px] font-semibold cursor-pointer"
-        style={chip(archived)}
+        className={compact ? "fs-pill" : "text-[12px] font-semibold cursor-pointer"}
+        style={compact ? undefined : chip(archived)}
       >
         {t("customers.filterArchived")}
       </button>

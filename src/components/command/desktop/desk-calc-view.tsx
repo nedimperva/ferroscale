@@ -934,7 +934,7 @@ export function DeskCalcView({
             }}
           >
             <div className="px-5 pt-4 pb-4">
-              {/* Quiet profile heading in Instrument Serif + inline LIVE/WAITING LED */}
+              {/* Quiet profile heading + inline LIVE/WAITING LED */}
               <div className="flex items-baseline justify-between gap-3 mb-2">
                 <div className="flex items-baseline gap-2.5 min-w-0">
                   <h2 className="fs-title m-0 text-[25px] leading-[1.06] text-foreground truncate">
@@ -965,7 +965,7 @@ export function DeskCalcView({
                 </span>
               </div>
 
-              {/* Hero figure (JetBrains Mono medium 500) paired with tap-to-swap secondary */}
+              {/* Hero figure (medium 500) paired with tap-to-swap secondary */}
               <div className="flex items-baseline justify-between gap-4 flex-wrap pt-0.5">
                 <button
                   type="button"

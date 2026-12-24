@@ -1688,7 +1688,7 @@ export function CommandShell() {
       // A column. When the OS keyboard
       // opens, visualViewport height + offsetTop keep the bottom command bar
       // docked flush above the keyboard in the thumb zone.
-      className="fs-palette fixed inset-0 flex flex-col overflow-hidden"
+      className="fs-palette fs-phone fixed inset-0 flex flex-col overflow-hidden"
       style={{
         background: "var(--surface)",
         transition: "background 220ms ease",
@@ -1729,7 +1729,7 @@ export function CommandShell() {
 
           {/* THE SCALE DISPLAY — the answer on a dark slab at the top: the
               live line, what was just added, or the readout at zero. */}
-          <div className="flex-shrink-0 pt-1">
+          <div className="flex-shrink-0 pt-1.5">
             {phoneHeroRepeatsHint ? null : query.trim() !== "" ? (
               <PhoneHero
                 p={p}
@@ -1750,7 +1750,7 @@ export function CommandShell() {
                 onPrimarySave={primarySave}
                 onCopyAnswer={copyAnswer}
                 actions={
-                  <RowMenu size={36} soft ariaLabel={t("common.more")} items={phoneActions} />
+                  <RowMenu size={40} soft ariaLabel={t("common.more")} items={phoneActions} />
                 }
               />
             ) : lastAdded && !isPhoneTyping ? (
@@ -1803,7 +1803,7 @@ export function CommandShell() {
                     onAll={() => startPhoneLine("", true)}
                   />
                 )}
-                <div className="pt-4 pb-4">
+                <div className="pt-2.5 pb-4">
                   <PhoneTape
                     rows={phoneTapeRows}
                     isWeight={isW}

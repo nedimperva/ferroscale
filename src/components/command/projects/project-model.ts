@@ -1,5 +1,5 @@
 import { CURRENCY_SYMBOLS } from "@ferroscale/metal-core";
-import type { CurrencyCode } from "@/lib/calculator/types";
+import type { CalculationInput, CurrencyCode } from "@/lib/calculator/types";
 import type { NormalizedProfileSnapshot } from "@/lib/profiles/normalize";
 import { priceProject, type ProjectPrice } from "@/lib/projects/pricing";
 import {
@@ -194,6 +194,18 @@ export interface ProjectMixSlice {
   label: string;
   /** Whole percent of the project's steel by weight. */
   pct: number;
+}
+
+/**
+ * Every section in the job, heaviest line first, for drawing what it is made
+ * of. An assembly stands for the parts inside it.
+ */
+export function projectSections(project: Project): CalculationInput[] {
+  return [...project.calculations]
+    .sort((a, b) => b.result.totalWeightKg - a.result.totalWeightKg)
+    .flatMap((calc) =>
+      calc.templateParts?.length ? calc.templateParts.map((part) => part.input) : calc.input ? [calc.input] : [],
+    );
 }
 
 /** "HEA 120" → "HEA", "L 50×50×5" → "L": the family a buyer thinks in. */

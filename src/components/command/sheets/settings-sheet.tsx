@@ -372,16 +372,16 @@ export function CommandSettingsSheet({
           }}
           aria-label={t("settings.searchAria")}
           aria-pressed={searching}
-          className="flex items-center justify-center rounded-none cursor-pointer flex-shrink-0"
+          className="flex items-center justify-center rounded-full cursor-pointer flex-shrink-0"
           style={{
-            width: 32,
-            height: 32,
-            border: "1px solid var(--border-faint)",
+            width: 48,
+            height: 48,
+            border: 0,
             background: searching ? "var(--accent-surface)" : "var(--surface-raised)",
             color: searching ? "var(--accent-text)" : "var(--muted)",
           }}
         >
-          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" aria-hidden="true">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" aria-hidden="true">
             <circle cx="11" cy="11" r="7" />
             <path d="M20 20l-3.5-3.5" />
           </svg>

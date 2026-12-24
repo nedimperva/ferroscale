@@ -4,12 +4,12 @@ import { useMemo } from "react";
 import { useTranslations } from "next-intl";
 import { CURRENCY_SYMBOLS, cmdParse, fsLength, fsMoney, fsWeight, fsWeightUnit } from "@ferroscale/metal-core";
 import type { CommandParserSettings } from "@ferroscale/metal-core";
-import { CommandGlyph } from "./command-glyph";
 import { formatCommandParseName } from "./command-copy";
+import { SteelTile } from "./steel-bar";
 
 /**
- * Today's session as the workspace's tape draws it: each line split into its
- * profile, length × pieces and figure, a ruled total, and the two things done
+ * Today's session on the phone's Tape tab: each line drawn, with its length ×
+ * pieces and figure, the total on a tray at the foot, and the two things done
  * with a session — make it a project, or clear it. Older days stay in Your
  * lines below; Clear only empties today.
  */
@@ -46,68 +46,50 @@ export function SessionToday({
       ? `${fsWeight(kg ?? 0)} ${fsWeightUnit()}`
       : `${sym} ${fsMoney(amount ?? 0)}`;
 
+  const headButton =
+    "min-h-[44px] cursor-pointer border-0 bg-transparent p-0 text-[15px] font-medium";
   return (
-    <section aria-label={t("history.today")} style={{ marginBottom: 22 }}>
-      <div
-        className="flex items-baseline gap-2.5"
-        style={{ paddingBottom: 6, borderBottom: "1px solid var(--foreground)" }}
-      >
-        <h3 className="fs-track-label text-[10px] font-bold uppercase text-muted m-0">
-          {t("history.today")}
-        </h3>
+    <section aria-label={t("history.today")} className="pb-5">
+      <div className="flex min-h-[44px] items-center gap-4 px-2">
+        <h3 className="m-0 text-[17px] font-semibold text-foreground">{t("history.today")}</h3>
         {rows.length > 0 && (
           <>
             <button
               type="button"
               onClick={onSaveAsProject}
-              className="ml-auto bg-transparent border-0 p-0 text-[12px] font-bold cursor-pointer"
-              style={{ minHeight: 32, color: "var(--accent-text)" }}
+              className={`${headButton} ml-auto`}
+              style={{ color: "var(--accent-text)" }}
             >
               {t("desktop.saveSessionAsProjectShort")}
             </button>
-            <button
-              type="button"
-              onClick={onClear}
-              className="bg-transparent border-0 p-0 text-[12px] font-bold text-muted cursor-pointer"
-              style={{ minHeight: 32, paddingLeft: 10 }}
-            >
-              {t("common.clear")}
+            <button type="button" onClick={onClear} className={`${headButton} text-muted`}>
+              <span className="inline-block lowercase first-letter:uppercase">{t("common.clear")}</span>
             </button>
           </>
         )}
       </div>
 
       {rows.length === 0 ? (
-        <div className="font-mono text-[12px] text-muted-faint" style={{ padding: "12px 0" }}>
-          {t("history.nothingToday")}
-        </div>
+        <div className="fs-pal-group px-4 py-5 text-[15px] text-muted">{t("history.nothingToday")}</div>
       ) : (
-        <>
+        <div className="fs-pal-group pt-1.5">
           {rows.map(({ q, rp }) => (
-            <div
-              key={q}
-              className="flex items-center gap-2.5"
-              style={{ minHeight: 48, borderBottom: "1px solid var(--border-faint)" }}
-            >
+            <div key={q} className="flex items-center pr-1.5">
               <button
                 type="button"
                 onClick={() => onLoad(q)}
-                className="flex-1 min-w-0 flex items-center gap-2.5 bg-transparent border-0 p-0 text-left cursor-pointer"
-                style={{ minHeight: 48, color: "var(--foreground)" }}
+                className="flex min-h-[60px] min-w-0 flex-1 cursor-pointer items-center gap-3 border-0 bg-transparent py-0 pr-1 pl-2.5 text-left text-foreground"
               >
-                <span className="flex flex-shrink-0 text-muted" aria-hidden="true">
-                  {rp.alias && <CommandGlyph fam={rp.alias.fam} alias={rp.alias.alias} size={15} />}
+                {rp.calc && <SteelTile input={rp.calc.input} size={42} />}
+                <span className="min-w-0 flex-1">
+                  <span className="block truncate text-[16px] leading-5 font-medium">
+                    {formatCommandParseName(t, rp)}
+                  </span>
+                  <span className="block font-mono text-[14px] text-muted">
+                    {fsLength(rp.lengthM ?? 0)} m × {rp.realQty}
+                  </span>
                 </span>
-                <span className="flex-1 min-w-0 truncate text-[14px] font-bold">
-                  {formatCommandParseName(t, rp)}
-                </span>
-                <span className="font-mono text-[11px] text-muted whitespace-nowrap">
-                  {fsLength(rp.lengthM ?? 0)} m × {rp.realQty}
-                </span>
-                <span
-                  className="font-mono text-[13px] font-semibold text-right whitespace-nowrap"
-                  style={{ minWidth: 76 }}
-                >
+                <span className="font-mono text-[16px] font-medium whitespace-nowrap">
                   {figure(rp.totalKg, rp.totalAmount)}
                 </span>
               </button>
@@ -115,29 +97,27 @@ export function SessionToday({
                 type="button"
                 onClick={() => onRemove(q)}
                 aria-label={t("desktop.removeFromTapeAria", { name: formatCommandParseName(t, rp) ?? q })}
-                className="flex items-center justify-center border-0 text-muted text-[14px] leading-none flex-shrink-0 cursor-pointer"
-                style={{ width: 32, height: 32, background: "var(--surface-inset)" }}
+                className="flex h-11 w-10 flex-shrink-0 cursor-pointer items-center justify-center border-0 bg-transparent text-[20px] leading-none text-muted"
               >
                 ×
               </button>
             </div>
           ))}
           <div
-            className="flex items-center gap-2.5"
-            style={{ padding: "10px 0 0", borderTop: "1.5px solid var(--border-strong)", marginTop: -1 }}
+            className="m-1.5 flex items-baseline justify-between gap-3 rounded-[18px] px-3.5 py-3"
+            style={{ background: "var(--surface-inset)" }}
           >
-            <span className="font-mono text-xs font-bold text-muted">Σ</span>
-            <span className="flex-1 text-[11px] font-bold text-muted" style={{ letterSpacing: 0.8 }}>
-              {t("desktop.runningTotal", { count: rows.length })}
+            <span className="text-[15px] text-muted">
+              {t("phone.tapeTotal", { count: rows.length })}
             </span>
             <span
-              className="font-mono text-[15px] font-extrabold whitespace-nowrap"
-              style={{ color: "var(--accent)" }}
+              className="font-mono text-[18px] font-semibold whitespace-nowrap"
+              style={{ color: "var(--accent-text)" }}
             >
               {figure(totalKg, totalAmount)}
             </span>
           </div>
-        </>
+        </div>
       )}
     </section>
   );

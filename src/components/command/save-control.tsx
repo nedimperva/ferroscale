@@ -33,7 +33,7 @@ export function SaveControl({
   disabled?: boolean;
   onPrimary: () => void;
   onOpenPicker: () => void;
-  /** Phone sizing: 44px targets, label allowed to shrink. */
+  /** Phone sizing: 50px tall and rounded, label allowed to shrink. */
   compact?: boolean;
 }) {
   const t = useTranslations("command");
@@ -44,10 +44,11 @@ export function SaveControl({
       ? t("common.saved")
       : t("save.toLibrary");
 
-  const height = compact ? 44 : 34;
+  const height = compact ? 50 : 34;
 
   return (
-    <div className="flex items-stretch min-w-0" style={{ height }}>
+    <div className={`flex items-stretch min-w-0 ${compact ? "overflow-hidden rounded-2xl" : ""}`}
+      style={{ height }}>
       <button
         type="button"
         onClick={onPrimary}
@@ -55,7 +56,7 @@ export function SaveControl({
         title={label}
         aria-pressed={filing ? undefined : saved}
         className={`inline-flex items-center gap-[7px] min-w-0 font-bold whitespace-nowrap cursor-pointer disabled:cursor-default ${
-          compact ? "flex-1 justify-center text-[13px] px-3" : "text-[13px] px-4"
+          compact ? "flex-1 justify-center text-[15px] px-3" : "text-[13px] px-4"
         }`}
         style={{
           border: "none",
@@ -106,9 +107,13 @@ export function SaveControl({
         style={{
           width: compact ? 44 : 30,
           borderLeft: "1px solid var(--border-faint)",
-          border: "1px solid var(--border)",
+          border: compact ? 0 : "1px solid var(--border)",
           borderLeftWidth: 0,
-          background: disabled ? "var(--border)" : "var(--surface)",
+          background: disabled
+            ? "var(--border)"
+            : compact
+              ? "var(--surface-raised)"
+              : "var(--surface)",
           color: disabled ? "var(--muted)" : "var(--foreground)",
         }}
       >

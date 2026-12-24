@@ -863,6 +863,11 @@
         "done": "Completed"
       },
       "statusAria": "Status of {name}",
+      "selectAria": "Select {name}",
+      "split": {
+        "labour": "Labour",
+        "paint": "Paint, extras"
+      },
       "backToProjects": "Projects",
       "addItem": "Add item",
       "stats": {
@@ -1251,6 +1256,8 @@
       "jobsCount": "{count, plural, one {# job} other {# jobs}}",
       "openCount": "{count} open",
       "overdueCount": "{count} overdue",
+      "openLabel": "open",
+      "lifetimeAmount": "{amount} lifetime",
       "noOpen": "no open jobs",
       "noMatch": "No customers match.",
       "emptyTitle": "No customers yet",
@@ -1300,7 +1307,7 @@
       "toastArchived": "Customer archived",
       "toastRestored": "Customer restored",
       "toastDeleted": "Customer deleted",
-      "switchAria": "Projects or customers",
+      "switchAria": "Tape, saved, projects or customers",
       "preset": "New jobs are priced with",
       "presetShop": "Shop default ({name})"
     },
