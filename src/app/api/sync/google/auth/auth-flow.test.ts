@@ -163,8 +163,8 @@ describe("Google OAuth start, callback and poll routes", () => {
     expect(body).not.toContain("fake-access");
     expect(body).not.toContain(accountEmail);
     expect(body).not.toContain("<script>alert(1)</script>");
-    expect(body.match(/<script>/g)).toHaveLength(1);
-    expect(body.match(/<\/script>/g)).toHaveLength(1);
+    expect(body.match(/<script>/gi)).toHaveLength(1);
+    expect(body.match(/<\/script>/gi)).toHaveLength(1);
     const embedded = body.match(/var payload=(.+?);try\{/);
     expect(embedded).not.toBeNull();
     const inline = JSON.parse(embedded![1]);
