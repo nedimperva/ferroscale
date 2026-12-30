@@ -22,6 +22,7 @@ npm run test:all   # Both suites
 npm run i18n:check # en/bs message parity — fails CI when locales drift
 npx playwright test  # e2e (set PLAYWRIGHT_CHROMIUM_EXECUTABLE to reuse a system Chromium)
 BASE_URL=http://127.0.0.1:3100 npx playwright test  # e2e against a server you started (e.g. `npx next start -p 3100` after a build)
+npm run build && PRODUCTION_SMOKE=1 npx playwright test  # production-only mobile/offline persistence smoke
 ```
 
 Run a single test file: `npx vitest run src/lib/calculator/engine.test.ts`
