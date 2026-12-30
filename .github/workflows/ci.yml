@@ -5,6 +5,10 @@ on:
     branches: [master]
   pull_request:
 
+concurrency:
+  group: ci-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
 jobs:
   checks:
     runs-on: ubuntu-latest
@@ -22,6 +26,20 @@ jobs:
         env:
           NEXT_TELEMETRY_DISABLED: "1"
 
+      # Reuse the production build above instead of building a second time.
+      - run: npx playwright install --with-deps --only-shell chromium
+      - run: npx playwright test
+        env:
+          PRODUCTION_SMOKE: "1"
+          NEXT_TELEMETRY_DISABLED: "1"
+      - uses: actions/upload-artifact@v4
+        if: failure()
+        with:
+          name: production-smoke-results
+          path: test-results/
+          if-no-files-found: ignore
+          retention-days: 7
+
   e2e:
     runs-on: ubuntu-latest
     steps:
@@ -31,7 +49,14 @@ jobs:
           node-version: 22
           cache: npm
       - run: npm ci
-      - run: npx playwright install --with-deps chromium
+      - run: npx playwright install --with-deps --only-shell chromium
       - run: npx playwright test
         env:
           NEXT_TELEMETRY_DISABLED: "1"
+      - uses: actions/upload-artifact@v4
+        if: failure()
+        with:
+          name: e2e-results
+          path: test-results/
+          if-no-files-found: ignore
+          retention-days: 7

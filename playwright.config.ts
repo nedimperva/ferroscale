@@ -1,7 +1,10 @@
 import { defineConfig, devices } from "@playwright/test";
 
+const productionSmoke = process.env.PRODUCTION_SMOKE === "1";
+
 export default defineConfig({
   testDir: "./e2e",
+  ...(productionSmoke ? { testMatch: "**/production.spec.ts" } : { testIgnore: "**/production.spec.ts" }),
   fullyParallel: true,
   forbidOnly: !!process.env.CI,
   retries: process.env.CI ? 2 : 0,
@@ -30,9 +33,9 @@ export default defineConfig({
   webServer: process.env.BASE_URL
     ? undefined
     : {
-        command: "npm run dev",
+        command: productionSmoke ? "npm run start" : "npm run dev",
         url: "http://localhost:3000",
-        reuseExistingServer: true,
+        reuseExistingServer: !productionSmoke,
         timeout: 60_000,
       },
 });
